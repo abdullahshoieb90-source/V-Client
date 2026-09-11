@@ -90,7 +90,7 @@ fun SettingsScreen(
                     }
                     Icon(Icons.Filled.Edit, null, tint = VColors.TextSecondary)
                     Spacer(Modifier.width(12.dp))
-                    VGhostButton("RENAME") { onRename() }
+                    VGhostButton("RENAME", onClick = onRename)
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(
