@@ -86,7 +86,11 @@ dependencies {
 
     // Google
     implementation("com.google.android.material:material:1.11.0")
-    implementation("androidx.games:games-activity:4.0.0")
+    // GameActivity is exposed to the app module: com.vclient.app.game.MinecraftActivity
+    // subclasses com.mojang.minecraftpe.MainActivity, whose supertype is
+    // com.google.androidgamesdk.GameActivity, so the Kotlin compiler in :app must see
+    // this AAR on its compile classpath (api, not implementation).
+    api("androidx.games:games-activity:4.0.0")
     implementation("com.google.firebase:firebase-messaging:25.0.1")
     implementation("com.google.firebase:firebase-iid:21.1.0")
     implementation("com.android.billingclient:billing:7.0.0")
