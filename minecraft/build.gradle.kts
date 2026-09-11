@@ -3,8 +3,8 @@
 // Ported from LiteLDev/LeviLaunchroid (github.com/LiteLDev/LeviLaunchroid, `minecraft/` module).
 // Contains stub implementations of the Microsoft/Xbox Java classes that Minecraft Bedrock
 // Edition requires at runtime (Xbox IDP, Xbox Live services, telemetry, FCM, billing,
-// FMOD glue, ...). The launcher exposes these so a game process loaded through a custom
-// class loader resolves the game's Microsoft dependencies against them.
+// FMOD glue, ...). The launcher exposes these to the in-process game Activity so the
+// imported runtime resolves the game's Microsoft dependencies against them.
 //
 // V-Client adaptations vs. the original LeviLaunchroid build:
 //   * compileSdk 36 -> 34 (matches V-Client / AGP 8.5.2)

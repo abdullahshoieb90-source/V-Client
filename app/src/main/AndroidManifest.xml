@@ -5,14 +5,6 @@
     <!-- Fetch version manifests / online resources -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Side-load the official Minecraft APK per profile (install-free launching) -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-
-    <!-- Detect the installed Minecraft app so we can launch it in the profile sandbox -->
-    <uses-permission
-        android:name="android.permission.QUERY_ALL_PACKAGES"
-        tools:ignore="QueryAllPackagesPermission" />
-
     <application
         android:name=".VClientApp"
         android:allowBackup="true"
@@ -35,7 +27,23 @@
             </intent-filter>
         </activity>
 
-        <!-- Required by REQUEST_INSTALL_PACKAGES on API 24+ -->
+        <!-- Runs the imported Bedrock runtime in this process. The official APK
+             is never installed as com.mojang.minecraftpe. -->
+        <activity
+            android:name=".game.MinecraftActivity"
+            android:exported="false"
+            android:configChanges="fontScale|density|smallestScreenSize|screenSize|uiMode|screenLayout|orientation|navigation|keyboardHidden|keyboard|touchscreen|locale|mnc|mcc"
+            android:launchMode="standard"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.VClient">
+            <!-- GameActivity uses this name after GameRuntimeLoader has loaded
+                 the absolute runtime path into the process. -->
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="minecraftpe" />
+        </activity>
+
+        <!-- Used by the game-side file picker and share helpers. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

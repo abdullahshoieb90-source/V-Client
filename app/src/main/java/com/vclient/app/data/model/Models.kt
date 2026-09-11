@@ -15,8 +15,10 @@ data class Profile(
 )
 
 enum class LaunchMethod(val title: String, val subtitle: String) {
-    SYSTEM_APP("System app", "Launch installed Minecraft inside the profile sandbox"),
-    APK_INSTALL("APK install", "Side-load the official APK per profile"),
+    SYSTEM_APP(
+        "Isolated runtime",
+        "Load the imported official APK directly inside this profile sandbox",
+    ),
 }
 
 /** Entry of Mojang's official Bedrock version manifest. */

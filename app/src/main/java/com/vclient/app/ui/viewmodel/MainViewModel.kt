@@ -251,10 +251,9 @@ class MainViewModel : ViewModel() {
         log("Launching '${profile.name}' (${profile.versionId ?: "no version pinned"})…")
 
         when (val result = launcher.launch(profile, null)) {
-            LaunchResult.Launched -> log("Game started inside profile sandbox ✓")
-            is LaunchResult.NeedsInstall -> {
-                log("Installing profile runtime…")
-                onActivityResult(launcher.installIntent(result.apkFile))
+            is LaunchResult.Direct -> {
+                log("Starting imported runtime inside '${profile.name}' sandbox…")
+                onActivityResult(result.intent)
             }
             is LaunchResult.Failed -> {
                 log("Launch failed: ${result.message}")

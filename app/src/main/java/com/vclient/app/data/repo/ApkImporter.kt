@@ -36,7 +36,7 @@ class ApkImporter(
             } ?: error("Could not read the selected APK")
             onProgress(0.55f)
 
-            // Extract native libraries so a future loader can map them directly.
+            // Extract native libraries for the in-process runtime loader.
             val libDir = File(runtimeDir, "lib")
             libDir.deleteRecursively()
             var nativeLib: String? = null
@@ -46,19 +46,29 @@ class ApkImporter(
                     .filter { it.name.startsWith("lib/") && !it.isDirectory }
                     .toList()
                 val total = libEntries.size.coerceAtLeast(1)
+                val runtimeRoot = runtimeDir.canonicalFile
                 libEntries.forEachIndexed { index, entry ->
                     val target = File(runtimeDir, entry.name)
+                    // APKs are ZIP files. Do not allow a malformed archive to
+                    // write outside the per-version runtime directory.
+                    require(target.canonicalPath.startsWith("${runtimeRoot.path}${File.separator}")) {
+                        "Unsafe APK entry: ${entry.name}"
+                    }
                     target.parentFile?.mkdirs()
                     zip.getInputStream(entry).use { src ->
                         target.outputStream().use { dst -> src.copyTo(dst) }
                     }
                     onProgress(0.55f + 0.4f * ((index + 1) / total.toFloat()))
                 }
-                // Prefer the device-native ABI if present.
-                val abis = setOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+                // Prefer the device-native ABI, and require the Bedrock engine
+                // image rather than accepting an arbitrary APK with any .so.
+                val abis = listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
                 nativeLib = abis.firstOrNull { abi ->
-                    File(libDir, abi).listFiles()?.any { it.name.endsWith(".so") } == true
+                    File(libDir, abi).resolve("libminecraftpe.so").isFile
                 }?.let { File(libDir, it).absolutePath }
+                require(nativeLib != null) {
+                    "The selected APK is not a compatible Minecraft Bedrock runtime"
+                }
             }
 
             // Persist runtime metadata next to the extracted files.
