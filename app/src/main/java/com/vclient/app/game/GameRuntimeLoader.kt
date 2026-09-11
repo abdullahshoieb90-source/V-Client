@@ -74,16 +74,36 @@ object GameRuntimeLoader {
         }
 
         val failures = mutableListOf<String>()
-        ordered.forEach { library ->
+
+        fun attemptLoad(library: File, source: String) {
             try {
                 loadOnce(library)
             } catch (error: UnsatisfiedLinkError) {
-                // Keep loading the rest. The final game-library error contains
-                // the useful dependency failure on versions that need one.
                 failures += "${library.name}: ${error.message ?: "linker error"}"
-                Log.w(TAG, "Could not load ${library.name}", error)
+                Log.w(TAG, "Could not load $source ${library.name}", error)
             }
         }
+
+        // Load runtime dependencies first. Launcher support libraries may use
+        // libc++_shared from the imported runtime, so they must come after
+        // these dependencies but before libminecraftpe.
+        val engineAndAfter = setOf(GAME_LIBRARY, "libgxcore.so")
+        ordered.filterNot { it.name in engineAndAfter }
+            .forEach { attemptLoad(it, "runtime") }
+
+        // LeviLaunchroid ships these bootstrap/support libraries with the
+        // launcher rather than inside every imported game APK. If the runtime
+        // itself does not provide them, use the copy packaged in app/jniLibs.
+        val bundledDirectory = File(context.applicationInfo.nativeLibraryDir)
+        val runtimeNames = libraries.keys
+        listOf("libmaesdk.so", "libPlayFabMultiplayer.so")
+            .filterNot { it in runtimeNames }
+            .map { bundledDirectory.resolve(it) }
+            .filter { it.isFile }
+            .forEach { attemptLoad(it, "bundled") }
+
+        ordered.filter { it.name in engineAndAfter }
+            .forEach { attemptLoad(it, "runtime") }
 
         if (!isLoaded(gameLibrary)) {
             val detail = failures.joinToString(separator = "\n")
