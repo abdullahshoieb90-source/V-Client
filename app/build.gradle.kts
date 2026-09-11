@@ -75,6 +75,13 @@ dependencies {
     // Minecraft Bedrock runtime module (ported from LeviLaunchroid)
     implementation(project(":minecraft"))
 
+    // The app's game Activity subclasses com.mojang.minecraftpe.MainActivity,
+    // whose supertype com.google.androidgamesdk.GameActivity extends
+    // AppCompatActivity. Kotlin needs that whole supertype closure on the
+    // compile classpath of :app (games-activity comes from :minecraft via api;
+    // appcompat and its transitives are added here, mirroring LeviLaunchroid).
+    implementation("androidx.appcompat:appcompat:1.6.1")
+
     val composeBom = platform("androidx.compose:compose-bom:2024.06.00")
     implementation(composeBom)
 
