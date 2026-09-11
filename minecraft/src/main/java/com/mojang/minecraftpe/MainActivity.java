@@ -1120,7 +1120,7 @@ public class MainActivity extends GameActivity implements View.OnKeyListener, Fi
         }
 
         try {
-            final AssetManager assets = getAssets();
+            final AssetManager assets = getApplicationContext().getAssets();
             if (assets == null) {
                 System.err.println("getAssets returned null: Could not getFileDataBytes " + filename);
                 return null;
@@ -1150,7 +1150,7 @@ public class MainActivity extends GameActivity implements View.OnKeyListener, Fi
         Bitmap decodeFile = BitmapFactory.decodeFile(filename);
         if (decodeFile == null) {
             try {
-                final AssetManager assets = getAssets();
+                final AssetManager assets = getApplicationContext().getAssets();
                 if (assets != null) {
                     try {
                         decodeFile = BitmapFactory.decodeStream(assets.open(filename));
@@ -1279,7 +1279,7 @@ public class MainActivity extends GameActivity implements View.OnKeyListener, Fi
     }
 
     public String getObbDirPath() {
-        return getObbDir().getAbsolutePath();
+        return getApplicationContext().getObbDir().getAbsolutePath();
     }
 
     public float getPixelsPerMillimeter() {
@@ -1807,7 +1807,7 @@ public class MainActivity extends GameActivity implements View.OnKeyListener, Fi
             } else if (!"content".equalsIgnoreCase(scheme)) {
             } else {
                 String name = new File(data.getPath()).getName();
-                File file = new File(getCacheDir() + "/" + name);
+                File file = new File(getApplicationContext().getCacheDir() + "/" + name);
                 try {
                     InputStream openInputStream = getContentResolver().openInputStream(data);
                     try {
@@ -1932,7 +1932,7 @@ public class MainActivity extends GameActivity implements View.OnKeyListener, Fi
     }
 
     void onPickFileSuccess(boolean shouldCopy) {
-        final String str = getCacheDir() + "/tempPickedFile";
+        final String str = getApplicationContext().getCacheDir() + "/tempPickedFile";
         if (shouldCopy) {
             copyFromPickedFile(str);
         }

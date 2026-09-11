@@ -1,30 +1,15 @@
-// Minecraft Bedrock runtime module.
-//
-// Ported from LiteLDev/LeviLaunchroid (github.com/LiteLDev/LeviLaunchroid, `minecraft/` module).
-// Contains stub implementations of the Microsoft/Xbox Java classes that Minecraft Bedrock
-// Edition requires at runtime (Xbox IDP, Xbox Live services, telemetry, FCM, billing,
-// FMOD glue, ...). The launcher exposes these to the in-process game Activity so the
-// imported runtime resolves the game's Microsoft dependencies against them.
-//
-// V-Client adaptations vs. the original LeviLaunchroid build:
-//   * compileSdk 36 -> 34 (matches V-Client / AGP 8.5.2)
-//   * minSdk 26 -> 28 (matches the V-Client app)
-//   * Java 21 -> 17
-//   * version-catalog (libs.*) references replaced with explicit versions
-//   * kapt + room-compiler dropped: the checked-in *_Dao_Impl / *_Database_Impl classes are
-//     plain Java (Room annotations were stripped during decompilation), so the Room
-//     annotation processor has nothing to generate — room-runtime is enough.
 plugins {
-    id("com.android.library")
-    id("org.jetbrains.kotlin.android")
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.android)
+    kotlin("kapt")
 }
 
 android {
     namespace = "com.mojang.minecraftpe"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
-        minSdk = 28
+        minSdk = 26
         consumerProguardFiles("consumer-rules.pro")
     }
 
@@ -37,10 +22,9 @@ android {
             )
         }
     }
-
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
 
     packaging {
@@ -64,47 +48,45 @@ android {
 }
 
 dependencies {
-    // Room runtime API only (generated impl classes are checked in)
-    implementation("androidx.room:room-runtime:2.6.1")
-    implementation("androidx.sqlite:sqlite-framework:2.4.0")
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    kapt(libs.androidx.room.compiler)
+    implementation(libs.androidx.sqlite.framework)
+    implementation(libs.androidx.fragment.ktx)
+    implementation(libs.annotations)
+    implementation(libs.androidx.annotation)
+    implementation(libs.okhttp)
+    implementation(libs.httpclient)
+    implementation(libs.androidx.annotation)
+    implementation(libs.firebase.messaging)
+    implementation(libs.firebase.iid)
 
-    // AndroidX core UI / activity / fragment / lifecycle
-    implementation("androidx.annotation:annotation:1.8.2")
-    implementation("androidx.appcompat:appcompat:1.6.1")
-    implementation("androidx.activity:activity-ktx:1.9.2")
-    implementation("androidx.browser:browser:1.8.0")
-    implementation("androidx.core:core-ktx:1.13.1")
-    implementation("androidx.core:core-splashscreen:1.0.1")
-    implementation("androidx.documentfile:documentfile:1.1.0")
-    implementation("androidx.fragment:fragment-ktx:1.6.2")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-    implementation("androidx.lifecycle:lifecycle-livedata-ktx:2.8.7")
-    implementation("androidx.lifecycle:lifecycle-extensions:2.2.0")
-    implementation("androidx.loader:loader:1.1.0")
-    implementation("androidx.preference:preference-ktx:1.2.1")
+    implementation(libs.pkix)
 
-    // Google
-    implementation("com.google.android.material:material:1.11.0")
-    // GameActivity is exposed to the app module: com.vclient.app.game.MinecraftActivity
-    // subclasses com.mojang.minecraftpe.MainActivity, whose supertype is
-    // com.google.androidgamesdk.GameActivity, so the Kotlin compiler in :app must see
-    // this AAR on its compile classpath (api, not implementation).
-    api("androidx.games:games-activity:4.0.0")
-    implementation("com.google.firebase:firebase-messaging:25.0.1")
-    implementation("com.google.firebase:firebase-iid:21.1.0")
-    implementation("com.android.billingclient:billing:7.0.0")
+    implementation(libs.gson)
+    implementation(libs.httpclient)
+    implementation(libs.simple.xml)
+    implementation(libs.androidx.activity.ktx)
+    implementation(libs.androidx.browser)
 
-    // Crypto
-    implementation("com.madgag.spongycastle:core:1.54.0.0")
-    implementation("com.madgag.spongycastle:prov:1.54.0.0")
-    implementation("com.madgag.spongycastle:pkix:1.54.0.0")
-    implementation("org.conscrypt:conscrypt-android:2.5.3")
+    implementation(libs.pkix)
+    implementation(libs.core)
+    implementation(libs.prov)
+    implementation(libs.pkix)
 
-    // Networking / serialization
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("org.apache.httpcomponents:httpclient:4.5.14")
-    implementation("com.google.code.gson:gson:2.10.1")
-    implementation("org.simpleframework:simple-xml:2.7.1")
-    implementation("org.jetbrains:annotations:26.0.2-1")
+    // Architectural Components
+    implementation(libs.androidx.lifecycle.viewmodel.ktx)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.livedata.ktx)
+    implementation(libs.androidx.lifecycle.extensions)
+    implementation(libs.billing)
+    implementation(libs.conscrypt.android)
+    implementation(libs.androidx.games.activity)
+    implementation(libs.core.splashscreen)
+    implementation(libs.androidx.preference.ktx)
+    implementation(libs.appcompat)
+    implementation(libs.material)
+
+    implementation(libs.firebase.messaging)
+    implementation(libs.firebase.iid)
 }
