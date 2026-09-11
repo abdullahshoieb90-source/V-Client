@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "V-Client"
 include(":app")
+include(":minecraft")

@@ -81,24 +81,43 @@ cd V-Client
 ## Architecture
 
 ```
-app/src/main/java/com/vclient/app/
-├── MainActivity.kt               # Compose shell: nav, sheets, pickers, install overlay
-├── App.kt                        # ServiceLocator (manual DI)
-├── data/
-│   ├── model/Models.kt           # Profile, VersionMeta, AddonPack, …
-│   ├── store/AppStorage.kt       # the isolated directory layout (single source of truth)
-│   └── repo/
-│       ├── ProfileRepository.kt  # profiles.json CRUD
-│       ├── VersionRepository.kt  # Mojang Bedrock manifest
-│       ├── ApkImporter.kt        # APK → isolated runtime (+ ELF ABI check)
-│       ├── AddonManager.kt       # pack import / toggle / delete
-│       └── GameLauncher.kt       # sandboxed launch + FileProvider installs
-└── ui/
-    ├── theme/Theme.kt            # VColors palette, typography, shapes
-    ├── components/VComponents.kt # VCard, VPrimaryButton, VChip, VLogo, …
-    ├── screens/                  # Home, Versions, Modules, Settings
-    └── viewmodel/MainViewModel.kt
+<repo root>/
+├── minecraft/                    # Bedrock runtime module (port of LeviLaunchroid's)
+└── app/
+    └── src/main/java/com/vclient/app/
+        ├── MainActivity.kt        # Compose shell: nav, sheets, pickers, install overlay
+        ├── App.kt                 # ServiceLocator (manual DI)
+        ├── data/
+        │   ├── model/Models.kt    # Profile, VersionMeta, AddonPack, …
+        │   ├── store/AppStorage.kt# the isolated directory layout (single source of truth)
+        │   └── repo/
+        │       ├── ProfileRepository.kt  # profiles.json CRUD
+        │       ├── VersionRepository.kt  # Mojang Bedrock manifest
+        │       ├── ApkImporter.kt        # APK → isolated runtime (+ ELF ABI check)
+        │       ├── AddonManager.kt       # pack import / toggle / delete
+        │       └── GameLauncher.kt       # sandboxed launch + FileProvider installs
+        └── ui/
+            ├── theme/Theme.kt     # VColors palette, typography, shapes
+            ├── components/VComponents.kt # VCard, VPrimaryButton, VChip, VLogo, …
+            ├── screens/           # Home, Versions, Modules, Settings
+            └── viewmodel/MainViewModel.kt
 ```
+
+### The `:minecraft` module
+
+A library module ported from [LeviLaunchroid](https://github.com/LiteLDev/LeviLaunchroid)
+(namespace `com.mojang.minecraftpe`). It contains the Java stub implementations of the
+Microsoft/Xbox classes that a Minecraft Bedroid process resolves at runtime — Xbox
+Identity Provider, Xbox Live people-hub services, Microsoft telemetry
+(`com.microsoft.applications.events`), FCM notification service, billing activity,
+XAL browser stack, FMOD/audio glue and the in-game `com.mojang.minecraftpe` service
+shims. The launcher links it so a game loaded through a custom class loader can resolve
+those Microsoft dependencies against the stubs instead of the real SDKs.
+
+> Note: `res/layout/iconfont_toggle_btn_view.xml` references
+> `@color/common_button_textcolor`, which is provided **transitively** by the
+> Play-services resources pulled in through `firebase-messaging` (as in the original
+> LeviLaunchroid build) — keep that dependency if you touch this module.
 
 ## Roadmap (v0.2+)
 
