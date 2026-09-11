@@ -1,8 +1,8 @@
 <div align="center">
 
-![LeviLauncher Logo](https://avatars.githubusercontent.com/u/78095377?s=200&v=4)
+![V Client Logo](https://avatars.githubusercontent.com/u/78095377?s=200&v=4)
 
-# LeviLauncher
+# V Client
 
 ![Banner](https://camo.githubusercontent.com/bd7bd77cb422a267057d9863095b239b096d4f46dc831a37b45867a9acfad697/68747470733a2f2f63617073756c652d72656e6465722e76657263656c2e6170702f6170693f747970653d576176696e6726636f6c6f723d74696d654772616469656e74266865696768743d33303026616e696d6174696f6e3d66616465496e2673656374696f6e3d68656164657226746578743d4c6576694d4326666f6e7453697a653d313230)
 
@@ -21,9 +21,9 @@
 
 ## Introduction
 
-LeviLauncher is a lightweight, open-source Android launcher specifically designed for legitimate players of Minecraft: Bedrock Edition (MCBE). It provides a flexible and user-friendly alternative to the standard Google Play installation, allowing you to manage multiple game versions and extend functionality with external modules.
+V Client is a lightweight, open-source Android launcher specifically designed for legitimate players of Minecraft: Bedrock Edition (MCBE). It provides a flexible and user-friendly alternative to the standard Google Play installation, allowing you to manage multiple game versions and extend functionality with external modules.
 
-LeviLauncher enables you to import your official Minecraft APK and run it directly without requiring system installation. The launcher supports loading external native modules to enhance gameplay, provides robust multi-version management with complete isolation between installations, and includes built-in tools for managing resource packs and worlds. Whether you're looking to organize different game versions, test modifications, or optimize your gaming experience, LeviLauncher offers the flexibility you need.
+V Client enables you to import your official Minecraft APK and run it directly without requiring system installation. The launcher supports loading external native modules to enhance gameplay, provides robust multi-version management with complete isolation between installations, and includes built-in tools for managing resource packs and worlds. Whether you're looking to organize different game versions, test modifications, or optimize your gaming experience, V Client offers the flexibility you need.
 
 ### Key Features
 
@@ -37,7 +37,7 @@ LeviLauncher enables you to import your official Minecraft APK and run it direct
 
 ## System Requirements
 
-Before installing LeviLauncher, ensure your device meets the following minimum specifications:
+Before installing V Client, ensure your device meets the following minimum specifications:
 
 - **Operating System:** Android 9.0 (API 28) or higher
 - **Device Architecture:** ARM64 (v8a)
@@ -53,7 +53,7 @@ Before installing LeviLauncher, ensure your device meets the following minimum s
 
 ### Prerequisites
 
-Before proceeding with LeviLauncher installation, ensure that you have the official Minecraft Bedrock Edition app installed on your device from Google Play. This is required for LeviLauncher to function properly.
+Before proceeding with V Client installation, ensure that you have the official Minecraft Bedrock Edition app installed on your device from Google Play. This is required for V Client to function properly.
 
 ### Installation Steps
 
@@ -62,15 +62,15 @@ Before proceeding with LeviLauncher installation, ensure that you have the offic
 3. Enable "Unknown Sources" or "Allow installation from unknown sources" to permit APK installation
 4. Locate the downloaded APK file using your file manager and tap to install
 5. Grant the necessary permissions when prompted during installation
-6. Once installed, open LeviLauncher from your application drawer
+6. Once installed, open V Client from your application drawer
 
-> **Important:** LeviLauncher requires a legitimate, licensed copy of Minecraft Bedrock Edition. Do not use this launcher with pirated or unauthorized versions of the game. Ensure your Minecraft license is valid and properly linked to your Microsoft account.
+> **Important:** V Client requires a legitimate, licensed copy of Minecraft Bedrock Edition. Do not use this launcher with pirated or unauthorized versions of the game. Ensure your Minecraft license is valid and properly linked to your Microsoft account.
 
 ---
 
 ## Development Setup
 
-If you want to build LeviLauncher from source or contribute to development, follow these steps to set up your development environment:
+If you want to build V Client from source or contribute to development, follow these steps to set up your development environment:
 
 ### Prerequisites
 
@@ -81,7 +81,7 @@ If you want to build LeviLauncher from source or contribute to development, foll
 
 ### Setup Instructions
 
-1. Clone the LeviLauncher repository:
+1. Clone the V Client repository:
 
    ```bash
    git clone https://github.com/LiteLDev/LeviLaunchroid.git
@@ -105,7 +105,7 @@ If you want to build LeviLauncher from source or contribute to development, foll
 
 ## Contribution Guidelines
 
-We welcome contributions from the community to improve LeviLauncher. To ensure a high-quality codebase and smooth collaboration, please adhere to the following guidelines:
+We welcome contributions from the community to improve V Client. To ensure a high-quality codebase and smooth collaboration, please adhere to the following guidelines:
 
 ### Code Quality
 
@@ -135,27 +135,27 @@ Submit PRs with a detailed description of changes, including the problem solved 
 
 Follow our Code of Conduct to maintain a respectful and inclusive environment. Be constructive in feedback, respect others' work, and communicate professionally with all contributors.
 
-**Before Submitting:** Run a full build cycle and test on at least one device to minimize errors. We review all contributions promptly and appreciate your efforts to enhance LeviLauncher.
+**Before Submitting:** Run a full build cycle and test on at least one device to minimize errors. We review all contributions promptly and appreciate your efforts to enhance V Client.
 
 ---
 
 ## Usage Guidelines
 
-LeviLauncher is designed for legitimate players of Minecraft Bedrock Edition. Please respect the following guidelines and terms of use:
+V Client is designed for legitimate players of Minecraft Bedrock Edition. Please respect the following guidelines and terms of use:
 
 ### Permitted Uses
 
-- Modify LeviLauncher for personal gameplay and to test new features
-- Create educational content (videos, tutorials, blog posts) showcasing LeviLauncher's capabilities
+- Modify V Client for personal gameplay and to test new features
+- Create educational content (videos, tutorials, blog posts) showcasing V Client's capabilities
 - Fork the repository for learning purposes or to create derivative projects, provided you comply with the Apache License 2.0
 - Share your modified versions with others as long as you comply with the Apache License 2.0 terms
 
 ### Prohibited Uses
 
-- Do not claim LeviLauncher as your own without crediting the LeviMC team and its contributors
-- Do not use LeviLauncher to violate Mojang or Microsoft's user agreements
+- Do not claim V Client as your own without crediting the LeviMC team and its contributors
+- Do not use V Client to violate Mojang or Microsoft's user agreements
 
-> **Disclaimer:** The authors and contributors of LeviLauncher are not responsible for bans, damages, or issues arising from the use of this software. Use it at your own risk and in accordance with Minecraft's terms of service.
+> **Disclaimer:** The authors and contributors of V Client are not responsible for bans, damages, or issues arising from the use of this software. Use it at your own risk and in accordance with Minecraft's terms of service.
 
 For full legal details, see the LICENSE and NOTICE files in the repository.
 
@@ -163,14 +163,14 @@ For full legal details, see the LICENSE and NOTICE files in the repository.
 
 ## Credits & Acknowledgements
 
-LeviLauncher would not be possible without the contributions and support of many talented individuals and organizations:
+V Client would not be possible without the contributions and support of many talented individuals and organizations:
 
 ### Special Thanks To
 
-- **LeviMC Organization** – For maintaining the LeviLauncher project and providing infrastructure support
+- **LeviMC Organization** – For maintaining the V Client project and providing infrastructure support
 - **Android Community** – For excellent documentation, libraries, and tools that made this launcher possible
 - **Open Source Community** – For all the libraries, frameworks, and tools that power this project
-- **Contributors** – A heartfelt thank you to all [contributors](https://github.com/LiteLDev/LeviLaunchroid/graphs/contributors) who have continuously improved and maintained LeviLauncher through their time and expertise
+- **Contributors** – A heartfelt thank you to all [contributors](https://github.com/LiteLDev/LeviLaunchroid/graphs/contributors) who have continuously improved and maintained V Client through their time and expertise
 
 ---
 

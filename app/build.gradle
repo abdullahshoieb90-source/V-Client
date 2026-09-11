@@ -24,23 +24,6 @@ def crashlyticsSymbolUploadEnabled = {
     raw == null ? true : Boolean.parseBoolean(raw)
 }()
 
-def getGitTag() {
-    def tag = "unknown"
-    try {
-        def stdout = new ByteArrayOutputStream()
-        exec {
-            commandLine 'git', 'describe', '--tags', '--abbrev=0'
-            standardOutput = stdout
-        }
-        tag = stdout.toString().trim()
-        if (tag.startsWith("v")) {
-            tag = tag.substring(1)
-        }
-    } catch (ignored) {
-    }
-    return tag
-}
-
 static def getVersionCodeByTimestamp() {
     def baseDate = Date.parse("yyyy-MM-dd HH:mm:ss", "2025-01-01 00:00:00")
     def now = new Date()
@@ -49,14 +32,14 @@ static def getVersionCodeByTimestamp() {
 }
 
 android {
-    namespace 'org.levimc.launcher'
+    namespace 'org.vclient.launcher'
     compileSdkVersion 36
     defaultConfig {
-        applicationId "org.levimc.launcher"
+        applicationId "org.vclient.launcher"
         minSdkVersion 28
         targetSdkVersion 35
         versionCode getVersionCodeByTimestamp()
-        versionName getGitTag()
+        versionName "0.1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField "String", "CURSEFORGE_API_KEY", "\"${localProperties.getProperty('curseforge.api_key', '')}\""
         ndk {
@@ -115,7 +98,7 @@ android {
                 mappingFileUploadEnabled false
                 nativeSymbolUploadEnabled crashlyticsSymbolUploadEnabled
             }
-            resValue "string", "app_name", "LeviLauncher Beta"
+            resValue "string", "app_name", "V Client Beta"
             buildConfigField "boolean", "IS_BETA", "true"
             matchingFallbacks = ["release"]
             ndk {

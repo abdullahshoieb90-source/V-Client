@@ -80,7 +80,7 @@ jobs:
                 "client_info": {
                   "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
                   "android_client_info": {
-                    "package_name": "org.levimc.launcher"
+                    "package_name": "org.vclient.launcher"
                   }
                 },
                 "oauth_client": [],

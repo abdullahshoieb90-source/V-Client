@@ -1,6 +1,6 @@
 <resources>
     <!-- Common -->
-    <string name="app_name">LeviLauncher</string>
+    <string name="app_name">V Client</string>
     <string name="minecraft">Minecraft</string>
     <string name="launch">Başlat</string>
     <string name="beta_badge">Beta</string>
@@ -60,7 +60,7 @@
 
     <!-- Permissions -->
     <string name="storage_permission_title">Depolama Taşıma İzni</string>
-    <string name="storage_permission_message">Lütfen depolama iznini verin; böylece LeviLauncher eski games/org.levimc dizinindeki verileri kopyalayabilsin. Bu izin yalnızca taşıma adımı için gereklidir.</string>
+    <string name="storage_permission_message">Lütfen depolama iznini verin; böylece V Client eski games/org.levimc dizinindeki verileri kopyalayabilsin. Bu izin yalnızca taşıma adımı için gereklidir.</string>
     <string name="grant_permission">İzin Ver</string>
     <string name="cancel">İptal</string>
 
@@ -159,7 +159,7 @@
     <string name="repair_finalizing">Onarım tamamlanıyor…</string>
 
     <string name="storage_migration_title">Depolama Taşıması Gerekli</string>
-    <string name="storage_migration_message">LeviLauncher, devam etmeden önce verileri games/org.levimc konumundan %1$s konumuna taşımalıdır.
+    <string name="storage_migration_message">V Client, devam etmeden önce verileri games/org.levimc konumundan %1$s konumuna taşımalıdır.
 
 Bu depolama değişikliği Google Play listeleme uyumluluğu için zorunludur. Eski dizin dokunulmadan kalacak ancak taşımanın ardından artık kullanılmayacaktır.
 
@@ -181,11 +181,11 @@ Taşıma biraz zaman alabilir. Uygulama arka planda çalışırken ayrılabilirs
 
 Eski games/org.levimc dizini silinmedi ve artık kullanılmıyor.</string>
     <string name="storage_migration_partial_title">Taşıma Tamamlanamadı</string>
-    <string name="storage_migration_partial_message">%1$d dosyadan %2$d tanesi kopyalanamadı. LeviLauncher\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</string>
+    <string name="storage_migration_partial_message">%1$d dosyadan %2$d tanesi kopyalanamadı. V Client\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</string>
     <string name="storage_migration_failed_title">Taşıma Başarısız</string>
     <string name="storage_migration_failed_message">Taşıma devam edemedi: %1$s
 
-LeviLauncher\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</string>
+V Client\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</string>
     <string name="migration_cleanup_title">Eski Dizini Temizle</string>
     <string name="migration_cleanup_desc">Eski games/org.levimc dizinini yalnızca tüm örneklerin normal başlatıldığını ve dünyaların, kaynak paketlerin, davranış paketlerinin ve ayarların eksiksiz olduğunu doğruladıktan sonra kaldırın. Silinen veriler bu dizinden geri yüklenemez.</string>
     <string name="migration_cleanup_button">Eski Dizini Temizle</string>
@@ -210,8 +210,8 @@ LeviLauncher\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</
 
     <string name="error_no_browser">Kullanılabilir tarayıcı yok</string>
 
-    <string name="eula_title">LeviLauncher Lisans Sözleşmesi</string>
-    <string name="eula_message"><b>LeviLauncher\'a Hoş Geldiniz</b>\n\nBu yazılımı kullanarak aşağıdakileri kabul etmiş olursunuz:\n\n• Bu <b>resmi olmayan</b> bir Minecraft başlatıcısıdır\n• <b>Lisanslı</b> bir Minecraft kopyasına sahip olmanız gerekir\n• Her türlü korsan kullanım veya hile yasaktır\n• Modlar/kaynak paketleri kendi sorumluluğunuzda kullanılır\n• Mojang/Microsoft ile bağlantılı değildir\n\nKullanmaya devam etmek kabul anlamına gelir</string>
+    <string name="eula_title">V Client Lisans Sözleşmesi</string>
+    <string name="eula_message"><b>V Client\'a Hoş Geldiniz</b>\n\nBu yazılımı kullanarak aşağıdakileri kabul etmiş olursunuz:\n\n• Bu <b>resmi olmayan</b> bir Minecraft başlatıcısıdır\n• <b>Lisanslı</b> bir Minecraft kopyasına sahip olmanız gerekir\n• Her türlü korsan kullanım veya hile yasaktır\n• Modlar/kaynak paketleri kendi sorumluluğunuzda kullanılır\n• Mojang/Microsoft ile bağlantılı değildir\n\nKullanmaya devam etmek kabul anlamına gelir</string>
     <string name="eula_agree">Kabul Et</string>
     <string name="eula_exit">Reddet</string>
 
@@ -254,7 +254,7 @@ LeviLauncher\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</
     <string name="instance_delete_confirm_title">Örneği Sil</string>
     <string name="instance_delete_confirm_msg">Bu örneği silmek istediğinizden emin misiniz? Dünyalar dahil tüm veriler kalıcı olarak kaldırılacak.</string>
     <string name="instance_backup_title">Örneği Yedekle</string>
-    <string name="instance_backup_desc">Bu örneğin tam yedeklemesini İndirilenler/LeviLauncher/Yedekler konumuna oluştur.</string>
+    <string name="instance_backup_desc">Bu örneğin tam yedeklemesini İndirilenler/V Client/Yedekler konumuna oluştur.</string>
     <string name="instance_backup_button">Örneği Yedekle</string>
     <string name="instance_backup_confirm_message">Bu örneğin tam yedeği şimdi oluşturulsun mu? Yedekleme sırasında dosyaların değişmemesi için Minecraft çalışıyorsa önce çıkın.</string>
     <string name="instance_backup_in_progress">Örnek yedekleniyor…</string>
@@ -519,7 +519,7 @@ LeviLauncher\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</
     <string name="ms_active_badge">Etkin</string>
     <string name="ms_account_subtitle_format">Kullanıcı Kimliği: %1$s • Güncelleme: %2$s</string>
     <string name="xbox_avatar">Xbox avatarı</string>
-    <string name="launcher_managed_mc_login">LeviLauncher ile Minecraft\'ta oturum aç</string>
+    <string name="launcher_managed_mc_login">V Client ile Minecraft\'ta oturum aç</string>
     <string name="dialog_title_login_required">Oturum açma gerekli</string>
     <string name="dialog_message_login_required">Başlatıcı yönetimli giriş etkin, ancak oturum açılmamış. Oturum açmak için Hesaplar\'a gidin.</string>
     <string name="go_to_accounts">Hesaplar</string>
@@ -738,25 +738,25 @@ LeviLauncher\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</
     <string name="vanilla_prefix">Vanilla %s</string>
 
     <string name="about_page_title">Hakkında</string>
-    <string name="about_subtitle">LeviLauncher — Modern Bir Minecraft Bedrock Başlatıcısı</string>
+    <string name="about_subtitle">V Client — Modern Bir Minecraft Bedrock Başlatıcısı</string>
     <string name="about_authors_title">👥 Yazarlar ve Bakımcılar</string>
     <string name="about_author_name">DreamGuXiang</string>
     <string name="about_author_badge">Yazar</string>
-    <string name="about_author_role">LeviLauncher Yazarları</string>
+    <string name="about_author_role">V Client Yazarları</string>
     <string name="about_afdian">Afdian</string>
     <string name="about_patreon">Patreon</string>
     <string name="about_source_title">Kaynak Kodu ve Açık Kaynak</string>
-    <string name="about_github_repo">GitHub · LeviLauncher</string>
+    <string name="about_github_repo">GitHub · V Client</string>
     <string name="about_github_org">LiteLDev</string>
     <string name="about_license_note">Lisans ayrıntıları için depo içindeki LICENSE dosyasına bakın.</string>
     <string name="about_contribute_title">Katkıda Bulun</string>
-    <string name="about_contribute_desc">LeviLauncher\'ı geliştirmek için Issue veya Pull Request aracılığıyla katkıda bulunabilirsiniz.</string>
+    <string name="about_contribute_desc">V Client\'ı geliştirmek için Issue veya Pull Request aracılığıyla katkıda bulunabilirsiniz.</string>
     <string name="about_issues">Sorun Bildir</string>
     <string name="about_star_fork">Yıldızla / Çatalla</string>
 
     <string-array name="launcher_tips">
         <item>Ayarlar; tema, renk, arka plan ve diğer görünüm seçeneklerini isteğinize göre düzenlemenizi sağlar.</item>
-        <item>LeviLauncher açık kaynaklıdır. Başlatıcı sorunlarını bildirmek veya iyileştirme önermek için GitHub sorunlarını kullanın.</item>
+        <item>V Client açık kaynaklıdır. Başlatıcı sorunlarını bildirmek veya iyileştirme önermek için GitHub sorunlarını kullanın.</item>
         <item>Mevcut örneği hızlıca değiştirmek için sürüm açılır menüsünü kullanın.</item>
         <item>İnsanlar gerçekten bunları okuyor mu?</item>
         <item>Modları yükleme önceliğini değiştirmek için sürükleyebilirsiniz.</item>
@@ -835,9 +835,9 @@ LeviLauncher\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</
     <string name="ms_device_code_login_desc">Cihaz kodu önceden doldurulmuş özel bir tarayıcı oturumu açın.</string>
     <string name="ms_webview_login">Gömülü oturum açmayı aç</string>
     <string name="ms_webview_option_title">Gömülü WebView</string>
-    <string name="ms_webview_login_desc">LeviLauncher’dan çıkmadan oturum açın. Tarayıcı akışı kullanılamadığında bunu kullanın.</string>
+    <string name="ms_webview_login_desc">V Client’dan çıkmadan oturum açın. Tarayıcı akışı kullanılamadığında bunu kullanın.</string>
     <string name="ms_device_code_title">Cihaz Koduyla Oturum Aç</string>
-    <string name="ms_device_code_instructions">Microsoft’un cihaz oturum açma sayfasını açın, bu kodu girin ve erişimi onaylayın. LeviLauncher otomatik olarak tamamlayacaktır.</string>
+    <string name="ms_device_code_instructions">Microsoft’un cihaz oturum açma sayfasını açın, bu kodu girin ve erişimi onaylayın. V Client otomatik olarak tamamlayacaktır.</string>
     <string name="ms_device_code_label">Microsoft cihaz kodu</string>
     <string name="ms_device_code_requesting">Güvenli kod isteniyor…</string>
     <string name="ms_device_code_waiting_code">--------</string>
@@ -851,7 +851,7 @@ LeviLauncher\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</
     <string name="ms_device_code_copied">Kod kopyalandı</string>
     <string name="ms_device_code_open_browser">Microsoft oturum açmayı aç</string>
     <string name="ms_device_code_step_title">Oturum açmayı tarayıcınızda tamamlayın</string>
-    <string name="ms_device_code_browser_note">LeviLauncher varsayılan tarayıcınızı özel bir oturumda açar, kodu otomatik doldurur ve yeni bir Microsoft oturum açması ister.</string>
+    <string name="ms_device_code_browser_note">V Client varsayılan tarayıcınızı özel bir oturumda açar, kodu otomatik doldurur ve yeni bir Microsoft oturum açması ister.</string>
     <string name="ms_choose_other_method">Diğer yöntem</string>
     <string name="ms_no_browser">Bu cihazda kullanılabilir tarayıcı yok.</string>
     <string name="ms_default_browser_no_private_mode">Varsayılan tarayıcınız özel oturum açmayı desteklemiyor. Güncelleyin veya WebView oturum açmayı kullanın.</string>
@@ -859,7 +859,7 @@ LeviLauncher\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</
     <string name="ms_login_state_failed">Microsoft oturum açma yanıtı doğrulanamadı. Oturum açmayı yeniden başlatın.</string>
     <string name="ms_login_missing_code">Microsoft bir oturum açma kodu döndürmedi. Oturum açmayı yeniden başlatın veya Cihaz Kodu ile oturum açmayı kullanın.</string>
     <string name="ms_feature_disabled_title">Özellik Devre Dışı</string>
-    <string name="ms_feature_disabled_desc">Microsoft hesaplarını yönetmek için Ayarlar’da “LeviLauncher ile Minecraft’ta oturum aç” seçeneğini etkinleştirin.</string>
+    <string name="ms_feature_disabled_desc">Microsoft hesaplarını yönetmek için Ayarlar’da “V Client ile Minecraft’ta oturum aç” seçeneğini etkinleştirin.</string>
     <string name="ms_activated">Etkinleştirildi</string>
     <string name="inbuilt_mod_gyro">Jiroskop</string>
     <string name="inbuilt_mod_gyro_desc">Kamera dönüşünü kontrol etmek için cihaz jiroskobunu kullanın</string>
@@ -1046,8 +1046,8 @@ LeviLauncher\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</
     <string name="external_mods_open_link">Bağlantıyı Aç</string>
     <string name="external_mods_external_dialog_title">Harici İndirme</string>
     <string name="external_mods_ad_dialog_title">Reklam Destekli İndirme</string>
-    <string name="external_mods_external_dialog_message">%1$s, LeviLauncher dışında bir indirme sayfası kullanıyor.\n\n1. Bağlantıyı Aç’a dokunun ve .levipack veya .so dosyasını indirin.\n2. LeviLauncher’a dönün ve Modlar’ı açın.\n3. Tara’ya dokunun.\n4. İçe aktarmak istediğiniz modun yanındaki Ekle’ye dokunun.\n\nTarama yalnızca ana İndirilenler klasörünü kontrol eder. Tarayıcınız dosyayı başka bir yere kaydettiyse buraya taşıyın.</string>
-    <string name="external_mods_ad_dialog_message">%1$s, geliştiricisi tarafından seçilen reklam destekli bir indirme sayfası kullanıyor. LeviLauncher bu sayfayı veya reklamlarını kontrol etmez.\n\n1. Bağlantıyı Aç’a dokunun ve .levipack veya .so dosyasını indirin.\n2. LeviLauncher’a dönün ve Modlar’ı açın.\n3. Tara’ya dokunun.\n4. İçe aktarmak istediğiniz modun yanındaki Ekle’ye dokunun.\n\nTarama yalnızca ana İndirilenler klasörünü kontrol eder. Yalnızca mod dosyasını indirin; ilgisiz uygulamalar yüklemeyin veya bildirimlere izin vermeyin.</string>
+    <string name="external_mods_external_dialog_message">%1$s, V Client dışında bir indirme sayfası kullanıyor.\n\n1. Bağlantıyı Aç’a dokunun ve .levipack veya .so dosyasını indirin.\n2. V Client’a dönün ve Modlar’ı açın.\n3. Tara’ya dokunun.\n4. İçe aktarmak istediğiniz modun yanındaki Ekle’ye dokunun.\n\nTarama yalnızca ana İndirilenler klasörünü kontrol eder. Tarayıcınız dosyayı başka bir yere kaydettiyse buraya taşıyın.</string>
+    <string name="external_mods_ad_dialog_message">%1$s, geliştiricisi tarafından seçilen reklam destekli bir indirme sayfası kullanıyor. V Client bu sayfayı veya reklamlarını kontrol etmez.\n\n1. Bağlantıyı Aç’a dokunun ve .levipack veya .so dosyasını indirin.\n2. V Client’a dönün ve Modlar’ı açın.\n3. Tara’ya dokunun.\n4. İçe aktarmak istediğiniz modun yanındaki Ekle’ye dokunun.\n\nTarama yalnızca ana İndirilenler klasörünü kontrol eder. Yalnızca mod dosyasını indirin; ilgisiz uygulamalar yüklemeyin veya bildirimlere izin vermeyin.</string>
     <string name="external_mods_by_author">%1$s tarafından</string>
     <string name="external_mods_version">Mod %1$s</string>
     <string name="external_mods_minecraft_versions">Minecraft %1$s</string>
@@ -1074,10 +1074,10 @@ LeviLauncher\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</
     <string name="mod_config_hotbar_slot_size">Hotbar yuvası %1$d boyutu (dp)</string>
     <string name="mod_config_hotbar_slot_opacity">Hotbar yuvası %1$d opaklığı</string>
     <string name="changelog_title">Yenilikler</string>
-    <string name="changelog_version">LeviLauncher %1$s</string>
+    <string name="changelog_version">V Client %1$s</string>
     <string name="changelog_continue">Devam Et</string>
     <string name="news_title">Başlatıcı haberleri</string>
-    <string name="news_subtitle">LeviLauncher ekibinden güncellemeler, duyurular ve önemli bildirimler.</string>
+    <string name="news_subtitle">V Client ekibinden güncellemeler, duyurular ve önemli bildirimler.</string>
     <string name="news_enable_notifications">Bildirimleri etkinleştir</string>
     <string name="news_refresh">Haberleri yenile</string>
     <string name="news_empty">Henüz haber yayımlanmadı.</string>
@@ -1087,7 +1087,7 @@ LeviLauncher\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</
     <string name="news_refresh_failed">Yenilenemedi. Kaydedilmiş haberler gösteriliyor.</string>
     <string name="news_unread_description">Başlatıcı haberleri, %1$d okunmamış</string>
     <string name="news_notification_channel">Başlatıcı haberleri</string>
-    <string name="news_notification_channel_description">Yeni LeviLauncher duyuruları ve önemli bildirimler</string>
+    <string name="news_notification_channel_description">Yeni V Client duyuruları ve önemli bildirimler</string>
     <string name="mod_config_category_slots">Yuvalar</string>
     <string name="mod_config_category_appearance">Görünüm</string>
     <string name="mod_config_category_behavior">Davranış</string>
