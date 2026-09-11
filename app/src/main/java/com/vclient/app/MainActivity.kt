@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.vclient.app
 
 import android.os.Bundle
@@ -73,7 +75,7 @@ import com.vclient.app.ui.viewmodel.MainViewModel
 
 enum class Destination(val label: String, val icon: ImageVector) {
     HOME("Home", Icons.Filled.Home),
-    VERSIONS("Versions", Icons.Filled.Layer),
+    VERSIONS("Versions", Icons.Filled.Layers),
     MODULES("Add-ons", Icons.Filled.Extension),
     PROFILE("Profile", Icons.Filled.Person),
 }
@@ -225,7 +227,7 @@ private fun AppRoot(
                             )
                             Spacer(Modifier.height(14.dp))
                             LinearProgressIndicator(
-                                progress = { progress.progress },
+                                progress = progress.progress,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(8.dp)

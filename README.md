@@ -1,5 +1,7 @@
 # V-Client
 
+![Build APK](https://github.com/abdullahshoieb90-source/V-Client/actions/workflows/build.yml/badge.svg)
+
 **V-Client** is a launcher client for **Minecraft Bedrock Edition** on Android that runs the game
 inside its **own isolated environment per profile** — the same "installation-free, fully sandboxed"
 philosophy as [LeviLaunchroid](https://github.com/LiteLDev/LeviLaunchroid) — wrapped in a modern,
@@ -56,7 +58,17 @@ Material 3 + Jetpack Compose:
 - A **legitimate copy of Minecraft Bedrock Edition** (Google Play) — V-Client never ships game files
 - Android Studio (Ladybug or newer) to build
 
-## Build
+## ⬇️ Download the APK from GitHub Actions
+
+Every push is built automatically by the **Build APK** workflow:
+
+1. Open the [Actions tab](https://github.com/abdullahshoieb90-source/V-Client/actions) of this repo.
+2. Click the latest **Build APK** run (green ✓).
+3. Scroll down to **Artifacts** and download **`vclient-apk`**.
+4. Unzip it → install `V-Client-<commit>-debug.apk` on your phone
+   (enable "Install from unknown sources" when asked).
+
+## Build locally
 
 ```bash
 git clone <this repo>
