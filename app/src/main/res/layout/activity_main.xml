@@ -180,81 +180,13 @@
             android:layout_marginTop="12dp"
             android:orientation="horizontal">
 
-            <!-- Mods Section -->
-            <LinearLayout
-                android:id="@+id/mod_card"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/card_background"
-                android:orientation="vertical"
-                android:padding="15dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
-
-                    <TextView
-                        android:id="@+id/mods_title_text"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/mods_section_title"
-                        android:fontFamily="@font/misans"
-                        android:textColor="@color/on_surface"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        android:drawableStart="@drawable/ic_plugin"
-                        android:drawablePadding="6dp" />
-
-                    <Button
-                        android:id="@+id/manage_mods_button"
-                        android:layout_width="wrap_content"
-                        android:layout_height="26dp"
-                        android:minWidth="0dp"
-                        android:minHeight="0dp"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="0dp"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:background="@drawable/bg_mod_menu_toggle"
-                        app:backgroundTint="@null"
-                        android:text="@string/manage_mods"
-                        android:textColor="@color/primary"
-                        android:textSize="10sp"
-                        android:textStyle="bold"
-                        android:textAllCaps="false"
-                        android:fontFamily="@font/misans" />
-                </LinearLayout>
-
-                <ScrollView
-                    android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1"
-                    android:layout_marginTop="10dp"
-                    android:fadingEdge="vertical"
-                    android:fadingEdgeLength="16dp"
-                    android:requiresFadingEdge="vertical"
-                    android:scrollbars="none">
-
-                    <LinearLayout
-                        android:id="@+id/mods_list_container"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical" />
-                </ScrollView>
-            </LinearLayout>
-
             <!-- Content Management Section -->
             <LinearLayout
                 android:id="@+id/content_mgmt_card"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_marginHorizontal="6dp"
-                android:layout_weight="1.3"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1.4"
                 android:background="@drawable/card_background"
                 android:orientation="vertical"
                 android:padding="15dp">

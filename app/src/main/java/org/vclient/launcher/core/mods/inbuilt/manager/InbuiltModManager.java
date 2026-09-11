@@ -120,7 +120,8 @@ public class InbuiltModManager {
     }
 
     public boolean isModMenuEnabled() {
-        return prefs.getBoolean(KEY_MOD_MENU_ENABLED, true);
+        // The mod menu is always enabled.
+        return true;
     }
 
     public void setModMenuEnabled(boolean enabled) {
