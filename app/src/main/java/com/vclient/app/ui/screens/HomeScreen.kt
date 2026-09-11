@@ -147,7 +147,7 @@ private fun ProfileHero(
                         color = VColors.TextSecondary,
                     )
                 }
-                IconButton(onClick = onOpenSettingsFor) {
+                IconButton(onClick = { onOpenSettingsFor(profile) }) {
                     Icon(Icons.Filled.Edit, null, tint = VColors.TextSecondary)
                 }
             }
