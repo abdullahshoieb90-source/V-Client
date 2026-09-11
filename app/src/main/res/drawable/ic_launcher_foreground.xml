@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Soft glow plate -->
+    <path
+        android:fillColor="#338866FF"
+        android:pathData="M54,20 L86,30 L82,66 L54,90 L26,66 L22,30 Z" />
+    <!-- Bold V mark -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30,34 L42,34 L54,64 L66,34 L78,34 L60,78 L48,78 Z" />
+    <!-- Accent dot -->
+    <path
+        android:fillColor="#4FE3C1"
+        android:pathData="M54,26 m-4,0 a4,4 0 1,1 8,0 a4,4 0 1,1 -8,0" />
+</vector>

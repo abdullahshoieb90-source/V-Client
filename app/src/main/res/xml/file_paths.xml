@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Must mirror AppStorage's layout under filesDir/vclient/ -->
+    <files-path name="runtimes" path="vclient/runtimes/" />
+    <files-path name="downloads" path="vclient/downloads/" />
+    <files-path name="profiles" path="vclient/profiles/" />
+</paths>
