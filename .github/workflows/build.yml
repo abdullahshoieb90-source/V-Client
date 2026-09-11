@@ -6,26 +6,123 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     name: Build V-Client APK
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    env:
+      # Keep these in sync with app/build.gradle (compileSdk / ndkVersion) and
+      # with the AGP version declared in gradle/libs.versions.toml.
+      COMPILE_SDK: "36"
+      BUILD_TOOLS: "36.0.0"
+      CMAKE_VERSION: "3.22.1"
+      NDK_VERSION: "28.2.13676358" # NDK r28c
+      # libHttpClient vendors zlib as a submodule upstream; this fork imports the
+      # sources without it, so the pinned revision is fetched before building.
+      ZLIB_REF: "09155eaa2f9270dc4ed1fa13e2b4b2613e6e4851"
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses > /dev/null
+
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+        run: |
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-${COMPILE_SDK}" \
+            "build-tools;${BUILD_TOOLS}" \
+            "cmake;${CMAKE_VERSION}" \
+            "ndk;${NDK_VERSION}"
+
+      - name: Prepare Firebase configuration
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          set -euo pipefail
+
+          if [ -n "${GOOGLE_SERVICES_JSON_BASE64:-}" ]; then
+            printf '%s' "${GOOGLE_SERVICES_JSON_BASE64}" | base64 --decode > app/google-services.json
+            python3 -m json.tool app/google-services.json > /dev/null
+            echo "Using google-services.json from repository secrets."
+            exit 0
+          fi
+
+          # google-services.json is git-ignored, so builds without the secret get a
+          # CI-only placeholder. It satisfies the Google Services plugin but is not
+          # a real Firebase app, which is why Crashlytics symbol uploads are turned
+          # off through local.properties.
+          cat > app/google-services.json <<'JSON'
+          {
+            "project_info": {
+              "project_number": "000000000000",
+              "project_id": "ci-placeholder",
+              "storage_bucket": "ci-placeholder.appspot.com"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
+                  "android_client_info": {
+                    "package_name": "org.levimc.launcher"
+                  }
+                },
+                "oauth_client": [],
+                "api_key": [
+                  {
+                    "current_key": "AIzaSyCIOnlyPlaceholderKey"
+                  }
+                ],
+                "services": {
+                  "appinvite_service": {
+                    "other_platform_oauth_client": []
+                  }
+                }
+              }
+            ],
+            "configuration_version": "1"
+          }
+          JSON
+
+          echo "firebase.crashlytics.symbolUpload=false" >> local.properties
+          echo "GOOGLE_SERVICES_JSON_BASE64 is not configured; using a CI-only Firebase placeholder."
+
+      - name: Restore bundled native dependencies
+        run: |
+          set -euo pipefail
+
+          external_dir="app/src/main/cpp/libHttpClient/External"
+          mkdir -p "${external_dir}"
+
+          if [ ! -f "${external_dir}/zlib/zlib.h" ]; then
+            rm -rf "${external_dir}/zlib"
+            git init -q "${external_dir}/zlib"
+            git -C "${external_dir}/zlib" remote add origin https://github.com/madler/zlib.git
+            git -C "${external_dir}/zlib" fetch --depth 1 origin "${ZLIB_REF}"
+            git -C "${external_dir}/zlib" checkout --detach FETCH_HEAD
+          fi
+
+          # libHttpClient.Android compiles these files unconditionally.
+          for required in zlib.h contrib/minizip/unzip.c contrib/minizip/ioapi.c; do
+            test -f "${external_dir}/zlib/${required}"
+          done
+          echo "zlib $(git -C "${external_dir}/zlib" rev-parse --short HEAD) is in place."
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -34,12 +131,19 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Build debug APK
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee gradle-build.log
+
+      - name: Report build failure details
+        if: failure()
+        run: python3 scripts/ci_report_build_errors.py gradle-build.log
 
       - name: Rename APK
         run: |
+          set -euo pipefail
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/V-Client-${{ github.sha }}-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/V-Client-${GITHUB_SHA}-debug.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
