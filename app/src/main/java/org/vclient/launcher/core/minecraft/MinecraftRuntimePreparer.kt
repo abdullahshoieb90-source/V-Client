@@ -4,9 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.os.Build
-import org.vclient.launcher.core.mods.Mod
 import org.vclient.launcher.core.mods.ModManager
-import org.vclient.launcher.core.mods.ModNativeLoader
 import org.vclient.launcher.core.versions.GameVersion
 import org.vclient.launcher.preloader.PreloaderInput
 import org.vclient.launcher.preloader.PreloaderSignatureRulesManager
@@ -18,11 +16,6 @@ object MinecraftRuntimePreparer {
         val version: GameVersion?,
         val gameManager: GamePackageManager,
         val skippedIncompatibleMods: List<String> = emptyList()
-    )
-
-    private data class NativeModLoadResult(
-        val skippedIncompatibleMods: List<String>,
-        val loadedModIds: Set<String>
     )
 
     interface ProgressListener {
@@ -80,39 +73,17 @@ object MinecraftRuntimePreparer {
         listener.onLog("Loading native libraries")
         loadMinecraftLibraries(gameManager, version, listener, trace)
 
-        listener.onProgress(78, "Loading enabled mods")
-        listener.onLog("Loading native mods")
+        listener.onProgress(78, "Loading in-game features")
+        listener.onLog("Loading in-game features")
 
         try {
             org.vclient.launcher.core.mods.inbuilt.nativemod.InbuiltModsNative.loadLibrary()
             org.vclient.launcher.core.mods.inbuilt.nativemod.GyroMod.nativePreResolve()
         } catch (_: Throwable) {}
 
-        //nativeSetupRuntime(modManager.currentVersion?.modsDir?.absolutePath.toString())
-        val nativeModResult = loadNativeMods(context, launchIntent, modManager, listener, trace)
-
-        try {
-            val profileId = MinecraftLauncher.getStorageProfileId(version)
-            val internalGameData = LauncherStorage.getStorageGameDataDir(context, profileId, version.versionIsolation, false)
-            val externalGameData = LauncherStorage.getStorageGameDataDir(context, profileId, version.versionIsolation, true)
-            val bundledPackCount = BundledResourcePackInstaller.sync(
-                modManager.mods,
-                nativeModResult.loadedModIds,
-                internalGameData,
-                externalGameData
-            )
-            if (bundledPackCount > 0) {
-                listener.onLog("Prepared $bundledPackCount bundled native-mod pack(s)")
-            }
-            trace.mark("Bundled native-mod packs synchronized", bundledPackCount.toString())
-        } catch (error: Exception) {
-            trace.error("Bundled native-mod pack synchronization failed", error.message ?: error.javaClass.simpleName)
-            throw RuntimeException("Failed to prepare bundled native-mod packs", error)
-        }
-
         listener.onProgress(100, "Runtime ready", "Entering Minecraft")
         trace.milestone("Runtime preparation finished")
-        return PreparedRuntime(version, gameManager, nativeModResult.skippedIncompatibleMods)
+        return PreparedRuntime(version, gameManager, emptyList())
     }
 
     @JvmStatic
@@ -284,80 +255,6 @@ object MinecraftRuntimePreparer {
                     (result.detail?.let { " - $it" } ?: "")
             )
         }
-    }
-
-    private fun loadNativeMods(
-        context: Context,
-        launchIntent: Intent,
-        modManager: ModManager,
-        listener: ProgressListener,
-        trace: LaunchTrace
-    ): NativeModLoadResult {
-        val cacheDir = resolveNativeModCacheDir(context, launchIntent)
-        trace.mark(
-            "Native mod loading started",
-            "mods=${modManager.currentVersion?.modsDir?.absolutePath ?: "<unknown>"}"
-        )
-        val modLoadLabels = java.util.IdentityHashMap<Mod, String>()
-        val skippedIncompatibleMods = mutableListOf<String>()
-        val loadedModIds = linkedSetOf<String>()
-        ModNativeLoader.loadEnabledSoMods(
-            modManager,
-            cacheDir,
-            object : ModNativeLoader.LoadListener {
-                override fun onScanStarted(totalEnabled: Int) {
-                    if (totalEnabled > 0) {
-                        listener.onLog("Loading $totalEnabled enabled mod(s)")
-                    } else {
-                        listener.onLog("No enabled native mods")
-                    }
-                }
-
-                override fun onModLoadStarted(mod: Mod, index: Int, total: Int) {
-                    val progress = 80 + ((index - 1) * 15 / total.coerceAtLeast(1))
-                    val label = "$index/$total"
-                    modLoadLabels[mod] = label
-                    listener.onProgress(progress, "Loading native mods", "$label ${mod.displayName}")
-                    trace.mark("Native mod load started", "$label ${mod.displayName}")
-                }
-
-                override fun onModLoadFinished(mod: Mod) {
-                    val label = modLoadLabels.remove(mod)?.let { "$it " }.orEmpty()
-                    loadedModIds.add(mod.id)
-                    listener.onLog("Loaded mod: $label${mod.displayName}")
-                    trace.mark("Native mod load finished", mod.displayName)
-                }
-
-                override fun onModLoadSkipped(mod: Mod, minecraftVersion: String) {
-                    val label = modLoadLabels.remove(mod)?.let { "$it " }.orEmpty()
-                    skippedIncompatibleMods.add(mod.displayName)
-                    listener.onLog("Skipped incompatible mod ${label}${mod.displayName} for Minecraft $minecraftVersion")
-                    trace.warning("Native mod skipped as incompatible", "${mod.displayName}: $minecraftVersion")
-                }
-
-                override fun onModLoadFailed(mod: Mod, error: Throwable) {
-                    trace.warning("Native mod load failed", "${mod.displayName}: ${error.message ?: error.javaClass.simpleName}")
-                    listener.onLog("Failed to load mod ${mod.displayName}: ${error.message ?: error.javaClass.simpleName}")
-                }
-
-                override fun onMessage(message: String) {
-                    listener.onLog(message)
-                    trace.warning("Native mod loader message", message)
-                }
-            }
-        )
-        listener.onProgress(96, "Native mods ready")
-        listener.onLog("Native mods ready")
-        trace.mark("Native mod loading finished")
-        return NativeModLoadResult(skippedIncompatibleMods, loadedModIds)
-    }
-
-    private fun resolveNativeModCacheDir(context: Context, launchIntent: Intent): File {
-        val versionDirName = launchIntent.getStringExtra("MINECRAFT_VERSION_DIR")
-            ?.takeIf { it.isNotBlank() }
-            ?.replace(Regex("[^A-Za-z0-9._-]"), "_")
-            ?: "default"
-        return File(context.cacheDir, "native_mods/$versionDirName").also { it.mkdirs() }
     }
 
     private fun shouldLoadMaesdk(version: GameVersion): Boolean {

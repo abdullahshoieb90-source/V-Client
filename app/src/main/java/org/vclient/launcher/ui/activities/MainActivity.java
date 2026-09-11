@@ -25,7 +25,6 @@ import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-import android.widget.LinearLayout;
 import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -35,9 +34,6 @@ import org.vclient.launcher.R;
 import org.vclient.launcher.core.minecraft.MinecraftImportIntents;
 import org.vclient.launcher.core.minecraft.LaunchTrace;
 import org.vclient.launcher.core.minecraft.MinecraftLauncher;
-import org.vclient.launcher.core.mods.FileHandler;
-import org.vclient.launcher.core.mods.Mod;
-import org.vclient.launcher.core.mods.inbuilt.manager.InbuiltModManager;
 import org.vclient.launcher.core.news.ChangelogManager;
 import org.vclient.launcher.core.versions.GameVersion;
 import org.vclient.launcher.core.versions.VersionManager;
@@ -102,7 +98,6 @@ import okhttp3.OkHttpClient;
     private MinecraftLauncher minecraftLauncher;
     private LanguageManager languageManager;
     private PermissionsHandler permissionsHandler;
-    private FileHandler fileHandler;
     private ApkImportManager apkImportManager;
     private MainViewModel viewModel;
     private VersionManager versionManager;
@@ -111,7 +106,6 @@ import okhttp3.OkHttpClient;
     private ActivityResultLauncher<Intent> apkImportResultLauncher;
     private ActivityResultLauncher<String> notificationPermissionLauncher;
 
-    private LinearLayout modsListContainer;
     private ContentManager contentManager;
     private TextView worldsCountText;
     private TextView resourcePacksCountText;
@@ -557,7 +551,6 @@ import okhttp3.OkHttpClient;
         viewModel = new ViewModelProvider(this, new MainViewModelFactory(getApplication())).get(MainViewModel.class);
         apkImportManager = new ApkImportManager(this, viewModel);
 
-        initModsSection();
         initContentManagementSection();
         initMiscellaneousSection();
         initializeVersionManager();
@@ -579,7 +572,6 @@ import okhttp3.OkHttpClient;
 
     private void onVersionManagerReady() {
         if (versionManager == null || binding == null) return;
-        fileHandler = new FileHandler(this, viewModel, versionManager);
         binding.launchButton.setEnabled(true);
         if (!handleInstanceShortcutLaunch()) {
             setTextMinecraftVersion();
@@ -591,11 +583,10 @@ import okhttp3.OkHttpClient;
     }
 
     private void handleVersionDependentIntent() {
-        if (versionManager == null || fileHandler == null) return;
+        if (versionManager == null) return;
         if (handleInstanceShortcutLaunch()) return;
         if (!forwardIncomingMinecraftResourceToRunningGame()) {
             checkResourcepack();
-            handleIncomingFiles();
         }
         handleMinecraftUriLaunch();
     }
@@ -641,33 +632,6 @@ import okhttp3.OkHttpClient;
             }
         }
         return null;
-    }
-
-    private void initModsSection() {
-        if (viewModel == null) return;
-        modsListContainer = binding.modsListContainer;
-
-        binding.manageModsButton.setOnClickListener(v -> openModsFullscreen());
-        DynamicAnim.applyPressScale(binding.manageModsButton);
-
-        org.vclient.launcher.util.PersonalizationManager pm = new org.vclient.launcher.util.PersonalizationManager(this);
-        int accent = pm.getAccentColor();
-        if (accent != 0) {
-            binding.manageModsButton.setTextColor(accent);
-            android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
-            gd.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-            gd.setColor(android.graphics.Color.argb(26, android.graphics.Color.red(accent), android.graphics.Color.green(accent), android.graphics.Color.blue(accent)));
-            gd.setCornerRadius(5 * getResources().getDisplayMetrics().density);
-            gd.setStroke((int)(1 * getResources().getDisplayMetrics().density),
-                    android.graphics.Color.argb(51, android.graphics.Color.red(accent), android.graphics.Color.green(accent), android.graphics.Color.blue(accent)));
-            binding.manageModsButton.setBackground(gd);
-
-            if (binding.minecraftTitleText != null) {
-                pm.applySolidAccentText(binding.minecraftTitleText, accent);
-            }
-        }
-
-        viewModel.getModsLiveData().observe(this, this::updateModsUI);
     }
 
     private void updateViewModelVersion() {
@@ -1170,12 +1134,6 @@ import okhttp3.OkHttpClient;
         binding.miscQuickLaunchRow.setOnClickListener(v -> startActivity(new Intent(this, QuickLaunchActivity.class)));
     }
 
-    private void openModsFullscreen() {
-        Intent intent = new Intent(this, ModsFullscreenActivity.class);
-        startActivity(intent);
-    }
-
-
     private void launchGame() {
         if (!isVersionManagerReady()) return;
         performActualLaunch();
@@ -1505,39 +1463,6 @@ import okhttp3.OkHttpClient;
         return trimmedName;
     }
 
-    private void handleIncomingFiles() {
-        if (fileHandler == null) return;
-        Intent intent = getIntent();
-        if (MinecraftImportIntents.isMinecraftResourceIntent(this, intent)) {
-            return;
-        }
-        if (intent != null && intent.getData() != null) {
-            Uri data = intent.getData();
-            if ("minecraft".equals(data.getScheme())) {
-                return;
-            }
-        }
-        fileHandler.processIncomingFilesWithConfirmation(intent, new FileHandler.FileOperationCallback() {
-            @Override
-            public void onSuccess(int processedFiles) {
-                if (processedFiles > 0)
-                    UIHelper.showToast(MainActivity.this, getString(R.string.files_processed, processedFiles));
-            }
-
-            @Override
-            public void onError(String errorMessage) {
-                if (errorMessage != null && !errorMessage.isEmpty()) {
-                    UIHelper.showToast(MainActivity.this, errorMessage);
-                }
-            }
-
-            @Override
-            public void onProgressUpdate(int progress) {
-                if (binding != null) binding.progressLoader.setProgress(progress);
-            }
-        }, false);
-    }
-
     private boolean forwardIncomingMinecraftResourceToRunningGame() {
         Intent intent = getIntent();
         if (!MinecraftImportIntents.isMinecraftResourceIntent(this, intent)) {
@@ -1564,35 +1489,6 @@ import okhttp3.OkHttpClient;
             setIntent(intent);
             binding.getRoot().post(this::launchGame);
         }
-    }
-
-    private void updateModsUI(List<Mod> mods) {
-        if (binding == null || modsListContainer == null) return;
-        modsListContainer.removeAllViews();
-
-        // Add enabled external mods
-        if (mods != null) {
-            for (Mod mod : mods) {
-                if (mod.isEnabled()) {
-                    addModNameEntry(mod.getDisplayName());
-                }
-            }
-        }
-
-
-    }
-
-    private void addModNameEntry(String name) {
-        TextView tv = new TextView(this);
-        tv.setText(name);
-        tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-        tv.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.on_surface));
-        tv.setFontFeatureSettings(null);
-        tv.setTypeface(getResources().getFont(R.font.misans));
-        tv.setPadding(0, (int)(3 * getResources().getDisplayMetrics().density), 0, (int)(3 * getResources().getDisplayMetrics().density));
-        tv.setMaxLines(1);
-        tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        modsListContainer.addView(tv);
     }
 
     private void setupNavBar() {
