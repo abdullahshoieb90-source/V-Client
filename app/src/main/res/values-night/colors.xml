@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#4AE0A0</color>
+    <color name="primary">#35AC69</color>
     <color name="on_primary">#000000</color>
 
     <color name="secondary">#00FFFF</color>
     <color name="on_secondary">#000000</color>
 
-    <color name="primary_container">#1A3A2A</color>
-    <color name="on_primary_container">#4AE0A0</color>
+    <color name="primary_container">#12432D</color>
+    <color name="on_primary_container">#35AC69</color>
 
     <color name="tertiary">#81D4FA</color>
     <color name="on_tertiary">#000000</color>
@@ -28,11 +28,11 @@
     <color name="white">#FFFFFF</color>
     <color name="scrim">#99000000</color>
 
-    <color name="glow_green">#4AE0A0</color>
+    <color name="glow_green">#35AC69</color>
     <color name="glow_cyan">#00FFFF</color>
 
     <color name="abi_label_text">#FFFFFF</color>
-    <color name="accent_text">#4AE0A0</color>
+    <color name="accent_text">#35AC69</color>
 
     <color name="text_primary">#FFFFFF</color>
     <color name="text_secondary">#AAAAAA</color>
