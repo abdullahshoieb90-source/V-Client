@@ -38,6 +38,26 @@ android {
         compose = true
     }
 
+    // The :minecraft module pulls in httpclient/httpcore (+ spongycastle, ...),
+    // whose JARs all ship their own META-INF/{DEPENDENCIES,LICENSE,NOTICE,...}
+    // files — pick the first copy instead of failing the APK resource merge
+    // (same approach as LeviLaunchroid's app module).
+    packaging {
+        resources {
+            pickFirsts += listOf(
+                "META-INF/DEPENDENCIES",
+                "META-INF/LICENSE",
+                "META-INF/LICENSE.txt",
+                "META-INF/NOTICE",
+                "META-INF/NOTICE.txt",
+                "META-INF/INDEX.LIST",
+                "META-INF/AL2.0",
+                "META-INF/LGPL2.1",
+                "META-INF/ASL2.0"
+            )
+        }
+    }
+
     composeOptions {
         kotlinCompilerExtensionVersion = "1.5.15"
     }
