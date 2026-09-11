@@ -11,6 +11,19 @@ if (localPropertiesFile.exists()) {
     localProperties.load(new FileInputStream(localPropertiesFile))
 }
 
+// Uploading Crashlytics symbol tables requires real Firebase credentials. CI
+// builds that fall back to a placeholder google-services.json disable it with
+// "firebase.crashlytics.symbolUpload=false" in local.properties (or
+// -Pfirebase.crashlytics.symbolUpload=false); the default stays enabled.
+def crashlyticsSymbolUploadEnabled = {
+    def raw = localProperties.getProperty('firebase.crashlytics.symbolUpload')
+    if (raw == null) {
+        def override = findProperty('firebase.crashlytics.symbolUpload')
+        raw = override == null ? null : override.toString()
+    }
+    raw == null ? true : Boolean.parseBoolean(raw)
+}()
+
 def getGitTag() {
     def tag = "unknown"
     try {
@@ -76,7 +89,7 @@ android {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             firebaseCrashlytics {
-                nativeSymbolUploadEnabled true
+                nativeSymbolUploadEnabled crashlyticsSymbolUploadEnabled
             }
             ndk {
                 debugSymbolLevel 'FULL'
@@ -87,7 +100,7 @@ android {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             firebaseCrashlytics {
-                nativeSymbolUploadEnabled true
+                nativeSymbolUploadEnabled crashlyticsSymbolUploadEnabled
             }
             ndk {
                 debugSymbolLevel 'FULL'
@@ -100,7 +113,7 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             firebaseCrashlytics {
                 mappingFileUploadEnabled false
-                nativeSymbolUploadEnabled true
+                nativeSymbolUploadEnabled crashlyticsSymbolUploadEnabled
             }
             resValue "string", "app_name", "LeviLauncher Beta"
             buildConfigField "boolean", "IS_BETA", "true"
