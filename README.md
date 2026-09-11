@@ -1,1 +1,103 @@
 # V-Client
+
+**V-Client** is a launcher client for **Minecraft Bedrock Edition** on Android that runs the game
+inside its **own isolated environment per profile** — the same "installation-free, fully sandboxed"
+philosophy as [LeviLaunchroid](https://github.com/LiteLDev/LeviLaunchroid) — wrapped in a modern,
+professional dark UI (violet / teal neon, inspired by the Sphynx client aesthetic).
+
+> Every profile is a sealed sandbox: worlds, settings, caches and add-ons never leak between
+> profiles, and each game version lives in its own runtime directory.
+
+---
+
+## Features
+
+| Area | What V-Client does |
+|---|---|
+| 🧱 **Environment isolation** | Each profile owns its own directory tree (`games/<version>/`, `resource_packs/`, `behavior_packs/`, `skins/`, `cache/`). Deleting a profile wipes exactly that sandbox and nothing else. |
+| 👤 **Multi-profile** | Create, rename, switch and delete profiles from a bottom sheet. Each profile pins its own game version and launch method. |
+| 📦 **Version runtimes** | Lists the official Bedrock version manifest (Mojang `versionManifest.json`, with a community mirror as fallback). Import the **official APK** of any version into an isolated runtime: the APK is copied and its native `.so` libraries are extracted per-ABI. |
+| 🚀 **Two launch modes** | **System app** — launches the installed Minecraft with the profile's isolated data root handed over via intent extras. **APK install** — side-loads the profile's own `base.apk` through the system installer (FileProvider-secured). |
+| 🧩 **Add-ons** | Import `.mcpack` / `.mcaddon` / `.zip` packs straight into the selected profile. Packs are classified automatically (resource / behavior / skins) from their `manifest.json`, and can be toggled on/off (prefix-rename trick — no data loss) or deleted. |
+| 📋 **Session log** | A live monospace log of everything the client does (installs, launches, sandbox switches). |
+
+## On-disk layout
+
+```
+<app filesDir>/vclient/
+├── profiles.json                 # profile registry
+├── profiles/<profileId>/
+│   ├── profile.json              # metadata
+│   ├── games/<versionId>/        # ISOLATED world/options/cache + vclient-sandbox.json
+│   ├── resource_packs/           # active packs (disabled ones prefixed `.disabled-`)
+│   ├── behavior_packs/
+│   ├── skins/
+│   └── cache/                    # clearable from Settings
+├── runtimes/<versionId>/
+│   ├── base.apk                  # official APK you imported
+│   ├── lib/<abi>/*.so            # extracted native libraries
+│   └── runtime.json
+└── downloads/
+```
+
+## UI
+
+Professional dark theme (`#0B0E17` base, violet `#8866FF` → teal `#4FE3C1` gradients),
+Material 3 + Jetpack Compose:
+
+- **Home** — profile hero card, gradient PLAY button, sandbox info, live session log
+- **Versions** — stable/beta tabs, per-version install state chips
+- **Add-ons** — pack list with enable/disable switches
+- **Profile** — rename, pin version, launch method, cache wipe, full sandbox delete
+
+## Requirements
+
+- Android **9.0+** (API 28), ARM64 recommended
+- A **legitimate copy of Minecraft Bedrock Edition** (Google Play) — V-Client never ships game files
+- Android Studio (Ladybug or newer) to build
+
+## Build
+
+```bash
+git clone <this repo>
+cd V-Client
+./gradlew assembleDebug        # or open in Android Studio and hit Run
+```
+
+(AGP 8.5.2 · Kotlin 1.9.25 · Compose BOM 2024.06.00 · Gradle 8.13 wrapper included.)
+
+## Architecture
+
+```
+app/src/main/java/com/vclient/app/
+├── MainActivity.kt               # Compose shell: nav, sheets, pickers, install overlay
+├── App.kt                        # ServiceLocator (manual DI)
+├── data/
+│   ├── model/Models.kt           # Profile, VersionMeta, AddonPack, …
+│   ├── store/AppStorage.kt       # the isolated directory layout (single source of truth)
+│   └── repo/
+│       ├── ProfileRepository.kt  # profiles.json CRUD
+│       ├── VersionRepository.kt  # Mojang Bedrock manifest
+│       ├── ApkImporter.kt        # APK → isolated runtime (+ ELF ABI check)
+│       ├── AddonManager.kt       # pack import / toggle / delete
+│       └── GameLauncher.kt       # sandboxed launch + FileProvider installs
+└── ui/
+    ├── theme/Theme.kt            # VColors palette, typography, shapes
+    ├── components/VComponents.kt # VCard, VPrimaryButton, VChip, VLogo, …
+    ├── screens/                  # Home, Versions, Modules, Settings
+    └── viewmodel/MainViewModel.kt
+```
+
+## Roadmap (v0.2+)
+
+- [ ] Native loader module (`.so`) that actually redirects the game's data paths into the
+      sandbox (this is the piece that makes isolation *hard* instead of *cooperative* —
+      the manifest hand-off `vclient-sandbox.json` is already written to the data root)
+- [ ] Direct version downloads via signed URLs from the version detail JSON
+- [ ] Multiple Xbox/Microsoft accounts per profile
+- [ ] World backup / export to `.mcworld`
+
+## License
+
+Project scaffold is provided as-is for personal use. Minecraft and Minecraft Bedrock are
+trademarks of Mojang/Microsoft — this project is not affiliated with or endorsed by them.
