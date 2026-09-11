@@ -38,11 +38,19 @@ android {
         compose = true
     }
 
+    // Keep launcher-provided native support libraries (for example
+    // libmaesdk.so and libPlayFabMultiplayer.so) in the APK. The game engine
+    // libraries themselves are still imported from the user's official APK.
+    sourceSets["main"].jniLibs.srcDir("src/main/jniLibs")
+
     // The :minecraft module pulls in httpclient/httpcore (+ spongycastle, ...),
     // whose JARs all ship their own META-INF/{DEPENDENCIES,LICENSE,NOTICE,...}
     // files — pick the first copy instead of failing the APK resource merge
     // (same approach as LeviLaunchroid's app module).
     packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
         resources {
             pickFirsts += listOf(
                 "META-INF/DEPENDENCIES",

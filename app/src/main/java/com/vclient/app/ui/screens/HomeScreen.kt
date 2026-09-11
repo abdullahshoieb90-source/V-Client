@@ -39,7 +39,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.vclient.app.data.model.LaunchMethod
 import com.vclient.app.data.model.Profile
 import com.vclient.app.ui.components.StatusDot
 import com.vclient.app.ui.components.VCard
@@ -80,7 +79,7 @@ fun HomeScreen(
             ) {
                 StatusDot(
                     color = if (state.gameInstalled) VColors.Secondary else VColors.Warning,
-                    label = if (state.gameInstalled) "GAME DETECTED" else "NO GAME",
+                    label = if (state.gameInstalled) "RUNTIME READY" else "IMPORT APK",
                 )
             }
         }
@@ -156,7 +155,7 @@ private fun ProfileHero(
                 VChip(profile.versionId ?: "No version", VColors.Secondary)
                 Spacer(Modifier.width(8.dp))
                 VChip(
-                    if (profile.launchMethod == LaunchMethod.SYSTEM_APP) "System app" else "APK install",
+                    "Isolated runtime",
                     VColors.Primary,
                 )
                 Spacer(Modifier.weight(1f))

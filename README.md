@@ -19,7 +19,7 @@ professional dark UI (violet / teal neon, inspired by the Sphynx client aestheti
 | 🧱 **Environment isolation** | Each profile owns its own directory tree (`games/<version>/`, `resource_packs/`, `behavior_packs/`, `skins/`, `cache/`). Deleting a profile wipes exactly that sandbox and nothing else. |
 | 👤 **Multi-profile** | Create, rename, switch and delete profiles from a bottom sheet. Each profile pins its own game version and launch method. |
 | 📦 **Version runtimes** | Lists the official Bedrock version manifest (Mojang `versionManifest.json`, with a community mirror as fallback). Import the **official APK** of any version into an isolated runtime: the APK is copied and its native `.so` libraries are extracted per-ABI. |
-| 🚀 **Two launch modes** | **System app** — launches the installed Minecraft with the profile's isolated data root handed over via intent extras. **APK install** — side-loads the profile's own `base.apk` through the system installer (FileProvider-secured). |
+| 🚀 **Direct isolated launch** | Starts a V-Client-owned game Activity, loads the imported APK's native libraries in-process, and redirects the game's Java storage accessors to the selected profile. The official APK is never installed by V-Client. |
 | 🧩 **Add-ons** | Import `.mcpack` / `.mcaddon` / `.zip` packs straight into the selected profile. Packs are classified automatically (resource / behavior / skins) from their `manifest.json`, and can be toggled on/off (prefix-rename trick — no data loss) or deleted. |
 | 📋 **Session log** | A live monospace log of everything the client does (installs, launches, sandbox switches). |
 
@@ -95,7 +95,10 @@ cd V-Client
         │       ├── VersionRepository.kt  # Mojang Bedrock manifest
         │       ├── ApkImporter.kt        # APK → isolated runtime (+ ELF ABI check)
         │       ├── AddonManager.kt       # pack import / toggle / delete
-        │       └── GameLauncher.kt       # sandboxed launch + FileProvider installs
+        │       └── GameLauncher.kt       # direct in-process isolated launch
+        ├── game/
+        │   ├── GameRuntimeLoader.kt      # load imported APK .so files + assets
+        │   └── MinecraftActivity.kt      # game Activity with profile storage paths
         └── ui/
             ├── theme/Theme.kt     # VColors palette, typography, shapes
             ├── components/VComponents.kt # VCard, VPrimaryButton, VChip, VLogo, …
@@ -111,8 +114,8 @@ Microsoft/Xbox classes that a Minecraft Bedroid process resolves at runtime — 
 Identity Provider, Xbox Live people-hub services, Microsoft telemetry
 (`com.microsoft.applications.events`), FCM notification service, billing activity,
 XAL browser stack, FMOD/audio glue and the in-game `com.mojang.minecraftpe` service
-shims. The launcher links it so a game loaded through a custom class loader can resolve
-those Microsoft dependencies against the stubs instead of the real SDKs.
+shims. The launcher links it into the in-process game Activity so the imported native
+runtime can resolve those Microsoft dependencies against the stubs instead of the real SDKs.
 
 > Note: `res/layout/iconfont_toggle_btn_view.xml` references
 > `@color/common_button_textcolor`, which is provided **transitively** by the
@@ -121,9 +124,8 @@ those Microsoft dependencies against the stubs instead of the real SDKs.
 
 ## Roadmap (v0.2+)
 
-- [ ] Native loader module (`.so`) that actually redirects the game's data paths into the
-      sandbox (this is the piece that makes isolation *hard* instead of *cooperative* —
-      the manifest hand-off `vclient-sandbox.json` is already written to the data root)
+- [ ] Optional native filesystem hook for engines that bypass the Java storage accessors
+      (the direct runtime Activity and profile-specific Java paths are now in place)
 - [ ] Direct version downloads via signed URLs from the version detail JSON
 - [ ] Multiple Xbox/Microsoft accounts per profile
 - [ ] World backup / export to `.mcworld`
