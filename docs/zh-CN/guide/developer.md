@@ -4,7 +4,7 @@
 [LiteLDev/preloader-android](https://github.com/LiteLDev/preloader-android)。
 
 独立第三方 mod 建议从
-[LeviLauncher Android mod template](https://github.com/QYCottage/levilauncher-android-mod-template)
+[V Client Android mod template](https://github.com/QYCottage/levilauncher-android-mod-template)
 开始。
 
 推荐以 `examples/full-cpp-mod` 作为参考实现。它包含生命周期注册、类型化

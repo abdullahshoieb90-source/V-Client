@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "headline": "LeviLauncher v1.5.22",
+  "headline": "V Client v0.1.0",
   "summary": "This update adds foreground service support, improved gyroscope sensitivity, an external mods catalog, mod scanning improvements, redesigned content management, and updated translations.",
   "sections": [
     {

@@ -102,8 +102,8 @@ function buildChineseNav(): DefaultTheme.NavItem[] {
 }
 
 export default defineConfig({
-  title: "LeviLauncher",
-  description: "Documentation for the LeviLaunchroid Android Minecraft Bedrock launcher.",
+  title: "V Client",
+  description: "Documentation for the V Client Android Minecraft Bedrock launcher.",
   lang: "en-US",
   base,
   cleanUrls: true,

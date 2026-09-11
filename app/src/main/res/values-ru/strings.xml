@@ -1,6 +1,6 @@
 <resources>
     <!-- Общее -->
-    <string name="app_name">LeviLauncher</string>
+    <string name="app_name">V Client</string>
     <string name="minecraft">Minecraft</string>
     <string name="launch">Запустить</string>
     <string name="beta_badge">Бета</string>
@@ -49,7 +49,7 @@
 
     <!-- Разрешения -->
     <string name="storage_permission_title">Разрешение для миграции хранилища</string>
-    <string name="storage_permission_message">Предоставьте доступ к хранилищу, чтобы LeviLauncher мог скопировать данные из старой папки games/org.levimc. Это разрешение нужно только для миграции.</string>
+    <string name="storage_permission_message">Предоставьте доступ к хранилищу, чтобы V Client мог скопировать данные из старой папки games/org.levimc. Это разрешение нужно только для миграции.</string>
     <string name="grant_permission">Выдать</string>
     <string name="cancel">Отмена</string>
 
@@ -142,7 +142,7 @@
     <string name="repair_processing">Извлечение библиотек…</string>
     <string name="repair_finalizing">Завершение восстановления…</string>
     <string name="storage_migration_title">Требуется миграция хранилища</string>
-    <string name="storage_migration_message">LeviLauncher должен перенести данные из games/org.levimc в %1$s перед продолжением.
+    <string name="storage_migration_message">V Client должен перенести данные из games/org.levimc в %1$s перед продолжением.
 
 Это изменение хранилища необходимо для соответствия требованиям публикации в Google Play. Старая папка останется нетронутой, но после миграции больше не будет использоваться.
 
@@ -164,11 +164,11 @@
 
 Старая папка games/org.levimc не была удалена и больше не используется.</string>
     <string name="storage_migration_partial_title">Миграция не завершена</string>
-    <string name="storage_migration_partial_message">Не удалось скопировать %1$d из %2$d файлов. Миграция должна завершиться, прежде чем LeviLauncher сможет продолжить.</string>
+    <string name="storage_migration_partial_message">Не удалось скопировать %1$d из %2$d файлов. Миграция должна завершиться, прежде чем V Client сможет продолжить.</string>
     <string name="storage_migration_failed_title">Ошибка миграции</string>
     <string name="storage_migration_failed_message">Миграция не может продолжиться: %1$s
 
-Миграция должна завершиться, прежде чем LeviLauncher сможет продолжить.</string>
+Миграция должна завершиться, прежде чем V Client сможет продолжить.</string>
     <string name="migration_cleanup_title">Очистить исторический каталог</string>
     <string name="migration_cleanup_desc">Удаляйте старый каталог games/org.levimc только после того, как убедитесь, что все экземпляры запускаются нормально, а миры, наборы ресурсов, наборы поведения и настройки не пропали. Удалённые исторические данные нельзя будет восстановить из этого каталога.</string>
     <string name="migration_cleanup_button">Очистить исторический каталог</string>
@@ -193,8 +193,8 @@
 
     <string name="error_no_browser">Браузер не доступен</string>
 
-    <string name="eula_title">Лицензионное соглашение LeviLauncher</string>
-    <string name="eula_message"><b>Добро пожаловать в LeviLauncher</b>\n\nПри использовании данной программы вы соглашаетесь с тем что:\n\n• Это <b>неофициальный</b> лаунчер Minecraft\n• Вам необходимо владеть <b>лицензионной</b> копией Minecraft\n• Любая форма пиратства и читов запрещена\n• Моды/наборы ресурсов используются на ваш риск\n• Не связано с Mojang/Microsoft\n\nДальнейшее использование означает согласие с лицензионным соглашением</string>
+    <string name="eula_title">Лицензионное соглашение V Client</string>
+    <string name="eula_message"><b>Добро пожаловать в V Client</b>\n\nПри использовании данной программы вы соглашаетесь с тем что:\n\n• Это <b>неофициальный</b> лаунчер Minecraft\n• Вам необходимо владеть <b>лицензионной</b> копией Minecraft\n• Любая форма пиратства и читов запрещена\n• Моды/наборы ресурсов используются на ваш риск\n• Не связано с Mojang/Microsoft\n\nДальнейшее использование означает согласие с лицензионным соглашением</string>
     <string name="eula_agree">Принять</string>
     <string name="eula_exit">Отклонить</string>
 
@@ -395,7 +395,7 @@
     <string name="ms_active_badge">Активный</string>
     <string name="ms_account_subtitle_format">ID пользователя: %1$s • Обновлено: %2$s</string>
     <string name="xbox_avatar">Аватар Xbox</string>
-    <string name="launcher_managed_mc_login">Войти в Minecraft с помощью LeviLauncher</string>
+    <string name="launcher_managed_mc_login">Войти в Minecraft с помощью V Client</string>
     <string name="dialog_title_login_required">Требуется вход</string>
     <string name="dialog_message_login_required">Включён вход через лаунчер, но ни один аккаунт не авторизован. Перейдите в «Аккаунты», чтобы войти.</string>
     <string name="go_to_accounts">Аккаунты</string>
@@ -670,24 +670,24 @@
     <string name="tag_custom">Пользовательская</string>
     <string name="vanilla_prefix">Vanilla %s</string>
     <string name="about_page_title">О приложении</string>
-    <string name="about_subtitle">LeviLauncher — современный лаунчер Minecraft Bedrock</string>
+    <string name="about_subtitle">V Client — современный лаунчер Minecraft Bedrock</string>
     <string name="about_authors_title">👥 Авторы и сопровождающие</string>
     <string name="about_author_name">DreamGuXiang</string>
     <string name="about_author_badge">Автор</string>
-    <string name="about_author_role">Авторы LeviLauncher</string>
+    <string name="about_author_role">Авторы V Client</string>
     <string name="about_afdian">Afdian</string>
     <string name="about_patreon">Patreon</string>
     <string name="about_source_title">Исходный код и открытый исходный код</string>
-    <string name="about_github_repo">GitHub · LeviLauncher</string>
+    <string name="about_github_repo">GitHub · V Client</string>
     <string name="about_github_org">LiteLDev</string>
     <string name="about_license_note">Подробности лицензии смотрите в файле LICENSE в репозитории.</string>
     <string name="about_contribute_title">Участие в разработке</string>
-    <string name="about_contribute_desc">Вклад через Issues или Pull Requests приветствуется и помогает улучшать LeviLauncher.</string>
+    <string name="about_contribute_desc">Вклад через Issues или Pull Requests приветствуется и помогает улучшать V Client.</string>
     <string name="about_issues">Issue</string>
     <string name="about_star_fork">Star / Fork</string>
     <string-array name="launcher_tips">
         <item>В настройках можно изменить тему, цвет, фон и другие параметры внешнего вида под ваш стиль.</item>
-        <item>LeviLauncher имеет открытый исходный код. Используйте GitHub issues, чтобы сообщить о проблемах лаунчера или предложить улучшения.</item>
+        <item>V Client имеет открытый исходный код. Используйте GitHub issues, чтобы сообщить о проблемах лаунчера или предложить улучшения.</item>
         <item>Используйте выпадающий список версий, чтобы быстро переключать текущий экземпляр.</item>
         <item>Кто-нибудь вообще читает эти подсказки?</item>
         <item>Вы можете перетаскивать моды, чтобы менять их приоритет загрузки.</item>
@@ -800,7 +800,7 @@
     <string name="delete_account_title">Удалить учётную запись</string>
     <string name="delete_account_confirm">Вы уверены, что хотите удалить эту учётную запись?</string>
     <string name="instance_backup_title">Резервная копия экземпляра</string>
-    <string name="instance_backup_desc">Создать полную резервную копию этого экземпляра в Download/LeviLauncher/Backups.</string>
+    <string name="instance_backup_desc">Создать полную резервную копию этого экземпляра в Download/V Client/Backups.</string>
     <string name="instance_backup_button">Создать резервную копию экземпляра</string>
     <string name="instance_backup_confirm_message">Создать полную резервную копию этого экземпляра сейчас? Если Minecraft запущен, сначала закройте его, чтобы файлы не менялись во время резервного копирования.</string>
     <string name="instance_backup_in_progress">Создание резервной копии экземпляра…</string>
@@ -839,9 +839,9 @@
     <string name="ms_device_code_login_desc">Открыть приватный сеанс браузера с уже введённым кодом устройства.</string>
     <string name="ms_webview_login">Открыть встроенный вход</string>
     <string name="ms_webview_option_title">Встроенный WebView</string>
-    <string name="ms_webview_login_desc">Войдите, не покидая LeviLauncher. Используйте этот вариант, если вход через браузер недоступен.</string>
+    <string name="ms_webview_login_desc">Войдите, не покидая V Client. Используйте этот вариант, если вход через браузер недоступен.</string>
     <string name="ms_device_code_title">Вход по коду устройства</string>
-    <string name="ms_device_code_instructions">Откройте страницу входа Microsoft по коду устройства, введите этот код и разрешите доступ. LeviLauncher завершит вход автоматически.</string>
+    <string name="ms_device_code_instructions">Откройте страницу входа Microsoft по коду устройства, введите этот код и разрешите доступ. V Client завершит вход автоматически.</string>
     <string name="ms_device_code_label">Код устройства Microsoft</string>
     <string name="ms_device_code_requesting">Запрос защищённого кода…</string>
     <string name="ms_device_code_waiting_code">--------</string>
@@ -855,7 +855,7 @@
     <string name="ms_device_code_copied">Код скопирован</string>
     <string name="ms_device_code_open_browser">Открыть вход Microsoft</string>
     <string name="ms_device_code_step_title">Завершите вход в браузере</string>
-    <string name="ms_device_code_browser_note">LeviLauncher открывает браузер по умолчанию в приватном сеансе, автоматически вводит код и запрашивает новый вход в Microsoft.</string>
+    <string name="ms_device_code_browser_note">V Client открывает браузер по умолчанию в приватном сеансе, автоматически вводит код и запрашивает новый вход в Microsoft.</string>
     <string name="ms_choose_other_method">Другой способ</string>
     <string name="ms_no_browser">На этом устройстве нет доступного браузера.</string>
     <string name="ms_default_browser_no_private_mode">Ваш браузер по умолчанию не поддерживает приватный вход. Обновите его или используйте вход через WebView.</string>
@@ -863,7 +863,7 @@
     <string name="ms_login_state_failed">Не удалось проверить ответ Microsoft при входе. Начните вход заново.</string>
     <string name="ms_login_missing_code">Microsoft не вернул код входа. Начните вход заново или используйте код устройства.</string>
     <string name="ms_feature_disabled_title">Функция отключена</string>
-    <string name="ms_feature_disabled_desc">Включите «Вход в Minecraft через LeviLauncher» в настройках, чтобы управлять учётными записями Microsoft.</string>
+    <string name="ms_feature_disabled_desc">Включите «Вход в Minecraft через V Client» в настройках, чтобы управлять учётными записями Microsoft.</string>
     <string name="ms_activated">Активировано</string>
     <string name="inbuilt_mod_gyro">Гироскоп</string>
     <string name="inbuilt_mod_gyro_desc">Использовать гироскоп устройства для управления вращением камеры</string>
@@ -1050,8 +1050,8 @@
     <string name="external_mods_open_link">Открыть ссылку</string>
     <string name="external_mods_external_dialog_title">Внешняя загрузка</string>
     <string name="external_mods_ad_dialog_title">Загрузка с рекламой</string>
-    <string name="external_mods_external_dialog_message">%1$s использует страницу загрузки вне LeviLauncher.\n\n1. Нажмите «Открыть ссылку» и скачайте файл .levipack или .so.\n2. Вернитесь в LeviLauncher и откройте «Моды».\n3. Нажмите «Сканировать».\n4. Нажмите «Добавить» рядом с модом, который хотите импортировать.\n\nСканирование проверяет только основную папку «Загрузки». Переместите файл туда, если браузер сохранил его в другом месте.</string>
-    <string name="external_mods_ad_dialog_message">%1$s использует страницу загрузки с рекламой, выбранную разработчиком. LeviLauncher не контролирует эту страницу или размещённую на ней рекламу.\n\n1. Нажмите «Открыть ссылку» и скачайте файл .levipack или .so.\n2. Вернитесь в LeviLauncher и откройте «Моды».\n3. Нажмите «Сканировать».\n4. Нажмите «Добавить» рядом с модом, который хотите импортировать.\n\nСканирование проверяет только основную папку «Загрузки». Скачивайте только файл мода; не устанавливайте посторонние приложения и не разрешайте уведомления.</string>
+    <string name="external_mods_external_dialog_message">%1$s использует страницу загрузки вне V Client.\n\n1. Нажмите «Открыть ссылку» и скачайте файл .levipack или .so.\n2. Вернитесь в V Client и откройте «Моды».\n3. Нажмите «Сканировать».\n4. Нажмите «Добавить» рядом с модом, который хотите импортировать.\n\nСканирование проверяет только основную папку «Загрузки». Переместите файл туда, если браузер сохранил его в другом месте.</string>
+    <string name="external_mods_ad_dialog_message">%1$s использует страницу загрузки с рекламой, выбранную разработчиком. V Client не контролирует эту страницу или размещённую на ней рекламу.\n\n1. Нажмите «Открыть ссылку» и скачайте файл .levipack или .so.\n2. Вернитесь в V Client и откройте «Моды».\n3. Нажмите «Сканировать».\n4. Нажмите «Добавить» рядом с модом, который хотите импортировать.\n\nСканирование проверяет только основную папку «Загрузки». Скачивайте только файл мода; не устанавливайте посторонние приложения и не разрешайте уведомления.</string>
     <string name="external_mods_by_author">от %1$s</string>
     <string name="external_mods_version">Мод %1$s</string>
     <string name="external_mods_minecraft_versions">Minecraft %1$s</string>
@@ -1078,10 +1078,10 @@
     <string name="mod_config_hotbar_slot_size">Размер слота %1$d панели быстрого доступа (dp)</string>
     <string name="mod_config_hotbar_slot_opacity">Непрозрачность слота %1$d панели быстрого доступа</string>
     <string name="changelog_title">Что нового</string>
-    <string name="changelog_version">LeviLauncher %1$s</string>
+    <string name="changelog_version">V Client %1$s</string>
     <string name="changelog_continue">Продолжить</string>
     <string name="news_title">Новости лаунчера</string>
-    <string name="news_subtitle">Обновления, объявления и важные уведомления от команды LeviLauncher.</string>
+    <string name="news_subtitle">Обновления, объявления и важные уведомления от команды V Client.</string>
     <string name="news_enable_notifications">Включить уведомления</string>
     <string name="news_refresh">Обновить новости</string>
     <string name="news_empty">Новостей пока нет.</string>
@@ -1091,7 +1091,7 @@
     <string name="news_refresh_failed">Не удалось обновить. Показаны сохранённые новости.</string>
     <string name="news_unread_description">Новости лаунчера, непрочитанных: %1$d</string>
     <string name="news_notification_channel">Новости лаунчера</string>
-    <string name="news_notification_channel_description">Новые объявления LeviLauncher и важные уведомления</string>
+    <string name="news_notification_channel_description">Новые объявления V Client и важные уведомления</string>
     <string name="mod_config_category_slots">Слоты</string>
     <string name="mod_config_category_appearance">Внешний вид</string>
     <string name="mod_config_category_behavior">Поведение</string>
