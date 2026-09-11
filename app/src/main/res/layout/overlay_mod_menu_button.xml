@@ -9,8 +9,9 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="@drawable/bg_mod_menu_fab"
-        android:src="@drawable/ic_leaf_logo"
-        android:padding="7dp"
-        android:scaleType="fitCenter" />
+        android:src="@mipmap/ic_launcher"
+        android:clipToOutline="true"
+        android:padding="3dp"
+        android:scaleType="fitXY" />
 
 </FrameLayout>
