@@ -720,6 +720,14 @@ void HitboxModule::onInit() {
         m_patchTarget = (void*)addr;
     }
 
+    // The render hook is installed once, while the runtime is being installed on
+    // the launcher thread (before the game starts rendering), and _renderLevel_hook
+    // returns immediately while the module is off. Toggling the module therefore
+    // never patches a function the render thread is executing - patching it from
+    // the mod menu's click handler was a race that could fault inside
+    // LevelRenderer::renderLevel.
+    applyPatch();
+
     uintptr_t tb = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::TessellatorBegin);
     if (tb) { m_tessBeginAddr = (void*)tb; s_tessBegin = (Tessellator_begin_t)tb; }
 
@@ -776,6 +784,8 @@ void HitboxModule::applyPatch() {
 }
 
 void HitboxModule::onEnable() {
+    // Nothing to patch: applyPatch() already ran in onInit(), and the detour is
+    // gated by the enabled flag.
     applyPatch();
 }
 

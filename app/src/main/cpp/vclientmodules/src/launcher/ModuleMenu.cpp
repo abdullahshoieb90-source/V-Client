@@ -38,6 +38,11 @@ static const char* explicitParentFor(const std::string& key) {
 static void onModuleToggle(std::string_view module_id, bool enabled) {
     auto* mod = ModuleRegistry::get().find(module_id);
     if (!mod) return;
+    // The launcher reconciles every module's stored state against the native one
+    // each time the mod menu is opened, and that calls this for unchanged modules
+    // too. Rebuilding and dumping the whole config for a toggle that did nothing
+    // made opening the menu stutter once enough modules were registered.
+    if (mod->masterEnabled == enabled) return;
     mod->setMasterEnabled(enabled);
     bedrocktools::config::ConfigManager::get().save();
 }
