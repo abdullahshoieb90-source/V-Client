@@ -269,7 +269,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:text="by LeviMC"
+                    android:text="by V Client"
                     android:textColor="@color/jme_text_dim"
                     android:textSize="10sp" />
             </LinearLayout>
@@ -485,38 +485,6 @@
                         android:paddingStart="8dp"
                         android:paddingEnd="10dp"
                         android:text="@string/mod_menu_filter_enabled"
-                        android:textColor="@color/jme_text_grey"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/filter_inbuilt"
-                        android:layout_width="wrap_content"
-                        android:layout_height="20dp"
-                        android:layout_marginEnd="6dp"
-                        android:background="@drawable/bg_jme_chip"
-                        android:defaultFocusHighlightEnabled="false"
-                        android:gravity="center"
-                        android:minWidth="60dp"
-                        android:paddingStart="10dp"
-                        android:paddingEnd="10dp"
-                        android:text="@string/mod_menu_filter_inbuilt"
-                        android:textColor="@color/jme_text_grey"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/filter_external"
-                        android:layout_width="wrap_content"
-                        android:layout_height="20dp"
-                        android:layout_marginEnd="6dp"
-                        android:background="@drawable/bg_jme_chip"
-                        android:defaultFocusHighlightEnabled="false"
-                        android:gravity="center"
-                        android:minWidth="60dp"
-                        android:paddingStart="10dp"
-                        android:paddingEnd="10dp"
-                        android:text="@string/mod_menu_filter_external"
                         android:textColor="@color/jme_text_grey"
                         android:textSize="10sp"
                         android:textStyle="bold" />
