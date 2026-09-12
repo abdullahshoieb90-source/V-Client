@@ -1,7 +1,9 @@
 package org.vclient.launcher.ui.activities;
 
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.TextView;
 
 import org.vclient.launcher.R;
@@ -16,6 +18,7 @@ public class AboutActivity extends BaseActivity {
         setupNavBar();
 
         showAppVersion();
+        setupGitHubLink();
 
         DynamicAnim.applyPressScaleRecursively(findViewById(android.R.id.content));
     }

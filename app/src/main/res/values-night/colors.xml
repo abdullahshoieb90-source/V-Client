@@ -1,40 +1,62 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#4CAF50</color>
+    <!-- V Client · "Onyx & Aurora" design system (dark) -->
+
+    <color name="primary">#10B981</color>
     <color name="on_primary">#FFFFFF</color>
 
-    <color name="secondary">#81C784</color>
-    <color name="on_secondary">#000000</color>
+    <color name="secondary">#22D3EE</color>
+    <color name="on_secondary">#04212B</color>
 
-    <color name="primary_container">#1B5E20</color>
-    <color name="on_primary_container">#4CAF50</color>
+    <color name="primary_container">#0C2E23</color>
+    <color name="on_primary_container">#6EE7B7</color>
 
-    <color name="tertiary">#81C784</color>
-    <color name="on_tertiary">#000000</color>
+    <color name="tertiary">#0EA5E9</color>
+    <color name="on_tertiary">#04212B</color>
     <color name="external_mod_ad">#FFB74D</color>
 
-    <color name="error">#FF6B6B</color>
-    <color name="on_error">#000000</color>
+    <!-- Signature aurora gradient -->
+    <color name="gradient_start">#34D399</color>
+    <color name="gradient_end">#0EA5E9</color>
+    <color name="aurora_1">#3810B981</color>
+    <color name="aurora_2">#330EA5E9</color>
 
-    <color name="background">#000000</color>
-    <color name="surface">#0A0A0A</color>
-    <color name="surface_variant">#1A1A1A</color>
-    <color name="on_background">#FFFFFF</color>
-    <color name="on_surface">#FFFFFF</color>
+    <color name="error">#F87171</color>
+    <color name="on_error">#1A0505</color>
 
-    <color name="outline">#2C2C2E</color>
-    <color name="divider">#333333</color>
+    <!-- Layered surfaces -->
+    <color name="background">#070B12</color>
+    <color name="surface">#101724</color>
+    <color name="surface_variant">#1A2433</color>
+    <color name="on_background">#E8EFF7</color>
+    <color name="on_surface">#E8EFF7</color>
+    <color name="on_surface_variant">#9DAFC6</color>
+
+    <!-- Hairlines & strokes -->
+    <color name="outline">#26334A</color>
+    <color name="divider">#182335</color>
+    <color name="card_stroke">#1E2B3E</color>
+    <color name="nav_bg">#0B111C</color>
+
+    <!-- Tiles, chips & badges -->
+    <color name="tile_bg">#182335</color>
+    <color name="tile_bg_accent">#0E2E24</color>
+    <color name="badge_bg">#1A2433</color>
+    <color name="chip_outline">#2A3A52</color>
+    <color name="switch_track">#2B394E</color>
+
+    <color name="warning_amber">#FBBF24</color>
 
     <color name="white">#FFFFFF</color>
     <color name="scrim">#99000000</color>
 
-    <color name="glow_green">#4CAF50</color>
-    <color name="glow_cyan">#81C784</color>
+    <color name="glow_green">#34D399</color>
+    <color name="glow_cyan">#22D3EE</color>
 
     <color name="abi_label_text">#FFFFFF</color>
-    <color name="accent_text">#4CAF50</color>
+    <color name="accent_text">#34D399</color>
 
-    <color name="text_primary">#FFFFFF</color>
-    <color name="text_secondary">#AAAAAA</color>
-    <color name="qa_icon_color">#FFFFFF</color>
+    <color name="text_primary">#E8EFF7</color>
+    <color name="text_secondary">#8FA1B8</color>
+    <color name="qa_icon_color">#E8EFF7</color>
+    <color name="ic_launcher_adaptive_back">#10B981</color>
 </resources>
