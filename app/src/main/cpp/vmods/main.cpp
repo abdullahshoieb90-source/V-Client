@@ -1,8 +1,9 @@
 // V Client built-in native modules.
 //
-// Carries the Hitbox, Inventory HUD and Armor HUD modules originally
-// developed in the BedrockToolsPlus project, bundled with the launcher and
-// loaded by the in-tree preloader like any other native mod.
+// Carries the Hitbox, Inventory HUD, Armor HUD, Crosshair, Command Hotkey
+// and Comment modules originally developed in the BedrockToolsPlus project,
+// bundled with the launcher and loaded by the in-tree preloader like any
+// other native mod.
 #include "core/Runtime.hpp"
 #include <pl/Mod.hpp>
 
