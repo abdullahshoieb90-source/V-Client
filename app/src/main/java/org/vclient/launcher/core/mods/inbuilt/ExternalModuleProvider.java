@@ -157,6 +157,7 @@ public final class ExternalModuleProvider {
 
     private static Map<String, String> loadExternalModDisplayNames(Activity activity) {
         Map<String, String> names = new LinkedHashMap<>();
+        names.put(InbuiltNativeMod.MOD_ID, InbuiltNativeMod.DISPLAY_NAME);
         try {
             for (Mod mod : ModManager.getInstance().getMods()) {
                 String displayName = mod.getDisplayName();

@@ -4,14 +4,19 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.os.Build
+import android.util.Log
 import org.vclient.launcher.core.mods.ModManager
+import org.vclient.launcher.core.mods.inbuilt.InbuiltNativeMod
 import org.vclient.launcher.core.versions.GameVersion
 import org.vclient.launcher.preloader.PreloaderInput
 import org.vclient.launcher.preloader.PreloaderSignatureRulesManager
+import org.vclient.launcher.settings.FeatureSettings
 import org.vclient.launcher.util.LauncherStorage
 import java.io.File
 
 object MinecraftRuntimePreparer {
+    private const val TAG = "MinecraftRuntimePreparer"
+
     data class PreparedRuntime(
         val version: GameVersion?,
         val gameManager: GamePackageManager,
@@ -79,6 +84,28 @@ object MinecraftRuntimePreparer {
         try {
             org.vclient.launcher.core.mods.inbuilt.nativemod.InbuiltModsNative.loadLibrary()
         } catch (_: Throwable) {}
+
+        // V Client's inbuilt native mod is registered here, once Minecraft's own libraries are in
+        // the process: the mod's load() then finds libminecraftpe.so through RTLD_NOLOAD and
+        // resolves its signatures straight away, instead of patching dlopen while ART is still
+        // loading libraries. The enable() phase runs later from MinecraftActivity, through
+        // ModManager.enableLoadedMods(), and is what publishes the modules into the mod menu.
+        val inbuiltModulesEnabled = FeatureSettings.getInstance().isInbuiltGameModulesEnabled
+        val inbuiltModLoaded = if (!inbuiltModulesEnabled) {
+            listener.onLog("Inbuilt game modules disabled in settings")
+            false
+        } else {
+            try {
+                InbuiltNativeMod.installAndLoad(context)
+            } catch (throwable: Throwable) {
+                Log.w(TAG, "Failed to load the inbuilt native mod", throwable)
+                false
+            }
+        }
+        trace.mark(
+            "Inbuilt native mod load finished",
+            if (inbuiltModLoaded) "loaded" else if (inbuiltModulesEnabled) "failed" else "disabled"
+        )
 
         listener.onProgress(100, "Runtime ready", "Entering Minecraft")
         trace.milestone("Runtime preparation finished")
