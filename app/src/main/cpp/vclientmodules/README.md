@@ -46,9 +46,16 @@ mod id `vclient-modules`.
    `libvclientmodules.so` lands in the APK's `arm64-v8a` native libraries.
 2. `core/mods/inbuilt/InbuiltNativeMod.java` stages the mod directory
    (`<filesDir>/inbuilt_mods/vclient-modules/` with `manifest.json` and the
-   library) and registers it with the preloader before the game libraries load.
+   library) and registers it with the preloader. This happens after
+   Minecraft's own libraries are loaded, so the mod finds `libminecraftpe.so`
+   with `RTLD_NOLOAD` instead of having to patch the dynamic loader.
+   `Settings → Inbuilt game modules` turns the whole mod off.
 3. `ModManager.enableLoadedMods()` calls the mod's `enable()`, which resolves
    signatures, installs hooks and registers the modules with the mod menu.
+4. `ModManager.disableAndUnloadLoadedMods()` (Minecraft activity destroy) calls
+   `disable()`/`unload()`: the modules stop drawing and unregister from the
+   launcher menu, and the library pins its own `dlopen` reference so the
+   preloader's append-only input callbacks never point at unmapped code.
 
 ## Third-party dependencies
 

@@ -45,6 +45,11 @@ settings, and its HUD elements can be moved in the HUD Editor. Settings persist 
 `<launcher files dir>/inbuilt_mods/vclient-modules/config/config.json`, which is also editable from the mod menu's
 config screen.
 
+If a module ever crashes the game or costs too much performance, turn **Settings → Inbuilt game modules** off: the
+mod is then not loaded at all on the next launch, and the launcher keeps working exactly as before. The mod is
+loaded after Minecraft's own libraries are in the process, so a game update never leaves its hooks behind
+half-installed.
+
 > **License:** that directory is a port of BedrockToolsPlus and is licensed under the GNU GPL-3.0, unlike the
 > Apache-2.0 license used by the rest of the launcher. See `app/src/main/cpp/vclientmodules/LICENSE`.
 

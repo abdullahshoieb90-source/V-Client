@@ -10,10 +10,13 @@ import org.vclient.launcher.core.mods.inbuilt.InbuiltNativeMod
 import org.vclient.launcher.core.versions.GameVersion
 import org.vclient.launcher.preloader.PreloaderInput
 import org.vclient.launcher.preloader.PreloaderSignatureRulesManager
+import org.vclient.launcher.settings.FeatureSettings
 import org.vclient.launcher.util.LauncherStorage
 import java.io.File
 
 object MinecraftRuntimePreparer {
+    private const val TAG = "MinecraftRuntimePreparer"
+
     data class PreparedRuntime(
         val version: GameVersion?,
         val gameManager: GamePackageManager,
@@ -72,19 +75,6 @@ object MinecraftRuntimePreparer {
         PreloaderInput.configureSignatureRules(signatureRulesFile, version.versionCode)
         trace.mark("Preloader signature rules configured", signatureRulesFile?.absolutePath ?: "<none>")
 
-        // The inbuilt native mod has to be registered with the preloader before Minecraft's own
-        // libraries are loaded: the mod watches dlopen/android_dlopen_ext to know when
-        // libminecraftpe.so enters the process, and only then resolves signatures and installs
-        // its hooks. MinecraftActivity enables the loaded mods right after this preparation.
-        listener.onProgress(42, "Loading inbuilt game modules")
-        val inbuiltModLoaded = try {
-            InbuiltNativeMod.installAndLoad(context)
-        } catch (throwable: Throwable) {
-            Log.w("MinecraftRuntimePreparer", "Failed to load the inbuilt native mod", throwable)
-            false
-        }
-        trace.mark("Inbuilt native mod load finished", if (inbuiltModLoaded) "loaded" else "skipped")
-
         listener.onLog("Loading native libraries")
         loadMinecraftLibraries(gameManager, version, listener, trace)
 
@@ -94,6 +84,28 @@ object MinecraftRuntimePreparer {
         try {
             org.vclient.launcher.core.mods.inbuilt.nativemod.InbuiltModsNative.loadLibrary()
         } catch (_: Throwable) {}
+
+        // V Client's inbuilt native mod is registered here, once Minecraft's own libraries are in
+        // the process: the mod's load() then finds libminecraftpe.so through RTLD_NOLOAD and
+        // resolves its signatures straight away, instead of patching dlopen while ART is still
+        // loading libraries. The enable() phase runs later from MinecraftActivity, through
+        // ModManager.enableLoadedMods(), and is what publishes the modules into the mod menu.
+        val inbuiltModulesEnabled = FeatureSettings.getInstance().isInbuiltGameModulesEnabled
+        val inbuiltModLoaded = if (!inbuiltModulesEnabled) {
+            listener.onLog("Inbuilt game modules disabled in settings")
+            false
+        } else {
+            try {
+                InbuiltNativeMod.installAndLoad(context)
+            } catch (throwable: Throwable) {
+                Log.w(TAG, "Failed to load the inbuilt native mod", throwable)
+                false
+            }
+        }
+        trace.mark(
+            "Inbuilt native mod load finished",
+            if (inbuiltModLoaded) "loaded" else if (inbuiltModulesEnabled) "failed" else "disabled"
+        )
 
         listener.onProgress(100, "Runtime ready", "Entering Minecraft")
         trace.milestone("Runtime preparation finished")

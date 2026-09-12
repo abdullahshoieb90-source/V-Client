@@ -9,6 +9,7 @@ public class FeatureSettings {
     private boolean launcherManagedMcLoginEnabled = false;
     private boolean logcatOverlayEnabled = false;
     private boolean foregroundServiceEnabled = false;
+    private boolean inbuiltGameModulesEnabled = true;
     private Boolean crashUploadEnabled = true;
 
     public enum StorageType {
@@ -48,6 +49,9 @@ public class FeatureSettings {
 
     public boolean isForegroundServiceEnabled() { return foregroundServiceEnabled; }
     public void setForegroundServiceEnabled(boolean enabled) { this.foregroundServiceEnabled = enabled; autoSave(); }
+
+    public boolean isInbuiltGameModulesEnabled() { return inbuiltGameModulesEnabled; }
+    public void setInbuiltGameModulesEnabled(boolean enabled) { this.inbuiltGameModulesEnabled = enabled; autoSave(); }
 
     public boolean isCrashUploadEnabled() { return crashUploadEnabled == null || crashUploadEnabled; }
     public void setCrashUploadEnabled(boolean enabled) { this.crashUploadEnabled = enabled; autoSave(); }

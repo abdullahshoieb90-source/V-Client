@@ -8,6 +8,7 @@
 #include <bedrocktools/events/EventBus.hpp>
 #include <bedrocktools/memory/Signatures.hpp>
 #include <pl/Input.hpp>
+#include <pl/ModMenu.hpp>
 #include <atomic>
 #include <cstring>
 #include <dlfcn.h>
@@ -56,6 +57,33 @@ void* androidDlopenExtDetour(const char* filename, int flags, const void* info) 
     void* handle = androidDlopenExtOriginal ? androidDlopenExtOriginal(filename, flags, info) : nullptr;
     if (handle && observesMinecraft(filename)) Runtime::get().minecraftLoaded();
     return handle;
+}
+
+// The launcher tears native mods down (ModManager.disableAndUnloadLoadedMods()) when the
+// Minecraft activity is destroyed, and the preloader's input-callback registry is append-only:
+// the key/mouse/touch callbacks this mod installs stay in libpreloader for the rest of the
+// process. Without an extra reference, the dlclose there would unmap the code those callbacks
+// point at, and the next tap in the launcher would jump into unmapped memory. Holding our own
+// dlopen reference makes that dlclose a no-op for this library, which is the correct lifetime
+// for an inbuilt mod: it is never removed while the process lives.
+void pinLibrary() {
+    static void* handle = [] {
+        Dl_info info{};
+        if (dladdr(reinterpret_cast<void*>(&pinLibrary), &info) == 0 || !info.dli_fname) return static_cast<void*>(nullptr);
+        return dlopen(info.dli_fname, RTLD_NOW | RTLD_NOLOAD);
+    }();
+    (void)handle;
+}
+
+// Takes the launcher-side registration down before the library could be unloaded: every module
+// stops drawing (its onDisable clears its overlay layer) and is unregistered, which also drops
+// the buttons and the onToggle/onConfigChanged/onKeybind callbacks the preloader holds. The game
+// hooks stay installed; a later enable() re-registers the modules from the persisted config.
+void unregisterModulesFromLauncher() {
+    for (auto* module : ModuleRegistry::get().modules()) {
+        module->setMasterEnabled(false);
+        pl::modmenu::unregisterModule(module->moduleId);
+    }
 }
 }
 
@@ -142,6 +170,7 @@ void Runtime::minecraftLoaded() {
 }
 
 bool Runtime::load(pl::mod::ModContext& context) {
+    pinLibrary();
     bedrocktools::launcher::setJavaVm(context.javaVm());
     mResourceDirectory = context.resourceDir();
     bedrocktools::config::ConfigManager::get().setConfigPath((context.configDir() / "config.json").string());
@@ -177,12 +206,20 @@ bool Runtime::enable(pl::mod::ModContext&) {
 
 bool Runtime::disable(pl::mod::ModContext&) {
     enabled.store(false, std::memory_order_release);
+    if (installed.load(std::memory_order_acquire)) {
+        unregisterModulesFromLauncher();
+        installed.store(false, std::memory_order_release);
+    }
     bedrocktools::config::ConfigManager::get().flush();
     return true;
 }
 
 bool Runtime::unload(pl::mod::ModContext&) {
     enabled.store(false, std::memory_order_release);
+    if (installed.load(std::memory_order_acquire)) {
+        unregisterModulesFromLauncher();
+        installed.store(false, std::memory_order_release);
+    }
     bedrocktools::config::ConfigManager::get().flush();
     return true;
 }
