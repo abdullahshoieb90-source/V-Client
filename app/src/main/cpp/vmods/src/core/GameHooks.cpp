@@ -125,9 +125,12 @@ AttackKind attackKindFor(void* gameMode) {
 }
 
 std::string versionDetour(void* self) {
+    // Return only the original game version string so V Client does not
+    // stamp "BedrockToolsPlus ... by VENOM P2 GM" onto the bottom-left
+    // corner of the screen when the game starts.
     std::string version = versionOriginal ? versionOriginal(self) : std::string{};
     if (gameVersion.empty()) gameVersion = version;
-    return std::string("\xC2\xA7" "b") + std::string(bedrocktools::Name) + " v" + std::string(bedrocktools::Version) + " " + "\xC2\xA7" "fby " + "\xC2\xA7" "e" + std::string(bedrocktools::Author) + " " + "\xC2\xA7" "f- " + "\xC2\xA7" "r" + version;
+    return version;
 }
 
 void tickDetour(void* actor) {
