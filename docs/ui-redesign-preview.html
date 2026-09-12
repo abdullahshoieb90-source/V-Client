@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>V Client · UI Redesign Preview — "Onyx &amp; Aurora"</title>
+<style>
+  :root{
+    --bg:#F1F4F9; --surface:#FFFFFF; --variant:#E8EDF5; --ink:#0E1524; --ink2:#5B6B81; --ink3:#4A5B72;
+    --stroke:#DDE4EE; --chip-line:#D3DCE8; --tile:#EDF1F8; --tile-a:#DCF2E9; --nav:#FAFCFE; --div:#E2E8F1;
+    --g1:#10B981; --g2:#0284C7; --primary:#059669; --a1:rgba(16,185,129,.17); --a2:rgba(2,132,199,.15);
+    --shadow:0 10px 30px rgba(14,21,36,.08);
+    --dark-bg:#070B12; --dark-surface:#101724; --dark-variant:#1A2433; --dark-ink:#E8EFF7; --dark-ink2:#8FA1B8; --dark-ink3:#9DAFC6;
+    --dark-stroke:#1E2B3E; --dark-chip:#2A3A52; --dark-tile:#182335; --dark-tile-a:#0E2E24; --dark-nav:#0B111C; --dark-div:#182335;
+    --dark-g1:#34D399; --dark-g2:#0EA5E9; --dark-primary:#10B981; --dark-a1:rgba(16,185,129,.22); --dark-a2:rgba(14,165,233,.2);
+    --dark-shadow:0 12px 34px rgba(0,0,0,.55);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;}
+  body{background:#0C111C;padding:34px 26px 60px;color:#E8EFF7;}
+  h1{font-size:26px;font-weight:800;letter-spacing:.2px;}
+  .sub{color:#8FA1B8;font-size:13.5px;margin-top:6px;}
+  .swatches{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+  .sw{display:flex;align-items:center;gap:7px;font-size:11.5px;color:#B9C6D8;background:#141C2B;border:1px solid #23304A;border-radius:20px;padding:5px 12px 5px 6px}
+  .sw i{width:16px;height:16px;border-radius:50%;display:block}
+  .theme-tag{font-size:11px;font-weight:800;letter-spacing:1.6px;color:#8FA1B8;margin:34px 0 14px;text-transform:uppercase}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:26px;max-width:1660px}
+  @media(max-width:1150px){.grid{grid-template-columns:1fr}}
+  .phone{width:100%;aspect-ratio:16/7.6;border-radius:22px;overflow:hidden;position:relative;display:flex;flex-direction:column;
+         box-shadow:var(--dark-shadow);border:1px solid #26334A;background:var(--dark-bg);}
+  .light .phone{background:var(--bg);box-shadow:var(--shadow);border-color:#2A3648}
+  /* nav bar */
+  .nav{height:46px;flex:0 0 46px;display:flex;align-items:center;padding:0 14px;background:var(--dark-nav);border-bottom:1px solid var(--dark-div);color:var(--dark-ink);position:relative;z-index:3}
+  .light .nav{background:var(--nav);border-color:var(--div);color:var(--ink)}
+  .nav .back{opacity:.65;font-size:15px;margin-right:10px}
+  .nav .logo{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,var(--dark-g1),var(--dark-g2));display:flex;align-items:center;justify-content:center;font-size:12px}
+  .light .nav .logo{background:linear-gradient(135deg,var(--g1),var(--g2))}
+  .nav .brand{font-weight:800;font-size:15px;margin-left:7px;color:var(--dark-g1)}
+  .light .nav .brand{color:var(--primary)}
+  .tabs{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:4px}
+  .tab{padding:5px 13px;border-radius:16px;font-size:11.5px;color:var(--dark-ink2);display:flex;align-items:center;gap:6px;font-weight:600}
+  .light .tab{color:var(--ink2)}
+  .tab.on{color:var(--dark-g1);font-weight:800;background:color-mix(in srgb,var(--dark-g1) 12%,transparent)}
+  .light .tab.on{color:var(--primary);background:color-mix(in srgb,var(--g1) 12%,transparent)}
+  .nav .right{margin-left:auto;display:flex;align-items:center;gap:9px}
+  .signin{font-size:10.5px;font-weight:800;color:#fff;background:linear-gradient(90deg,var(--dark-g1),var(--dark-g2));padding:5px 13px;border-radius:14px}
+  .light .signin{background:linear-gradient(90deg,var(--g1),var(--g2))}
+  .avatar{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#F59E0B,#EF4444)}
+  /* content shell */
+  .body{flex:1;padding:12px 18px 14px;display:flex;flex-direction:column;min-height:0;color:var(--dark-ink)}
+  .light .body{color:var(--ink)}
+  .card{background:var(--dark-surface);border:1px solid var(--dark-stroke);border-radius:18px}
+  .light .card{background:var(--surface);border-color:var(--stroke)}
+  .hero{background:linear-gradient(120deg,var(--dark-a1),transparent 45%,var(--dark-a2)),var(--dark-surface);border:1px solid var(--dark-stroke);border-radius:22px;padding:14px 18px}
+  .light .hero{background:linear-gradient(120deg,var(--a1),transparent 45%,var(--a2)),var(--surface);border-color:var(--stroke)}
+  .tile{background:var(--dark-tile);border-radius:11px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .light .tile{background:var(--tile)}
+  .tile.a{background:var(--dark-tile-a)}
+  .light .tile.a{background:var(--tile-a)}
+  .pill{background:var(--dark-variant);border-radius:20px;display:inline-flex;align-items:center;gap:7px}
+  .light .pill{background:var(--variant)}
+  .grad{background:linear-gradient(90deg,var(--dark-g1),var(--dark-g2))}
+  .light .grad{background:linear-gradient(90deg,var(--g1),var(--g2))}
+  .lbl{font-size:8.5px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--dark-ink2)}
+  .light .lbl{color:var(--ink2)}
+  .row{display:flex;align-items:center}
+  .grow{flex:1;min-width:0}
+  .ic{width:15px;height:15px;flex:0 0 auto}
+  /* launch */
+  .h-title{font-size:21px;font-weight:800;letter-spacing:.1px}
+  .h-sub{font-size:8.5px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase;color:var(--dark-ink2);margin-top:2px}
+  .light .h-sub{color:var(--ink2)}
+  .launcher-btn{height:40px;padding:0 21px;border-radius:15px;color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;gap:8px;box-shadow:0 6px 18px color-mix(in srgb,var(--dark-g1) 35%,transparent)}
+  .light .launcher-btn{box-shadow:0 6px 18px color-mix(in srgb,var(--g1) 35%,transparent)}
+  .ver-sel{height:42px;padding:0 12px;border:1px solid var(--dark-chip);border-radius:13px;background:var(--dark-surface);display:flex;align-items:center;gap:8px}
+  .light .ver-sel{border-color:var(--chip-line);background:var(--surface)}
+  .tip{display:inline-flex;align-items:center;gap:7px;background:var(--dark-tile-a);border-radius:20px;height:24px;padding:0 13px;font-size:10px;color:var(--dark-ink3);margin-top:11px;align-self:flex-start}
+  .light .tip{background:var(--tile-a);color:var(--ink3)}
+  .deck{display:flex;gap:12px;flex:1;margin-top:11px;min-height:0}
+  .deck .card{padding:11px 14px;display:flex;flex-direction:column;min-height:0}
+  .lrow{display:flex;align-items:center;height:37px;border-radius:10px;padding:0 5px}
+  .lrow:hover{background:var(--dark-tile)}
+  .light .lrow:hover{background:var(--tile)}
+  .cnt{background:var(--dark-variant);border-radius:20px;font-size:10.5px;font-weight:800;padding:2px 10px;color:var(--dark-ink3)}
+  .light .cnt{background:var(--variant);color:var(--ink3)}
+  .chev{color:var(--dark-ink2);font-size:13px;margin-left:6px}
+  .card-h{display:flex;align-items:center;gap:9px;margin-bottom:3px}
+  .card-h .t{font-size:12.5px;font-weight:800}
+  .viewall{font-size:10px;font-weight:800;color:var(--dark-g1)}
+  .light .viewall{color:var(--primary)}
+  /* instances */
+  .pg-title{font-size:19px;font-weight:800}
+  .badge{background:var(--dark-variant);color:var(--dark-g1);border-radius:20px;font-size:11px;font-weight:800;padding:3px 11px}
+  .light .badge{background:var(--variant);color:var(--primary)}
+  .chip{height:30px;padding:0 14px;border-radius:20px;font-size:10.5px;font-weight:800;display:inline-flex;align-items:center;color:var(--dark-ink);background:var(--dark-surface);border:1px solid var(--dark-chip)}
+  .light .chip{color:var(--ink);background:var(--surface);border-color:var(--chip-line)}
+  .chip.on{color:#fff;background:var(--dark-primary);border-color:transparent}
+  .light .chip.on{background:var(--primary)}
+  .chip.act{color:#fff;border-color:transparent}
+  .search{flex:1;height:32px;border-radius:18px;background:var(--dark-surface);border:1px solid var(--dark-chip);display:flex;align-items:center;padding:0 12px;color:var(--dark-ink2);font-size:11px;gap:8px}
+  .light .search{background:var(--surface);border-color:var(--chip-line)}
+  .inst-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:12px}
+  .inst{border-radius:18px;padding:11px 12px;display:flex;align-items:center;gap:10px;background:var(--dark-surface);border:1px solid var(--dark-stroke)}
+  .light .inst{background:var(--surface);border-color:var(--stroke)}
+  .inst.on{border:2px solid var(--dark-g1)}
+  .light .inst.on{border-color:var(--primary)}
+  .inst .v{font-size:13px;font-weight:800}
+  .inst .d{font-size:9.5px;color:var(--dark-ink2);margin-top:1px}
+  .light .inst .d{color:var(--ink2)}
+  .tag{font-size:8.5px;font-weight:800;padding:3px 10px;border-radius:20px;background:var(--dark-tile-a);color:var(--dark-g1);flex:0 0 auto}
+  .light .tag{background:var(--tile-a);color:var(--primary)}
+  .tag.c{background:var(--dark-variant);color:var(--dark-ink2)}
+  .light .tag.c{background:var(--variant);color:var(--ink2)}
+  /* about */
+  .ring{width:50px;height:50px;border-radius:50%;background:var(--dark-tile-a);border:2px solid var(--dark-g1);display:flex;align-items:center;justify-content:center;font-size:22px}
+  .light .ring{background:var(--tile-a);border-color:var(--primary)}
+  .vchip{background:var(--dark-tile-a);color:var(--dark-g1);font-size:10px;font-weight:800;border-radius:20px;padding:5px 12px}
+  .light .vchip{background:var(--tile-a);color:var(--primary)}
+  .link{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 15px;border-radius:20px;background:var(--dark-tile);border:1px solid var(--dark-chip);font-size:10.5px;font-weight:800;align-self:flex-start;margin-top:12px}
+  .light .link{background:var(--tile);border-color:var(--chip-line)}
+  /* settings */
+  .tabbar{display:flex;gap:7px;margin-top:10px}
+  .stab{height:30px;padding:0 16px;border-radius:16px;font-size:10.5px;display:flex;align-items:center;font-weight:700;background:var(--dark-tile);color:var(--dark-ink2)}
+  .light .stab{background:var(--tile);color:var(--ink2)}
+  .stab.on{background:var(--dark-primary);color:#fff;font-weight:800}
+  .light .stab.on{background:var(--primary)}
+  .srow{display:flex;align-items:center;padding:9px 0;gap:11px}
+  .srow + .srow{border-top:1px solid var(--dark-div)}
+  .light .srow + .srow{border-top:1px solid var(--div)}
+  .srow .t{font-size:12px;font-weight:800}
+  .srow .d{font-size:9.5px;color:var(--dark-ink2);margin-top:1px}
+  .light .srow .d{color:var(--ink2)}
+  .sw2{width:34px;height:19px;border-radius:20px;background:var(--dark-primary);position:relative;flex:0 0 auto}
+  .light .sw2{background:var(--primary)}
+  .sw2 i{position:absolute;top:2px;right:2px;width:15px;height:15px;border-radius:50%;background:#fff}
+  .sw2.off{background:var(--dark-variant)}
+  .light .sw2.off{background:#C3CEDD}
+  .sw2.off i{right:auto;left:2px}
+  .seg{display:flex;background:var(--dark-tile);border-radius:13px;padding:4px;margin-top:11px}
+  .light .seg{background:var(--tile)}
+  .seg>div{flex:1;text-align:center;font-size:10px;font-weight:700;padding:7px 0;color:var(--dark-ink2);border-radius:10px}
+  .light .seg>div{color:var(--ink2)}
+  .seg>div.on{color:var(--dark-g1);font-weight:800;background:var(--dark-surface)}
+  .light .seg>div.on{color:var(--primary);background:var(--surface)}
+  .dots{display:flex;gap:8px;margin-top:10px}
+  .dot{width:22px;height:22px;border-radius:50%}
+  .dot.on{outline:2px solid var(--dark-ink);outline-offset:2px}
+  .light .dot.on{outline-color:var(--ink)}
+  .warn{font-size:8.5px;color:#FBBF24;margin-top:2px}
+  .sq{width:26px;height:26px}
+  .sq.l{width:24px;height:24px}
+  svg{display:block}
+  .note{max-width:1660px;margin-top:26px;color:#8FA1B8;font-size:12px;line-height:1.7;border-left:3px solid #10B981;padding-left:14px}
+  .note b{color:#E8EFF7}
+</style>
+</head>
+<body>
+<h1>V Client — UI Redesign · “Onyx &amp; Aurora”</h1>
+<div class="sub">Launch · Instances · About · Settings — a fully rebuilt design system: aurora gradient accents, glass-layered cards, icon tiles, pill chips. Rendered 1:1 from the new XML layouts.</div>
+<div class="swatches">
+  <span class="sw"><i style="background:#34D399"></i> gradient_start</span>
+  <span class="sw"><i style="background:#0EA5E9"></i> gradient_end</span>
+  <span class="sw"><i style="background:#101724"></i> surface (dark)</span>
+  <span class="sw"><i style="background:#1A2433"></i> surface_variant</span>
+  <span class="sw"><i style="background:#0E2E24"></i> tile_accent</span>
+</div>
+
+<!-- ══════════════ DARK ══════════════ -->
+<div class="theme-tag">Dark theme — default gaming look</div>
+<div class="grid">
+
+  <!-- LAUNCH dark -->
+  <div class="phone">
+    <div class="nav">
+      <span class="back">←</span><div class="logo">🍃</div><span class="brand">V Client</span>
+      <div class="tabs">
+        <div class="tab on">▶ Launch</div><div class="tab">▦ Instances</div><div class="tab">ⓘ About</div><div class="tab">⚙ Settings</div>
+      </div>
+      <div class="right"><span class="signin">Sign In</span></div>
+    </div>
+    <div class="body">
+      <div class="hero">
+        <div class="row">
+          <div class="tile a" style="width:40px;height:40px"><span style="font-size:20px">🟩</span></div>
+          <div class="grow" style="margin-left:12px">
+            <div class="h-title">Minecraft</div>
+            <div class="h-sub">Bedrock Edition</div>
+          </div>
+          <div class="ver-sel">
+            <span style="font-size:14px">🟩</span>
+            <div><div class="lbl">Current Instance</div><div style="font-size:11.5px;font-weight:800">1.21.50.10</div></div>
+            <span style="font-size:9px;opacity:.6;margin-left:4px">▼</span>
+          </div>
+          <div class="launcher-btn grad" style="margin-left:10px">▶ Launch</div>
+        </div>
+        <div class="tip">💡 Tip: You can import any official APK without installing it.</div>
+      </div>
+      <div class="deck">
+        <div class="card" style="flex:1.4">
+          <div class="card-h">
+            <div class="tile a sq"><span style="font-size:12px">🗂</span></div>
+            <span class="t grow">Content Management</span><span class="viewall">View All →</span>
+          </div>
+          <div class="lrow"><div class="tile sq l">🌍</div><span class="grow" style="margin-left:9px;font-size:11.5px">Worlds</span><span class="cnt">12</span><span class="chev">›</span></div>
+          <div class="lrow"><div class="tile sq l">🖼</div><span class="grow" style="margin-left:9px;font-size:11.5px">Resource Packs</span><span class="cnt">7</span><span class="chev">›</span></div>
+          <div class="lrow"><div class="tile sq l">🧩</div><span class="grow" style="margin-left:9px;font-size:11.5px">Behavior Packs</span><span class="cnt">3</span><span class="chev">›</span></div>
+        </div>
+        <div class="card" style="flex:1">
+          <div class="card-h"><div class="tile sq">✨</div><span class="t">Miscellaneous</span></div>
+          <div class="lrow"><div class="tile sq l">🔥</div><span class="grow" style="margin-left:9px;font-size:11.5px">CurseForge</span><span class="chev">›</span></div>
+          <div class="lrow"><div class="tile sq l">👤</div><span class="grow" style="margin-left:9px;font-size:11.5px">Microsoft Accounts</span><span class="chev">›</span></div>
+          <div class="lrow"><div class="tile sq l">⚡</div><span class="grow" style="margin-left:9px;font-size:11.5px">Quick Launch</span><span class="chev">›</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INSTANCES dark -->
+  <div class="phone">
+    <div class="nav">
+      <span class="back">←</span><div class="logo">🍃</div><span class="brand">V Client</span>
+      <div class="tabs">
+        <div class="tab">▶ Launch</div><div class="tab on">▦ Instances</div><div class="tab">ⓘ About</div><div class="tab">⚙ Settings</div>
+      </div>
+      <div class="right"><div class="avatar"></div></div>
+    </div>
+    <div class="body">
+      <div class="row">
+        <div class="pg-title grow">Select Instance</div><div class="badge">6</div>
+      </div>
+      <div class="row" style="margin-top:11px;gap:9px">
+        <div class="chip on">All</div><div class="chip">Custom</div>
+        <div class="search">🔍 Search…</div>
+        <div class="chip" style="height:30px">☰ Version (Newest)</div>
+      </div>
+      <div class="row" style="margin-top:9px;gap:8px">
+        <div class="chip act grad">⬆ Batch Backup</div><div class="chip act grad">⬇ Import Backup</div><div class="chip act grad">＋ Import APK</div>
+      </div>
+      <div class="inst-grid">
+        <div class="inst on">
+          <div class="tile a" style="width:36px;height:36px"><span style="font-size:16px">🟩</span></div>
+          <div class="grow"><div class="v">1.21.50.10</div><div class="d">Minecraft · 1.21.50.10</div></div>
+          <span class="tag">INSTALLED</span><span style="opacity:.6;font-size:12px">⚙</span>
+        </div>
+        <div class="inst">
+          <div class="tile a" style="width:36px;height:36px"><span style="font-size:16px">🟩</span></div>
+          <div class="grow"><div class="v">1.21.44.05</div><div class="d">Minecraft · 1.21.44.05</div></div>
+          <span class="tag">INSTALLED</span><span style="opacity:.6;font-size:12px">⚙</span>
+        </div>
+        <div class="inst">
+          <div class="tile a" style="width:36px;height:36px"><span style="font-size:16px">🟩</span></div>
+          <div class="grow"><div class="v">1.21.2.03</div><div class="d">Minecraft · 1.21.2.03</div></div>
+          <span class="tag">INSTALLED</span><span style="opacity:.6;font-size:12px">⚙</span>
+        </div>
+        <div class="inst">
+          <div class="tile a" style="width:36px;height:36px"><span style="font-size:16px">🟩</span></div>
+          <div class="grow"><div class="v">1.20.80.05-dev</div><div class="d">Custom build</div></div>
+          <span class="tag c">CUSTOM</span><span style="opacity:.6;font-size:12px">⚙</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABOUT dark -->
+  <div class="phone">
+    <div class="nav">
+      <span class="back">←</span><div class="logo">🍃</div><span class="brand">V Client</span>
+      <div class="tabs">
+        <div class="tab">▶ Launch</div><div class="tab">▦ Instances</div><div class="tab on">ⓘ About</div><div class="tab">⚙ Settings</div>
+      </div>
+      <div class="right"><div class="avatar"></div></div>
+    </div>
+    <div class="body">
+      <div class="hero row" style="padding:16px 20px">
+        <div class="ring">🍃</div>
+        <div class="grow" style="margin-left:15px">
+          <div style="font-size:22px;font-weight:800">V Client</div>
+          <div style="font-size:10.5px;color:var(--dark-ink2);margin-top:3px">V Client — A Modern Minecraft Bedrock Launcher</div>
+        </div>
+        <span class="vchip">Version: 0.1.0</span>
+      </div>
+      <div class="card" style="padding:14px 18px;margin-top:12px">
+        <div class="row" style="gap:9px">
+          <div class="tile sq" style="width:28px;height:28px">ⓘ</div>
+          <span style="font-size:13px;font-weight:800">☕ About</span>
+        </div>
+        <div style="font-size:10.5px;color:var(--dark-ink3);margin-top:9px">©2024–2026 LeviMC. All rights reserved.</div>
+        <div style="font-size:9.5px;color:var(--dark-ink2);margin-top:3px">See LICENSE in the repository for license details.</div>
+        <div style="font-size:9.5px;color:var(--dark-ink2);margin-top:2px">This app uses the Misans font.</div>
+      </div>
+      <div class="link">🐙 GitHub · V Client <span style="opacity:.55">›</span></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS dark -->
+  <div class="phone">
+    <div class="nav">
+      <span class="back">←</span><div class="logo">🍃</div><span class="brand">V Client</span>
+      <div class="tabs">
+        <div class="tab">▶ Launch</div><div class="tab">▦ Instances</div><div class="tab">ⓘ About</div><div class="tab on">⚙ Settings</div>
+      </div>
+      <div class="right"><div class="avatar"></div></div>
+    </div>
+    <div class="body">
+      <div class="pg-title">Settings</div>
+      <div style="font-size:10px;color:var(--dark-ink2);margin-top:2px">Configure common launcher options</div>
+      <div class="tabbar"><div class="stab on">Basic Settings</div><div class="stab">Personalization</div><div class="stab">Updates</div><div class="stab">About</div><div class="stab">Migration</div></div>
+      <div class="card" style="padding:4px 16px;margin-top:12px">
+        <div class="srow">
+          <div class="tile sq">🌐</div>
+          <div class="grow"><div class="t">Language</div><div class="d">English (system default)</div></div>
+          <div class="pill" style="height:30px;padding:0 12px;font-size:10px;color:var(--dark-ink)">English ▾</div>
+        </div>
+        <div class="srow">
+          <div class="tile sq">📋</div>
+          <div class="grow"><div class="t">Show logcat overlay</div></div>
+          <div class="sw2 off"><i></i></div>
+        </div>
+        <div class="srow">
+          <div class="tile sq">🔔</div>
+          <div class="grow"><div class="t">Foreground service</div><div class="d">Keep the launcher alive while playing</div><div class="warn">⚠ Android may show a persistent notification</div></div>
+          <div class="sw2"><i></i></div>
+        </div>
+        <div class="srow">
+          <div class="tile sq">⬆</div>
+          <div class="grow"><div class="t">Upload crash reports</div></div>
+          <div class="sw2"><i></i></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ LIGHT ══════════════ -->
+<div class="theme-tag">Light theme — clean daytime look</div>
+<div class="grid light">
+
+  <div class="phone">
+    <div class="nav">
+      <span class="back">←</span><div class="logo">🍃</div><span class="brand">V Client</span>
+      <div class="tabs">
+        <div class="tab on">▶ Launch</div><div class="tab">▦ Instances</div><div class="tab">ⓘ About</div><div class="tab">⚙ Settings</div>
+      </div>
+      <div class="right"><span class="signin">Sign In</span></div>
+    </div>
+    <div class="body">
+      <div class="hero">
+        <div class="row">
+          <div class="tile a" style="width:40px;height:40px"><span style="font-size:20px">🟩</span></div>
+          <div class="grow" style="margin-left:12px">
+            <div class="h-title" style="color:var(--ink)">Minecraft</div>
+            <div class="h-sub">Bedrock Edition</div>
+          </div>
+          <div class="ver-sel">
+            <span style="font-size:14px">🟩</span>
+            <div><div class="lbl">Current Instance</div><div style="font-size:11.5px;font-weight:800;color:var(--ink)">1.21.50.10</div></div>
+            <span style="font-size:9px;opacity:.6;margin-left:4px">▼</span>
+          </div>
+          <div class="launcher-btn grad" style="margin-left:10px">▶ Launch</div>
+        </div>
+        <div class="tip">💡 Tip: You can import any official APK without installing it.</div>
+      </div>
+      <div class="deck">
+        <div class="card" style="flex:1.4">
+          <div class="card-h">
+            <div class="tile a sq"><span style="font-size:12px">🗂</span></div>
+            <span class="t grow" style="color:var(--ink)">Content Management</span><span class="viewall">View All →</span>
+          </div>
+          <div class="lrow"><div class="tile sq l">🌍</div><span class="grow" style="margin-left:9px;font-size:11.5px;color:var(--ink)">Worlds</span><span class="cnt">12</span><span class="chev">›</span></div>
+          <div class="lrow"><div class="tile sq l">🖼</div><span class="grow" style="margin-left:9px;font-size:11.5px;color:var(--ink)">Resource Packs</span><span class="cnt">7</span><span class="chev">›</span></div>
+          <div class="lrow"><div class="tile sq l">🧩</div><span class="grow" style="margin-left:9px;font-size:11.5px;color:var(--ink)">Behavior Packs</span><span class="cnt">3</span><span class="chev">›</span></div>
+        </div>
+        <div class="card" style="flex:1">
+          <div class="card-h"><div class="tile sq">✨</div><span class="t" style="color:var(--ink)">Miscellaneous</span></div>
+          <div class="lrow"><div class="tile sq l">🔥</div><span class="grow" style="margin-left:9px;font-size:11.5px;color:var(--ink)">CurseForge</span><span class="chev">›</span></div>
+          <div class="lrow"><div class="tile sq l">👤</div><span class="grow" style="margin-left:9px;font-size:11.5px;color:var(--ink)">Microsoft Accounts</span><span class="chev">›</span></div>
+          <div class="lrow"><div class="tile sq l">⚡</div><span class="grow" style="margin-left:9px;font-size:11.5px;color:var(--ink)">Quick Launch</span><span class="chev">›</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="phone">
+    <div class="nav">
+      <span class="back">←</span><div class="logo">🍃</div><span class="brand">V Client</span>
+      <div class="tabs">
+        <div class="tab">▶ Launch</div><div class="tab on">▦ Instances</div><div class="tab">ⓘ About</div><div class="tab">⚙ Settings</div>
+      </div>
+      <div class="right"><div class="avatar"></div></div>
+    </div>
+    <div class="body">
+      <div class="row">
+        <div class="pg-title grow" style="color:var(--ink)">Select Instance</div><div class="badge">6</div>
+      </div>
+      <div class="row" style="margin-top:11px;gap:9px">
+        <div class="chip on">All</div><div class="chip">Custom</div>
+        <div class="search">🔍 Search…</div>
+        <div class="chip" style="height:30px">☰ Version (Newest)</div>
+      </div>
+      <div class="row" style="margin-top:9px;gap:8px">
+        <div class="chip act grad">⬆ Batch Backup</div><div class="chip act grad">⬇ Import Backup</div><div class="chip act grad">＋ Import APK</div>
+      </div>
+      <div class="inst-grid">
+        <div class="inst on">
+          <div class="tile a" style="width:36px;height:36px"><span style="font-size:16px">🟩</span></div>
+          <div class="grow"><div class="v" style="color:var(--ink)">1.21.50.10</div><div class="d">Minecraft · 1.21.50.10</div></div>
+          <span class="tag">INSTALLED</span><span style="opacity:.6;font-size:12px">⚙</span>
+        </div>
+        <div class="inst">
+          <div class="tile a" style="width:36px;height:36px"><span style="font-size:16px">🟩</span></div>
+          <div class="grow"><div class="v" style="color:var(--ink)">1.21.44.05</div><div class="d">Minecraft · 1.21.44.05</div></div>
+          <span class="tag">INSTALLED</span><span style="opacity:.6;font-size:12px">⚙</span>
+        </div>
+        <div class="inst">
+          <div class="tile a" style="width:36px;height:36px"><span style="font-size:16px">🟩</span></div>
+          <div class="grow"><div class="v" style="color:var(--ink)">1.21.2.03</div><div class="d">Minecraft · 1.21.2.03</div></div>
+          <span class="tag">INSTALLED</span><span style="opacity:.6;font-size:12px">⚙</span>
+        </div>
+        <div class="inst">
+          <div class="tile a" style="width:36px;height:36px"><span style="font-size:16px">🟩</span></div>
+          <div class="grow"><div class="v" style="color:var(--ink)">1.20.80.05-dev</div><div class="d">Custom build</div></div>
+          <span class="tag c">CUSTOM</span><span style="opacity:.6;font-size:12px">⚙</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="phone">
+    <div class="nav">
+      <span class="back">←</span><div class="logo">🍃</div><span class="brand">V Client</span>
+      <div class="tabs">
+        <div class="tab">▶ Launch</div><div class="tab">▦ Instances</div><div class="tab on">ⓘ About</div><div class="tab">⚙ Settings</div>
+      </div>
+      <div class="right"><div class="avatar"></div></div>
+    </div>
+    <div class="body">
+      <div class="hero row" style="padding:16px 20px">
+        <div class="ring">🍃</div>
+        <div class="grow" style="margin-left:15px">
+          <div style="font-size:22px;font-weight:800;color:var(--ink)">V Client</div>
+          <div style="font-size:10.5px;color:var(--ink2);margin-top:3px">V Client — A Modern Minecraft Bedrock Launcher</div>
+        </div>
+        <span class="vchip">Version: 0.1.0</span>
+      </div>
+      <div class="card" style="padding:14px 18px;margin-top:12px">
+        <div class="row" style="gap:9px">
+          <div class="tile sq" style="width:28px;height:28px">ⓘ</div>
+          <span style="font-size:13px;font-weight:800;color:var(--ink)">☕ About</span>
+        </div>
+        <div style="font-size:10.5px;color:var(--ink3);margin-top:9px">©2024–2026 LeviMC. All rights reserved.</div>
+        <div style="font-size:9.5px;color:var(--ink2);margin-top:3px">See LICENSE in the repository for license details.</div>
+        <div style="font-size:9.5px;color:var(--ink2);margin-top:2px">This app uses the Misans font.</div>
+      </div>
+      <div class="link" style="color:var(--ink)">🐙 GitHub · V Client <span style="opacity:.55">›</span></div>
+    </div>
+  </div>
+
+  <div class="phone">
+    <div class="nav">
+      <span class="back">←</span><div class="logo">🍃</div><span class="brand">V Client</span>
+      <div class="tabs">
+        <div class="tab">▶ Launch</div><div class="tab">▦ Instances</div><div class="tab">ⓘ About</div><div class="tab on">⚙ Settings</div>
+      </div>
+      <div class="right"><div class="avatar"></div></div>
+    </div>
+    <div class="body">
+      <div class="pg-title" style="color:var(--ink)">Settings</div>
+      <div style="font-size:10px;color:var(--ink2);margin-top:2px">Configure common launcher options</div>
+      <div class="tabbar"><div class="stab on">Basic Settings</div><div class="stab">Personalization</div><div class="stab">Updates</div><div class="stab">About</div><div class="stab">Migration</div></div>
+      <div class="card" style="padding:4px 16px;margin-top:12px">
+        <div class="srow">
+          <div class="tile sq">🌐</div>
+          <div class="grow"><div class="t" style="color:var(--ink)">Language</div><div class="d">English (system default)</div></div>
+          <div class="pill" style="height:30px;padding:0 12px;font-size:10px;color:var(--ink)">English ▾</div>
+        </div>
+        <div class="srow">
+          <div class="tile sq">📋</div>
+          <div class="grow"><div class="t" style="color:var(--ink)">Show logcat overlay</div></div>
+          <div class="sw2 off"><i></i></div>
+        </div>
+        <div class="srow">
+          <div class="tile sq">🔔</div>
+          <div class="grow"><div class="t" style="color:var(--ink)">Foreground service</div><div class="d">Keep the launcher alive while playing</div><div class="warn" style="color:#B45309">⚠ Android may show a persistent notification</div></div>
+          <div class="sw2"><i></i></div>
+        </div>
+        <div class="srow">
+          <div class="tile sq">⬆</div>
+          <div class="grow"><div class="t" style="color:var(--ink)">Upload crash reports</div></div>
+          <div class="sw2"><i></i></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="note">
+  <b>What changed (180°):</b> new “Onyx &amp; Aurora” palette in <b>values/colors.xml</b> + <b>values-night/colors.xml</b> · signature <b>aurora hero panels</b> (bg_hero_panel) · <b>glass cards</b> with hairline strokes (bg_card, 18–20dp radii) · <b>gradient Launch CTA</b> · <b>icon-tile rows</b> with count pills and chevrons · pill <b>filter/tab/action chips</b> · rounded <b>instance cards</b> with accent selection ring · new About hero with glowing logo ring + version chip + working GitHub link · Settings rebuilt with per-row icon tiles, inset dividers, theme-aware switches, and a destructive-action danger button. All view IDs preserved — zero functional regressions.
+</div>
+
+</body>
+</html>

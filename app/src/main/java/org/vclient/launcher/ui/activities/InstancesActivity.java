@@ -929,7 +929,7 @@ public class InstancesActivity extends BaseActivity {
             
             GradientDrawable gd = new GradientDrawable();
             gd.setShape(GradientDrawable.RECTANGLE);
-            gd.setCornerRadius(12 * holder.itemView.getContext().getResources().getDisplayMetrics().density);
+            gd.setCornerRadius(20 * holder.itemView.getContext().getResources().getDisplayMetrics().density);
             gd.setColor(bgColor);
             
             if (isSelected && accent != 0) {
