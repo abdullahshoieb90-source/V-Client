@@ -73,8 +73,9 @@ object MinecraftRuntimePreparer {
         trace.mark("Preloader signature rules configured", signatureRulesFile?.absolutePath ?: "<none>")
 
         // The inbuilt native mod has to be registered with the preloader before Minecraft's own
-        // libraries are loaded: it watches dlopen to know when libminecraftpe.so is in the
-        // process, and only then resolves its signatures and installs its hooks.
+        // libraries are loaded: the mod watches dlopen/android_dlopen_ext to know when
+        // libminecraftpe.so enters the process, and only then resolves signatures and installs
+        // its hooks. MinecraftActivity enables the loaded mods right after this preparation.
         listener.onProgress(42, "Loading inbuilt game modules")
         val inbuiltModLoaded = try {
             InbuiltNativeMod.installAndLoad(context)
