@@ -57,7 +57,6 @@
     <string name="files_processed">Berhasil memproses %d file mod.</string>
     <string name="user_cancelled">Impor dibatalkan oleh pengguna.</string>
 
-
     <string name="exit">Keluar</string>
 
     <string name="overlay_permission_message">Mohon berikan izin overlay.</string>
@@ -113,7 +112,6 @@
     <string name="dialog_message_disable_version_isolation">Anda mencoba menjalankan versi yang sudah terpasang dengan isolasi versi diaktifkan. Harap nonaktifkan isolasi versi untuk melanjutkan..</string>
     <string name="dialog_positive_disable">Matikan</string>
     <string name="dialog_positive_ok">OK</string>
-
 
     <string name="new_version_found">Versi baru ditemukan: %1$s</string>
     <string name="update_question">Apakah Anda ingin mengunduh dan menginstal versi terbaru?</string>
@@ -459,10 +457,6 @@ Migrasi harus selesai sebelum V Client dapat melanjutkan.</string>
     <string name="inbuilt_mod_camera_desc">Alihkan tampilan kamera</string>
     <string name="inbuilt_mod_hud">Hide HUD</string>
     <string name="inbuilt_mod_hud_desc">Sembunyikan hotbar dan UI</string>
-    <string name="inbuilt_mod_autosprint">Auto Sprint</string>
-    <string name="inbuilt_mod_autosprint_desc">Aktifkan/nonaktifkan lari cepat</string>
-    <string name="inbuilt_mod_chick_pet">Chick Pet</string>
-    <string name="inbuilt_mod_chick_pet_desc">Seekor anak ayam piksel yang lucu yang bisa berjalan, tidur, dan berlari saat disentuh!</string>
     <string name="inbuilt_mod_zoom">Zoom</string>
     <string name="inbuilt_mod_zoom_desc">Tahan untuk memperbesar, seperti zoom OptiFine</string>
     <string name="zoom_level_label">Tingkat Zoom:</string>
@@ -473,11 +467,7 @@ Migrasi harus selesai sebelum V Client dapat melanjutkan.</string>
     <string name="inbuilt_mod_fps_display_desc">Menampilkan jumlah bingkai per detik saat ini</string>
     <string name="inbuilt_mod_cps_display">Tampilan CPS</string>
     <string name="inbuilt_mod_cps_display_desc">Menampilkan jumlah klik per detik</string>
-    <string name="inbuilt_mod_snaplook">Snaplook</string>
-    <string name="inbuilt_mod_snaplook_desc">Tahan untuk melihat ke belakang dengan cepat (orang ketiga depan)</string>
     <string name="inbuilt_badge">BAWAAN</string>
-    <string name="autosprint_keybind_label">Tombol Auto Sprint:</string>
-    <string name="autosprint_keybind_press">Tekan tombol apa saja…</string>
     <string name="configure">Konfigurasi</string>
     <string name="overlay_button_size">Ukuran Tombol Overlay</string>
     <string name="overlay_button_opacity">Opasitas Tombol Overlay</string>
@@ -649,11 +639,6 @@ Migrasi harus selesai sebelum V Client dapat melanjutkan.</string>
     <string name="screenshots_category">Tangkapan Layar</string>
     <string name="servers_category">Server</string>
     <string name="saved_to_gallery">Disimpan ke galeri</string>
-    <string name="inbuilt_mod_virtual_cursor">Kursor Virtual</string>
-    <string name="inbuilt_mod_virtual_cursor_desc">Gunakan trackpad virtual untuk mengontrol mouse</string>
-    <string name="virtual_cursor_enabled">Kursor diaktifkan</string>
-    <string name="virtual_cursor_disabled">Kursor dinonaktifkan</string>
-    <string name="cursor_sensitivity_label">Sensitivitas Kursor:</string>
     <string name="nav_launch">Luncurkan</string>
     <string name="nav_import">Impor</string>
     <string name="nav_instances">Instans</string>
@@ -775,9 +760,7 @@ Migrasi harus selesai sebelum V Client dapat melanjutkan.</string>
     <string name="mod_overlay_cps_value">CPS: %1$d</string>
     <string name="mod_config_overlay_button_size_dp">Ukuran Tombol Overlay (dp)</string>
     <string name="mod_config_overlay_opacity_percent" formatted="false">Opasitas Overlay (%)</string>
-    <string name="mod_config_cursor_sensitivity_percent" formatted="false">Sensitivitas Kursor (%)</string>
     <string name="mod_config_zoom_level_percent" formatted="false">Level Zoom (%)</string>
-    <string name="mod_config_auto_sprint_keybind">Keybind Sprint Otomatis</string>
     <string name="mod_config_zoom_keybind">Keybind Zoom</string>
     <string name="mod_config_press_any_key">Tekan tombol apa saja untuk mengikat...</string>
     <string name="mod_config_key_unknown">TIDAK DIKETAHUI</string>
@@ -858,24 +841,10 @@ Migrasi harus selesai sebelum V Client dapat melanjutkan.</string>
     <string name="ms_feature_disabled_title">Fitur Dinonaktifkan</string>
     <string name="ms_feature_disabled_desc">Aktifkan “Masuk ke Minecraft dengan V Client” di Pengaturan untuk mengelola akun Microsoft.</string>
     <string name="ms_activated">Diaktifkan</string>
-    <string name="inbuilt_mod_gyro">Giroskop</string>
-    <string name="inbuilt_mod_gyro_desc">Gunakan giroskop perangkat untuk mengontrol rotasi kamera</string>
-    <string name="inbuilt_mod_pojav_controls">Kontrol Pojav</string>
-    <string name="inbuilt_mod_pojav_controls_desc">Ganti kontrol sentuh Minecraft dengan kontrol gaya Pojav yang sepenuhnya dapat disesuaikan</string>
-    <string name="inbuilt_mod_more_buttons">Lebih Banyak Tombol</string>
-    <string name="inbuilt_mod_more_buttons_desc">Buat tombol layar kustom dengan pemetaan satu tombol keyboard dan ikon SVG</string>
     <string name="mod_config_overlay_show_everywhere" formatted="false">Tampilkan di Mana Saja</string>
     <string name="mod_config_zoom_transition">Durasi Transisi (ms)</string>
-    <string name="mod_config_gyro_sensitivity_x" formatted="false">Sensitivitas Horizontal (%)</string>
-    <string name="mod_config_gyro_sensitivity_y" formatted="false">Sensitivitas Vertikal (%)</string>
-    <string name="mod_config_gyro_invert_x">Balik Sumbu Horizontal</string>
-    <string name="mod_config_gyro_invert_y">Balik Sumbu Vertikal</string>
-    <string name="mod_config_gyro_deadzone">Zona Mati</string>
-    <string name="close">Tutup</string>
     <string name="previous">Sebelumnya</string>
     <string name="next">Berikutnya</string>
-    <string name="visible">Terlihat</string>
-    <string name="tutorial">Tutorial</string>
     <string name="apply">Terapkan</string>
     <string name="sort">Urutkan</string>
     <string name="website">Situs Web</string>
@@ -920,68 +889,11 @@ Migrasi harus selesai sebelum V Client dapat melanjutkan.</string>
     <string name="custom_color_hint">#RRGGBB atau R,G,B</string>
     <string name="screenshot_name_placeholder">Nama Tangkapan Layar</string>
     <string name="screenshot_date_placeholder">Tanggal: 2024-01-01 12:00:00</string>
-    <string name="more_buttons_intro">Buat tombol layar bergaya Minecraft yang masing-masing dipetakan ke tepat satu tombol keyboard. Tombol tidak pernah menjalankan makro, urutan tombol, pengulangan otomatis, atau autoclick.</string>
-    <string name="more_buttons_add_button">Tambah Tombol</string>
-    <string name="more_buttons_limit_reached">Batas maksimum %1$d tombol kustom telah tercapai.</string>
-    <string name="more_buttons_empty">Belum ada tombol kustom. Ketuk Tambah Tombol untuk membuatnya.</string>
-    <string name="more_buttons_mode_toggle">Toggle</string>
-    <string name="more_buttons_mode_momentary">Sesaat</string>
-    <string name="more_buttons_summary_format">%1$s  •  %2$s  •  ikon %3$d%%</string>
-    <string name="more_buttons_tap_again_delete">Ketuk Lagi untuk Menghapus</string>
-    <string name="more_buttons_choose_key">Pilih Tombol Keyboard</string>
-    <string name="more_buttons_choose_one_key_help">Pilih tepat satu tombol keyboard untuk tombol ini.</string>
-    <string name="more_buttons_search_keys">Cari tombol keyboard</string>
-    <string name="more_buttons_press_hardware_key">Tekan Tombol Keyboard Fisik…</string>
-    <string name="more_buttons_press_one_key">Tekan Satu Tombol</string>
-    <string name="more_buttons_hardware_key_help">Tekan tombol pada keyboard fisik. Tombol sistem Android akan diabaikan.</string>
-    <string name="more_buttons_key_unsupported">Tombol tersebut tidak didukung sebagai pemetaan keyboard Minecraft.</string>
-    <string name="more_buttons_tutorial_title">Tutorial Lebih Banyak Tombol</string>
-    <string name="more_buttons_tutorial_body">1. Unduh ikon SVG sederhana dari pustaka ikon. SVG Repo dan The SVG adalah tempat awal yang baik.\n\n2. Tambahkan tombol dan pilih tepat satu tombol keyboard.\n\n3. Impor SVG normal. Secara default warnanya diubah menjadi hitam murni (#000000).\n\n4. SVG saat ditekan bersifat opsional. Jika tidak disediakan, SVG normal digunakan kembali. Secara default ikon ditekan diubah menjadi #E6E6E6 dan digeser sedikit ke bawah seperti tombol Minecraft.\n\n5. Pertahankan Warna Asli memungkinkan warna SVG dipertahankan secara terpisah untuk keadaan normal dan ditekan.\n\n6. Ukuran Ikon dan Offset X/Y Ikon menyesuaikan gambar di dalam tombol bergaya Minecraft. Ukuran Tombol mengubah ukuran seluruh kontrol di layar.\n\n7. Pilih apakah pemetaan keyboard bersifat sesaat atau toggle. Sesaat menahan tombol keyboard hanya selama tombol layar ditahan; Toggle bergantian antara menekan dan melepas tombol pada setiap ketukan.\n\nLebih Banyak Tombol sengaja hanya mendukung satu tombol keyboard per tombol layar dan tidak menyediakan makro, urutan tombol, pengulangan otomatis, atau autoclick.</string>
-    <string name="more_buttons_open_svg_repo">Buka SVG Repo</string>
-    <string name="more_buttons_open_the_svg">Buka The SVG</string>
-    <string name="more_buttons_edit_title">Edit %1$s</string>
-    <string name="more_buttons_preview_normal_state">Pratinjau Keadaan Normal</string>
-    <string name="more_buttons_preview_pressed_state">Pratinjau Keadaan Ditekan</string>
-    <string name="more_buttons_name">Nama</string>
-    <string name="more_buttons_button_name_hint">Nama tombol</string>
-    <string name="more_buttons_key_mapping">Pemetaan tombol</string>
-    <string name="more_buttons_one_key_only">Setiap tombol kustom hanya dapat dipetakan ke satu tombol keyboard.</string>
-    <string name="more_buttons_toggle_button">Tombol toggle</string>
-    <string name="more_buttons_toggle_help">Mati: tahan tombol keyboard hanya selama tombol layar ditahan. Nyala: satu ketukan menekan tombol keyboard dan ketukan berikutnya melepasnya.</string>
-    <string name="more_buttons_normal_icon">Ikon normal</string>
-    <string name="more_buttons_choose_svg">Pilih SVG</string>
-    <string name="more_buttons_keep_original_colors">Pertahankan warna SVG asli</string>
-    <string name="more_buttons_normal_color_help">Mati: ubah warna ikon normal menjadi hitam murni (#000000). Nyala: pertahankan warna asli SVG.</string>
-    <string name="more_buttons_pressed_icon">Ikon ditekan</string>
-    <string name="more_buttons_choose_pressed_svg_optional">Pilih SVG Saat Ditekan (Opsional)</string>
-    <string name="more_buttons_keep_pressed_colors">Pertahankan warna asli saat ditekan</string>
-    <string name="more_buttons_pressed_color_help">SVG terpisah untuk keadaan ditekan bersifat opsional untuk tombol sesaat maupun toggle. Jika tidak ada, SVG normal digunakan kembali. Mati mengubah ikon ditekan menjadi #E6E6E6; Nyala mempertahankan warna SVG yang dipilih.</string>
-    <string name="more_buttons_icon_size">Ukuran ikon</string>
-    <string name="more_buttons_icon_x_offset">Offset X ikon</string>
-    <string name="more_buttons_icon_y_offset">Offset Y ikon</string>
-    <string name="more_buttons_button_size">Ukuran tombol</string>
-    <string name="more_buttons_opacity">Opasitas</string>
-    <string name="more_buttons_lock_position">Kunci posisi</string>
-    <string name="more_buttons_show_outside_hud">Tampilkan di luar HUD permainan</string>
-    <string name="more_buttons_position_help">Seluruh tombol tetap dapat dipindahkan dari Editor HUD. Offset X/Y ikon hanya menggeser gambar di dalam tombol dalam langkah kecil pada kanvas 512 px.</string>
-    <string name="more_buttons_unit_px">px</string>
-    <string name="more_buttons_unit_dp">dp</string>
-    <string name="more_buttons_invalid_svg">File tersebut tidak berisi dokumen SVG yang valid.</string>
-    <string name="more_buttons_svg_read_failed">File SVG tidak dapat dibaca.</string>
-    <string name="more_buttons_cannot_open_file">Tidak dapat membuka file.</string>
-    <string name="more_buttons_svg_too_large">SVG terlalu besar.</string>
-    <string name="more_buttons_enter_name">Masukkan nama tombol.</string>
-    <string name="more_buttons_choose_valid_key">Pilih satu tombol keyboard yang valid untuk tombol ini.</string>
-    <string name="more_buttons_choose_normal_svg">Pilih ikon SVG untuk keadaan normal.</string>
-    <string name="more_buttons_save_failed">Tombol ini tidak dapat disimpan.</string>
-    <string name="more_buttons_no_svg_selected">Tidak ada SVG yang dipilih</string>
-    <string name="more_buttons_default_name">Tombol</string>
 
     <!-- Hotbar Slot -->
     <string name="inbuilt_mod_hotbar_slot">Slot Hotbar</string>
     <string name="inbuilt_mod_hotbar_slot_desc">Menambahkan tombol 1–9 terpisah untuk memilih slot hotbar</string>
     <string name="hotbar_slot_content_description">Slot hotbar %1$d</string>
-
 
     <!-- Added translations for strings present in the current English resources -->
     <string name="instance_shortcut_title">Pintasan Layar Utama</string>
@@ -1059,10 +971,6 @@ Migrasi harus selesai sebelum V Client dapat melanjutkan.</string>
     <string name="foreground_service_notification_text">Mode latar belakang Minecraft aktif. CPU dan akses jaringan tetap tersedia untuk sesi saat ini.</string>
     <string name="mod_menu_compact">Menu Mod Ringkas</string>
     <string name="mod_menu_compact_desc">Gunakan menu yang lebih kecil dengan daftar modul yang padat dan filter ringkas</string>
-    <string name="mod_config_gyro_sensitivity_multiplier" formatted="false">Pengali Sensitivitas (100% = 1x)</string>
-    <string name="mod_config_gyro_horizontal_speed" formatted="false">Kecepatan Horizontal (%)</string>
-    <string name="mod_config_gyro_vertical_speed" formatted="false">Kecepatan Vertikal (%)</string>
-    <string name="mod_config_gyro_small_movement_filter">Filter Gerakan Kecil (0 = Nonaktif)</string>
     <string name="hud_editor_drag_hint">Seret untuk memindahkan panel</string>
     <string name="hud_editor_drag_description">Editor HUD. Seret area ini untuk memindahkan panel.</string>
     <string name="mod_config_hotbar_item_icons">Gunakan ikon item dari hotbar</string>
@@ -1088,8 +996,6 @@ Migrasi harus selesai sebelum V Client dapat melanjutkan.</string>
     <string name="mod_config_category_slots">Slot</string>
     <string name="mod_config_category_appearance">Tampilan</string>
     <string name="mod_config_category_behavior">Perilaku</string>
-    <string name="mod_config_category_motion">Gerakan</string>
-    <string name="mod_config_category_button">Tombol</string>
     <string name="mod_config_visible_slots">Slot Terlihat</string>
     <string name="mod_config_hotbar_slot_section">Slot Hotbar %1$d</string>
     <string name="select">Pilih</string>

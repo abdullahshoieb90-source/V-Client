@@ -57,7 +57,6 @@
     <string name="files_processed">Успешно добавлены файлы мода %d </string>
     <string name="user_cancelled">Импорт отменен пользователем</string>
 
-
     <string name="exit">Выйти</string>
 
     <string name="overlay_permission_message">Необходимо разрешение на отображение поверх других приложений</string>
@@ -113,7 +112,6 @@
     <string name="dialog_message_disable_version_isolation">Вы пытаетесь запустить установленную версию с включенной изоляцией версии. Пожалуйста, отключите изоляцию версии, чтобы продолжить.</string>
     <string name="dialog_positive_disable">Отключить</string>
     <string name="dialog_positive_ok">ОК</string>
-
 
     <string name="new_version_found">Найдена новая версия: %1$s</string>
     <string name="update_question">Вы хотите скачать и установить последнюю версию?</string>
@@ -455,10 +453,6 @@
     <string name="inbuilt_mod_camera_desc">Переключение вида камеры</string>
     <string name="inbuilt_mod_hud">Скрыть интерфейс</string>
     <string name="inbuilt_mod_hud_desc">Скрыть панель быстрого доступа и UI</string>
-    <string name="inbuilt_mod_autosprint">Авто-спринт</string>
-    <string name="inbuilt_mod_autosprint_desc">Включение/выключение спринта</string>
-    <string name="inbuilt_mod_chick_pet">Питомец-цыплёнок</string>
-    <string name="inbuilt_mod_chick_pet_desc">Милый пиксельный цыплёнок, который гуляет, спит и убегает при касании!</string>
     <string name="inbuilt_mod_zoom">Зум</string>
     <string name="inbuilt_mod_zoom_desc">Удерживайте для приближения, как в OptiFine</string>
     <string name="zoom_level_label">Уровень масштаба:</string>
@@ -469,11 +463,7 @@
     <string name="inbuilt_mod_fps_display_desc">Показывает текущую частоту кадров в секунду</string>
     <string name="inbuilt_mod_cps_display">Отображение CPS</string>
     <string name="inbuilt_mod_cps_display_desc">Показывает количество кликов в секунду</string>
-    <string name="inbuilt_mod_snaplook">Быстрый взгляд назад</string>
-    <string name="inbuilt_mod_snaplook_desc">Удерживайте для быстрого взгляда назад (вид спереди от третьего лица)</string>
     <string name="inbuilt_badge">ВСТРОЕН</string>
-    <string name="autosprint_keybind_label">Клавиша авто-спринта:</string>
-    <string name="autosprint_keybind_press">Нажмите любую клавишу…</string>
     <string name="configure">Настроить</string>
     <string name="overlay_button_size">Размер кнопки наложения</string>
     <string name="overlay_button_opacity">Прозрачность кнопки</string>
@@ -650,11 +640,6 @@
     <string name="screenshots_category">Скриншоты</string>
     <string name="servers_category">Серверы</string>
     <string name="saved_to_gallery">Сохранено в галерею</string>
-    <string name="inbuilt_mod_virtual_cursor">Виртуальный курсор</string>
-    <string name="inbuilt_mod_virtual_cursor_desc">Используйте виртуальный трекпад для управления мышью</string>
-    <string name="virtual_cursor_enabled">Курсор включён</string>
-    <string name="virtual_cursor_disabled">Курсор отключён</string>
-    <string name="cursor_sensitivity_label">Чувствительность курсора:</string>
     <string name="nav_launch">Запуск</string>
     <string name="nav_import">Импорт</string>
     <string name="nav_instances">Экземпляры</string>
@@ -782,9 +767,7 @@
     <string name="mod_overlay_cps_value">CPS: %1$d</string>
     <string name="mod_config_overlay_button_size_dp">Размер кнопки оверлея (dp)</string>
     <string name="mod_config_overlay_opacity_percent" formatted="false">Непрозрачность оверлея (%)</string>
-    <string name="mod_config_cursor_sensitivity_percent" formatted="false">Чувствительность курсора (%)</string>
     <string name="mod_config_zoom_level_percent" formatted="false">Уровень зума (%)</string>
-    <string name="mod_config_auto_sprint_keybind">Клавиша автоспринта</string>
     <string name="mod_config_zoom_keybind">Клавиша зума</string>
     <string name="mod_config_press_any_key">Нажмите любую клавишу для привязки...</string>
     <string name="mod_config_key_unknown">НЕИЗВЕСТНО</string>
@@ -865,24 +848,10 @@
     <string name="ms_feature_disabled_title">Функция отключена</string>
     <string name="ms_feature_disabled_desc">Включите «Вход в Minecraft через V Client» в настройках, чтобы управлять учётными записями Microsoft.</string>
     <string name="ms_activated">Активировано</string>
-    <string name="inbuilt_mod_gyro">Гироскоп</string>
-    <string name="inbuilt_mod_gyro_desc">Использовать гироскоп устройства для управления вращением камеры</string>
-    <string name="inbuilt_mod_pojav_controls">Управление Pojav</string>
-    <string name="inbuilt_mod_pojav_controls_desc">Заменить сенсорное управление Minecraft полностью настраиваемым управлением в стиле Pojav</string>
-    <string name="inbuilt_mod_more_buttons">Дополнительные кнопки</string>
-    <string name="inbuilt_mod_more_buttons_desc">Создавайте пользовательские экранные кнопки с назначением одной клавиши и SVG-значками</string>
     <string name="mod_config_overlay_show_everywhere" formatted="false">Показывать везде</string>
     <string name="mod_config_zoom_transition">Длительность перехода (мс)</string>
-    <string name="mod_config_gyro_sensitivity_x" formatted="false">Горизонтальная чувствительность (%)</string>
-    <string name="mod_config_gyro_sensitivity_y" formatted="false">Вертикальная чувствительность (%)</string>
-    <string name="mod_config_gyro_invert_x">Инвертировать горизонтальную ось</string>
-    <string name="mod_config_gyro_invert_y">Инвертировать вертикальную ось</string>
-    <string name="mod_config_gyro_deadzone">Мёртвая зона</string>
-    <string name="close">Закрыть</string>
     <string name="previous">Назад</string>
     <string name="next">Далее</string>
-    <string name="visible">Видимый</string>
-    <string name="tutorial">Руководство</string>
     <string name="apply">Применить</string>
     <string name="sort">Сортировка</string>
     <string name="website">Веб-сайт</string>
@@ -927,68 +896,11 @@
     <string name="custom_color_hint">#RRGGBB или R,G,B</string>
     <string name="screenshot_name_placeholder">Название снимка экрана</string>
     <string name="screenshot_date_placeholder">Дата: 2024-01-01 12:00:00</string>
-    <string name="more_buttons_intro">Создавайте экранные кнопки в стиле Minecraft, каждая из которых назначена ровно на одну клавишу клавиатуры. Кнопки никогда не выполняют макросы, последовательности клавиш, автоматические повторы или автоклик.</string>
-    <string name="more_buttons_add_button">Добавить кнопку</string>
-    <string name="more_buttons_limit_reached">Достигнут максимум пользовательских кнопок: %1$d.</string>
-    <string name="more_buttons_empty">Пользовательских кнопок пока нет. Нажмите «Добавить кнопку», чтобы создать одну.</string>
-    <string name="more_buttons_mode_toggle">Переключатель</string>
-    <string name="more_buttons_mode_momentary">Моментальная</string>
-    <string name="more_buttons_summary_format">%1$s  •  %2$s  •  значок %3$d%%</string>
-    <string name="more_buttons_tap_again_delete">Нажмите ещё раз для удаления</string>
-    <string name="more_buttons_choose_key">Выбрать клавишу</string>
-    <string name="more_buttons_choose_one_key_help">Выберите ровно одну клавишу клавиатуры для этой кнопки.</string>
-    <string name="more_buttons_search_keys">Поиск клавиш</string>
-    <string name="more_buttons_press_hardware_key">Нажать аппаратную клавишу…</string>
-    <string name="more_buttons_press_one_key">Нажмите одну клавишу</string>
-    <string name="more_buttons_hardware_key_help">Нажмите клавишу физической клавиатуры. Системные клавиши Android игнорируются.</string>
-    <string name="more_buttons_key_unsupported">Эта клавиша не поддерживается как клавиатурное назначение Minecraft.</string>
-    <string name="more_buttons_tutorial_title">Руководство по дополнительным кнопкам</string>
-    <string name="more_buttons_tutorial_body">1. Загрузите простой SVG-значок из библиотеки значков. SVG Repo и The SVG — хорошие варианты для начала.\n\n2. Добавьте кнопку и выберите ровно одну клавишу клавиатуры.\n\n3. Импортируйте обычный SVG. По умолчанию он перекрашивается в чистый чёрный (#000000).\n\n4. SVG для нажатого состояния необязателен. Если его не указать, будет использован обычный SVG. По умолчанию нажатый значок перекрашивается в #E6E6E6 и немного смещается вниз, как кнопка Minecraft.\n\n5. Параметр сохранения исходных цветов позволяет отдельно сохранять цвета SVG для обычного и нажатого состояний.\n\n6. Размер значка и смещение X/Y настраивают изображение внутри кнопки в стиле Minecraft. Размер кнопки изменяет весь экранный элемент управления.\n\n7. Выберите моментальное или переключаемое назначение клавиши. Моментальный режим удерживает клавишу только пока вы удерживаете кнопку; переключатель чередует нажатие и отпускание клавиши при каждом касании.\n\nДополнительные кнопки намеренно поддерживают только одну клавишу на кнопку и не предоставляют макросы, последовательности клавиш, автоматические повторы или автоклик.</string>
-    <string name="more_buttons_open_svg_repo">Открыть SVG Repo</string>
-    <string name="more_buttons_open_the_svg">Открыть The SVG</string>
-    <string name="more_buttons_edit_title">Изменить %1$s</string>
-    <string name="more_buttons_preview_normal_state">Предпросмотр обычного состояния</string>
-    <string name="more_buttons_preview_pressed_state">Предпросмотр нажатого состояния</string>
-    <string name="more_buttons_name">Название</string>
-    <string name="more_buttons_button_name_hint">Название кнопки</string>
-    <string name="more_buttons_key_mapping">Назначение клавиши</string>
-    <string name="more_buttons_one_key_only">Каждой пользовательской кнопке можно назначить только одну клавишу клавиатуры.</string>
-    <string name="more_buttons_toggle_button">Кнопка-переключатель</string>
-    <string name="more_buttons_toggle_help">Выкл.: клавиша удерживается только пока удерживается кнопка. Вкл.: одно нажатие нажимает клавишу, следующее — отпускает.</string>
-    <string name="more_buttons_normal_icon">Обычный значок</string>
-    <string name="more_buttons_choose_svg">Выбрать SVG</string>
-    <string name="more_buttons_keep_original_colors">Сохранять исходные цвета SVG</string>
-    <string name="more_buttons_normal_color_help">Выкл.: перекрасить обычный значок в чистый чёрный (#000000). Вкл.: сохранить исходные цвета SVG.</string>
-    <string name="more_buttons_pressed_icon">Нажатый значок</string>
-    <string name="more_buttons_choose_pressed_svg_optional">Выбрать SVG для нажатия (необязательно)</string>
-    <string name="more_buttons_keep_pressed_colors">Сохранять исходные цвета при нажатии</string>
-    <string name="more_buttons_pressed_color_help">Отдельный SVG для нажатого состояния необязателен как для моментальных кнопок, так и для переключателей. Если он не задан, используется обычный SVG. Выкл. перекрашивает нажатый значок в #E6E6E6; Вкл. сохраняет цвета выбранного SVG.</string>
-    <string name="more_buttons_icon_size">Размер значка</string>
-    <string name="more_buttons_icon_x_offset">Смещение значка по X</string>
-    <string name="more_buttons_icon_y_offset">Смещение значка по Y</string>
-    <string name="more_buttons_button_size">Размер кнопки</string>
-    <string name="more_buttons_opacity">Непрозрачность</string>
-    <string name="more_buttons_lock_position">Зафиксировать положение</string>
-    <string name="more_buttons_show_outside_hud">Показывать вне игрового HUD</string>
-    <string name="more_buttons_position_help">Всю кнопку по-прежнему можно перемещать в редакторе HUD. Смещение X/Y двигает только изображение внутри кнопки небольшими шагами на холсте 512 px.</string>
-    <string name="more_buttons_unit_px">px</string>
-    <string name="more_buttons_unit_dp">dp</string>
-    <string name="more_buttons_invalid_svg">Этот файл не содержит допустимого SVG-документа.</string>
-    <string name="more_buttons_svg_read_failed">Не удалось прочитать SVG-файл.</string>
-    <string name="more_buttons_cannot_open_file">Не удалось открыть файл.</string>
-    <string name="more_buttons_svg_too_large">SVG слишком большой.</string>
-    <string name="more_buttons_enter_name">Введите название кнопки.</string>
-    <string name="more_buttons_choose_valid_key">Выберите одну допустимую клавишу клавиатуры для этой кнопки.</string>
-    <string name="more_buttons_choose_normal_svg">Выберите SVG-значок для обычного состояния.</string>
-    <string name="more_buttons_save_failed">Не удалось сохранить эту кнопку.</string>
-    <string name="more_buttons_no_svg_selected">SVG не выбран</string>
-    <string name="more_buttons_default_name">Кнопка</string>
 
     <!-- Hotbar Slot -->
     <string name="inbuilt_mod_hotbar_slot">Слот панели быстрого доступа</string>
     <string name="inbuilt_mod_hotbar_slot_desc">Добавляет отдельные кнопки 1–9 для выбора слотов панели быстрого доступа</string>
     <string name="hotbar_slot_content_description">Слот панели быстрого доступа %1$d</string>
-
 
     <!-- Added translations for strings present in the current English resources -->
     <string name="instance_shortcut_title">Ярлык на главном экране</string>
@@ -1066,10 +978,6 @@
     <string name="foreground_service_notification_text">Фоновый режим Minecraft активен. Процессор и доступ к сети остаются доступными для текущего сеанса.</string>
     <string name="mod_menu_compact">Компактное меню модов</string>
     <string name="mod_menu_compact_desc">Использовать уменьшенное меню с плотным списком модулей и компактными фильтрами</string>
-    <string name="mod_config_gyro_sensitivity_multiplier" formatted="false">Множитель чувствительности (100% = 1x)</string>
-    <string name="mod_config_gyro_horizontal_speed" formatted="false">Горизонтальная скорость (%)</string>
-    <string name="mod_config_gyro_vertical_speed" formatted="false">Вертикальная скорость (%)</string>
-    <string name="mod_config_gyro_small_movement_filter">Фильтр малых движений (0 = выкл.)</string>
     <string name="hud_editor_drag_hint">Перетащите, чтобы переместить панель</string>
     <string name="hud_editor_drag_description">Редактор HUD. Перетащите эту область, чтобы переместить панель.</string>
     <string name="mod_config_hotbar_item_icons">Использовать значки предметов с панели быстрого доступа</string>
@@ -1095,8 +1003,6 @@
     <string name="mod_config_category_slots">Слоты</string>
     <string name="mod_config_category_appearance">Внешний вид</string>
     <string name="mod_config_category_behavior">Поведение</string>
-    <string name="mod_config_category_motion">Движение</string>
-    <string name="mod_config_category_button">Кнопка</string>
     <string name="mod_config_visible_slots">Видимые слоты</string>
     <string name="mod_config_hotbar_slot_section">Слот панели быстрого доступа %1$d</string>
     <string name="select">Выбрать</string>

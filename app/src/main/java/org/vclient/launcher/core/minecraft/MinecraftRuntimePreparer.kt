@@ -78,7 +78,6 @@ object MinecraftRuntimePreparer {
 
         try {
             org.vclient.launcher.core.mods.inbuilt.nativemod.InbuiltModsNative.loadLibrary()
-            org.vclient.launcher.core.mods.inbuilt.nativemod.GyroMod.nativePreResolve()
         } catch (_: Throwable) {}
 
         listener.onProgress(100, "Runtime ready", "Entering Minecraft")

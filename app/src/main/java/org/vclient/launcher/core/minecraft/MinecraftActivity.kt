@@ -21,16 +21,13 @@ import androidx.appcompat.widget.AppCompatEditText
 import com.mojang.minecraftpe.MainActivity
 import org.vclient.launcher.core.crash.CrashReporter
 import org.vclient.launcher.core.mods.ModManager
-import org.vclient.launcher.core.mods.inbuilt.nativemod.PojavControlsMod
 import org.vclient.launcher.core.mods.inbuilt.overlay.InbuiltOverlayManager
 import org.vclient.launcher.preloader.PreloaderInput
 import org.vclient.launcher.settings.FeatureSettings
-import org.vclient.pojavcontrols.PojavControls
-import org.vclient.pojavcontrols.PojavControlsHost
 import java.io.File
 import java.io.FileOutputStream
 
-class MinecraftActivity : MainActivity(), PojavControlsHost {
+class MinecraftActivity : MainActivity() {
 
     companion object {
         private const val PRELOADER_DOCUMENT_REQUEST = 0x4C50
@@ -200,8 +197,6 @@ class MinecraftActivity : MainActivity(), PojavControlsHost {
             handlePreloaderDocumentResult(resultCode, data)
             return
         }
-        if (org.vclient.launcher.core.mods.inbuilt.overlay.MoreButtonsEditor.onActivityResult(requestCode, resultCode, data)) return
-        if (PojavControls.onActivityResult(requestCode, resultCode, data)) return
         super.onActivityResult(requestCode, resultCode, data)
     }
 
@@ -249,12 +244,6 @@ class MinecraftActivity : MainActivity(), PojavControlsHost {
         }
     }
 
-    override fun onBackPressed() {
-        if (org.vclient.launcher.core.mods.inbuilt.overlay.MoreButtonsEditor.closeEditor()) return
-        if (PojavControls.closeEditor()) return
-        super.onBackPressed()
-    }
-
     override fun onResume() {
         super.onResume()
         if (!isFinishing) {
@@ -262,8 +251,6 @@ class MinecraftActivity : MainActivity(), PojavControlsHost {
             normalExitRestartScheduled = false
         }
         MinecraftActivityState.onResumed(this)
-        org.vclient.launcher.core.mods.inbuilt.overlay.MoreButtonsEditor.onResume()
-
         if (overlayManager == null) {
             startInbuiltModServices()
         }
@@ -336,15 +323,6 @@ class MinecraftActivity : MainActivity(), PojavControlsHost {
             return true
         }
 
-        if (org.vclient.launcher.core.mods.inbuilt.overlay.VirtualCursorMod.isActive()) {
-            org.vclient.launcher.core.mods.inbuilt.overlay.VirtualCursorMod.processTouchEvent(event, this)
-            return true
-        }
-
-        if (PojavControls.ownsTouchInput()) {
-            return super.dispatchTouchEvent(event)
-        }
-
         val actionIndex = event.actionIndex
         if (org.vclient.launcher.preloader.PreloaderInput.onTouch(
                 event.actionMasked,
@@ -389,39 +367,6 @@ class MinecraftActivity : MainActivity(), PojavControlsHost {
             }
         }
         return super.dispatchGenericMotionEvent(event)
-    }
-
-    override fun pojavSendKey(bedrockKeyCode: Int, down: Boolean) {
-        PojavControlsMod.nativeSendKey(bedrockKeyCode, down)
-    }
-
-    override fun pojavSendMouseButton(androidButton: Int, down: Boolean) {
-        PojavControlsMod.nativeSendMouseButton(androidButton, down)
-    }
-
-    override fun pojavSendScroll(vertical: Float) {
-        PojavControlsMod.nativeSendScroll(vertical)
-    }
-
-    override fun pojavSendLookDelta(deltaX: Float, deltaY: Float) {
-        PojavControlsMod.nativeSendLookDelta(deltaX, deltaY)
-    }
-
-    override fun pojavSendPointer(x: Float, y: Float) {
-        PojavControlsMod.nativeSendPointer(x, y)
-    }
-
-    override fun pojavSendTouch(event: MotionEvent): Boolean {
-        return super.onTouchEvent(event)
-    }
-
-    override fun pojavShowKeyboard() {
-        showSoftKeyboard()
-    }
-
-    override fun pojavIsMenuOpen(): Boolean {
-        if (PreloaderInput.isShowingMenu() || PreloaderInput.isPauseMenuOpen()) return true
-        return !PreloaderInput.shouldForceGlobalModMenu() && !PreloaderInput.isHudScreenOpen()
     }
 
     override fun onPause() {

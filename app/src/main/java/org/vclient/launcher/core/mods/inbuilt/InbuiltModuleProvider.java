@@ -11,8 +11,6 @@ import org.vclient.launcher.R;
 import org.vclient.launcher.core.mods.inbuilt.manager.InbuiltModManager;
 import org.vclient.launcher.core.mods.inbuilt.model.ModIds;
 import org.vclient.launcher.core.mods.inbuilt.overlay.InbuiltOverlayManager;
-import org.vclient.launcher.core.mods.inbuilt.overlay.MoreButtonsEditor;
-import org.vclient.pojavcontrols.PojavControls;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,17 +23,9 @@ public final class InbuiltModuleProvider {
     private static final String CFG_OVERLAY_OPACITY = "overlay_opacity";
     private static final String CFG_OVERLAY_LOCK = "overlay_lock";
     private static final String CFG_OVERLAY_SHOW_EVERYWHERE = "overlay_show_everywhere";
-    private static final String CFG_AUTO_SPRINT_KEYBIND = "auto_sprint_keybind";
-    private static final String CFG_CURSOR_SENSITIVITY = "cursor_sensitivity";
     private static final String CFG_ZOOM_LEVEL = "zoom_level";
     private static final String CFG_ZOOM_TRANSITION = "zoom_transition";
     private static final String CFG_ZOOM_KEYBIND = "zoom_keybind";
-    private static final String CFG_GYRO_SENSITIVITY_MULTIPLIER = "gyro_sensitivity_multiplier";
-    private static final String CFG_GYRO_SENSITIVITY_X = "gyro_sensitivity_x";
-    private static final String CFG_GYRO_SENSITIVITY_Y = "gyro_sensitivity_y";
-    private static final String CFG_GYRO_INVERT_X = "gyro_invert_x";
-    private static final String CFG_GYRO_INVERT_Y = "gyro_invert_y";
-    private static final String CFG_GYRO_DEADZONE = "gyro_deadzone";
     private static final String CFG_HOTBAR_ITEM_ICONS = "hotbar_item_icons";
     private static final String CFG_HOTBAR_ITEM_COUNTS = "hotbar_item_counts";
     private static final String CFG_HOTBAR_SLOT_PREFIX = "hotbar_slot_";
@@ -61,12 +51,6 @@ public final class InbuiltModuleProvider {
         mods.add(create(activity, manager, overlayManager, ModIds.TOGGLE_HUD,
                 R.string.inbuilt_mod_hud, R.string.inbuilt_mod_hud_desc,
                 groupName));
-        mods.add(create(activity, manager, overlayManager, ModIds.AUTO_SPRINT,
-                R.string.inbuilt_mod_autosprint, R.string.inbuilt_mod_autosprint_desc,
-                groupName));
-        mods.add(create(activity, manager, overlayManager, ModIds.CHICK_PET,
-                R.string.inbuilt_mod_chick_pet, R.string.inbuilt_mod_chick_pet_desc,
-                groupName));
         mods.add(create(activity, manager, overlayManager, ModIds.ZOOM,
                 R.string.inbuilt_mod_zoom, R.string.inbuilt_mod_zoom_desc,
                 groupName));
@@ -75,21 +59,6 @@ public final class InbuiltModuleProvider {
                 groupName));
         mods.add(create(activity, manager, overlayManager, ModIds.CPS_DISPLAY,
                 R.string.inbuilt_mod_cps_display, R.string.inbuilt_mod_cps_display_desc,
-                groupName));
-        mods.add(create(activity, manager, overlayManager, ModIds.SNAPLOOK,
-                R.string.inbuilt_mod_snaplook, R.string.inbuilt_mod_snaplook_desc,
-                groupName));
-        mods.add(create(activity, manager, overlayManager, ModIds.VIRTUAL_CURSOR,
-                R.string.inbuilt_mod_virtual_cursor, R.string.inbuilt_mod_virtual_cursor_desc,
-                groupName));
-        mods.add(create(activity, manager, overlayManager, ModIds.GYRO,
-                R.string.inbuilt_mod_gyro, R.string.inbuilt_mod_gyro_desc,
-                groupName));
-        mods.add(create(activity, manager, overlayManager, ModIds.POJAV_CONTROLS,
-                R.string.inbuilt_mod_pojav_controls, R.string.inbuilt_mod_pojav_controls_desc,
-                groupName));
-        mods.add(create(activity, manager, overlayManager, ModIds.MORE_BUTTONS,
-                R.string.inbuilt_mod_more_buttons, R.string.inbuilt_mod_more_buttons_desc,
                 groupName));
         mods.add(create(activity, manager, overlayManager, ModIds.HOTBAR_SLOT,
                 R.string.inbuilt_mod_hotbar_slot, R.string.inbuilt_mod_hotbar_slot_desc,
@@ -104,7 +73,6 @@ public final class InbuiltModuleProvider {
         boolean active = overlayManager != null
                 ? overlayManager.isModActive(id)
                 : manager.resolveInbuiltModEnabled(id, false);
-        boolean customConfig = ModIds.POJAV_CONTROLS.equals(id) || ModIds.MORE_BUTTONS.equals(id);
         UnifiedMod result = new UnifiedMod(
                 id,
                 activity.getString(nameRes),
@@ -113,14 +81,11 @@ public final class InbuiltModuleProvider {
                 UnifiedMod.Source.INBUILT,
                 active,
                 createConfigs(activity, manager, id),
-                customConfig,
+                false,
                 GROUP_ID,
                 groupName,
                 (mod, enabled) -> setEnabled(manager, mod, enabled),
-                (mod, config, value) -> setConfig(manager, mod, config, value),
-                ModIds.POJAV_CONTROLS.equals(id)
-                        ? mod -> PojavControls.launchEditor(activity)
-                        : (ModIds.MORE_BUTTONS.equals(id) ? mod -> MoreButtonsEditor.show(activity) : null)
+                (mod, config, value) -> setConfig(manager, mod, config, value)
         );
         result.setLocalConfigSchema(createLocalConfigSchema(activity, result));
         return result;
@@ -128,50 +93,36 @@ public final class InbuiltModuleProvider {
 
     private static RuntimeConfigSchema createLocalConfigSchema(Context context, UnifiedMod mod) {
         boolean hotbar = ModIds.HOTBAR_SLOT.equals(mod.getId());
-        if (!hotbar && !ModIds.GYRO.equals(mod.getId())) return null;
+        if (!hotbar) return null;
         try {
             JSONArray categories = new JSONArray();
             JSONArray nodes = new JSONArray();
-            if (hotbar) {
-                categories.put(configCategory(context, "slots", R.string.mod_config_category_slots));
-                categories.put(configCategory(context, "appearance", R.string.mod_config_category_appearance));
-                categories.put(configCategory(context, "behavior", R.string.mod_config_category_behavior));
-                nodes.put(configNode(mod, CFG_HOTBAR_ITEM_ICONS, "slots"));
-                nodes.put(configNode(mod, CFG_HOTBAR_ITEM_COUNTS, "slots"));
-                JSONArray slots = new JSONArray();
-                for (int slot = 1; slot <= 9; slot++) {
-                    String key = hotbarSlotConfigKey(slot, CFG_HOTBAR_SLOT_ENABLED);
-                    slots.put(new JSONObject().put("key", key).put("value", key)
-                            .put("label", mod.findConfigEntry(key).displayName));
-                    String section = "slot_" + slot;
-                    nodes.put(new JSONObject().put("id", section).put("type", "section")
-                            .put("category", "appearance").put("collapsible", true)
-                            .put("title", context.getString(R.string.mod_config_hotbar_slot_section, slot)));
-                    nodes.put(configNode(mod, hotbarSlotConfigKey(slot, CFG_HOTBAR_SLOT_SIZE), "appearance")
-                            .put("section", section));
-                    nodes.put(configNode(mod, hotbarSlotConfigKey(slot, CFG_HOTBAR_SLOT_OPACITY), "appearance")
-                            .put("section", section));
-                }
-                nodes.put(new JSONObject().put("id", "visible_slots").put("type", "toggle_group")
-                        .put("category", "slots").put("title", context.getString(R.string.mod_config_visible_slots))
-                        .put("options", slots));
-                nodes.put(configNode(mod, CFG_OVERLAY_LOCK, "behavior"));
-                nodes.put(configNode(mod, CFG_OVERLAY_SHOW_EVERYWHERE, "behavior"));
-            } else {
-                categories.put(configCategory(context, "motion", R.string.mod_config_category_motion));
-                categories.put(configCategory(context, "button", R.string.mod_config_category_button));
-                nodes.put(configNode(mod, CFG_GYRO_SENSITIVITY_X, "motion"));
-                nodes.put(configNode(mod, CFG_GYRO_SENSITIVITY_Y, "motion"));
-                nodes.put(configNode(mod, CFG_GYRO_INVERT_X, "motion"));
-                nodes.put(configNode(mod, CFG_GYRO_INVERT_Y, "motion"));
-                nodes.put(configNode(mod, CFG_GYRO_DEADZONE, "motion"));
-                nodes.put(configNode(mod, CFG_OVERLAY_SIZE, "button"));
-                nodes.put(configNode(mod, CFG_OVERLAY_OPACITY, "button"));
-                nodes.put(configNode(mod, CFG_OVERLAY_LOCK, "button"));
-                nodes.put(configNode(mod, CFG_OVERLAY_SHOW_EVERYWHERE, "button"));
+            categories.put(configCategory(context, "slots", R.string.mod_config_category_slots));
+            categories.put(configCategory(context, "appearance", R.string.mod_config_category_appearance));
+            categories.put(configCategory(context, "behavior", R.string.mod_config_category_behavior));
+            nodes.put(configNode(mod, CFG_HOTBAR_ITEM_ICONS, "slots"));
+            nodes.put(configNode(mod, CFG_HOTBAR_ITEM_COUNTS, "slots"));
+            JSONArray slots = new JSONArray();
+            for (int slot = 1; slot <= 9; slot++) {
+                String key = hotbarSlotConfigKey(slot, CFG_HOTBAR_SLOT_ENABLED);
+                slots.put(new JSONObject().put("key", key).put("value", key)
+                        .put("label", mod.findConfigEntry(key).displayName));
+                String section = "slot_" + slot;
+                nodes.put(new JSONObject().put("id", section).put("type", "section")
+                        .put("category", "appearance").put("collapsible", true)
+                        .put("title", context.getString(R.string.mod_config_hotbar_slot_section, slot)));
+                nodes.put(configNode(mod, hotbarSlotConfigKey(slot, CFG_HOTBAR_SLOT_SIZE), "appearance")
+                        .put("section", section));
+                nodes.put(configNode(mod, hotbarSlotConfigKey(slot, CFG_HOTBAR_SLOT_OPACITY), "appearance")
+                        .put("section", section));
             }
+            nodes.put(new JSONObject().put("id", "visible_slots").put("type", "toggle_group")
+                    .put("category", "slots").put("title", context.getString(R.string.mod_config_visible_slots))
+                    .put("options", slots));
+            nodes.put(configNode(mod, CFG_OVERLAY_LOCK, "behavior"));
+            nodes.put(configNode(mod, CFG_OVERLAY_SHOW_EVERYWHERE, "behavior"));
             return RuntimeConfigSchema.parse(new JSONObject().put("version", 2)
-                    .put("default_category", hotbar ? "slots" : "motion")
+                    .put("default_category", "slots")
                     .put("categories", categories).put("nodes", nodes).toString());
         } catch (JSONException e) {
             throw new IllegalStateException("Unable to build inbuilt config schema", e);
@@ -200,31 +151,28 @@ public final class InbuiltModuleProvider {
                                                               InbuiltModManager manager,
                                                               String modId) {
         List<UnifiedMod.ConfigEntry> configs = new ArrayList<>();
-        if (ModIds.POJAV_CONTROLS.equals(modId) || ModIds.MORE_BUTTONS.equals(modId)) return configs;
-        if (!ModIds.CHICK_PET.equals(modId)) {
-            if (!ModIds.HOTBAR_SLOT.equals(modId)) {
-                configs.add(config(CFG_OVERLAY_SIZE,
-                        context.getString(R.string.mod_config_overlay_button_size_dp),
-                        UnifiedMod.ConfigType.SLIDER_INT,
-                        "56", "20", "100",
-                        String.valueOf(manager.getOverlayButtonSize(modId))));
-                configs.add(config(CFG_OVERLAY_OPACITY,
-                        context.getString(R.string.mod_config_overlay_opacity_percent),
-                        UnifiedMod.ConfigType.SLIDER_INT,
-                        "100", "0", "100",
-                        String.valueOf(manager.getOverlayOpacity(modId))));
-            }
-            configs.add(config(CFG_OVERLAY_LOCK,
-                    context.getString(R.string.overlay_button_lock),
-                    UnifiedMod.ConfigType.TOGGLE,
-                    "false", "", "",
-                    String.valueOf(manager.isOverlayLocked(modId))));
-            configs.add(config(CFG_OVERLAY_SHOW_EVERYWHERE,
-                    context.getString(R.string.mod_config_overlay_show_everywhere),
-                    UnifiedMod.ConfigType.TOGGLE,
-                    "false", "", "",
-                    String.valueOf(manager.isOverlayShowEverywhere(modId))));
+        if (!ModIds.HOTBAR_SLOT.equals(modId)) {
+            configs.add(config(CFG_OVERLAY_SIZE,
+                    context.getString(R.string.mod_config_overlay_button_size_dp),
+                    UnifiedMod.ConfigType.SLIDER_INT,
+                    "56", "20", "100",
+                    String.valueOf(manager.getOverlayButtonSize(modId))));
+            configs.add(config(CFG_OVERLAY_OPACITY,
+                    context.getString(R.string.mod_config_overlay_opacity_percent),
+                    UnifiedMod.ConfigType.SLIDER_INT,
+                    "100", "0", "100",
+                    String.valueOf(manager.getOverlayOpacity(modId))));
         }
+        configs.add(config(CFG_OVERLAY_LOCK,
+                context.getString(R.string.overlay_button_lock),
+                UnifiedMod.ConfigType.TOGGLE,
+                "false", "", "",
+                String.valueOf(manager.isOverlayLocked(modId))));
+        configs.add(config(CFG_OVERLAY_SHOW_EVERYWHERE,
+                context.getString(R.string.mod_config_overlay_show_everywhere),
+                UnifiedMod.ConfigType.TOGGLE,
+                "false", "", "",
+                String.valueOf(manager.isOverlayShowEverywhere(modId))));
 
         if (ModIds.HOTBAR_SLOT.equals(modId)) {
             configs.add(config(CFG_HOTBAR_ITEM_ICONS,
@@ -258,19 +206,7 @@ public final class InbuiltModuleProvider {
             }
         }
 
-        if (ModIds.AUTO_SPRINT.equals(modId)) {
-            configs.add(config(CFG_AUTO_SPRINT_KEYBIND,
-                    context.getString(R.string.mod_config_auto_sprint_keybind),
-                    UnifiedMod.ConfigType.KEYBIND,
-                    "", "", "",
-                    String.valueOf(manager.getAutoSprintKeybind())));
-        } else if (ModIds.VIRTUAL_CURSOR.equals(modId)) {
-            configs.add(config(CFG_CURSOR_SENSITIVITY,
-                    context.getString(R.string.mod_config_cursor_sensitivity_percent),
-                    UnifiedMod.ConfigType.SLIDER_INT,
-                    "120", "10", "200",
-                    String.valueOf(manager.getCursorSensitivity())));
-        } else if (ModIds.ZOOM.equals(modId)) {
+        if (ModIds.ZOOM.equals(modId)) {
             configs.add(config(CFG_ZOOM_LEVEL,
                     context.getString(R.string.mod_config_zoom_level_percent),
                     UnifiedMod.ConfigType.SLIDER_INT,
@@ -286,37 +222,6 @@ public final class InbuiltModuleProvider {
                     UnifiedMod.ConfigType.KEYBIND,
                     "", "", "",
                     String.valueOf(manager.getZoomKeybind())));
-        } else if (ModIds.GYRO.equals(modId)) {
-            configs.add(config(CFG_GYRO_SENSITIVITY_MULTIPLIER,
-                    context.getString(R.string.mod_config_gyro_sensitivity_multiplier),
-                    UnifiedMod.ConfigType.SLIDER_INT,
-                    "100", "25", "5000",
-                    String.valueOf(manager.getGyroSensitivityMultiplier())));
-            configs.add(config(CFG_GYRO_SENSITIVITY_X,
-                    context.getString(R.string.mod_config_gyro_horizontal_speed),
-                    UnifiedMod.ConfigType.SLIDER_INT,
-                    "100", "10", "300",
-                    String.valueOf(manager.getGyroSensitivityX())));
-            configs.add(config(CFG_GYRO_SENSITIVITY_Y,
-                    context.getString(R.string.mod_config_gyro_vertical_speed),
-                    UnifiedMod.ConfigType.SLIDER_INT,
-                    "100", "10", "300",
-                    String.valueOf(manager.getGyroSensitivityY())));
-            configs.add(config(CFG_GYRO_INVERT_X,
-                    context.getString(R.string.mod_config_gyro_invert_x),
-                    UnifiedMod.ConfigType.TOGGLE,
-                    "false", "", "",
-                    String.valueOf(manager.isGyroInvertX())));
-            configs.add(config(CFG_GYRO_INVERT_Y,
-                    context.getString(R.string.mod_config_gyro_invert_y),
-                    UnifiedMod.ConfigType.TOGGLE,
-                    "false", "", "",
-                    String.valueOf(manager.isGyroInvertY())));
-            configs.add(config(CFG_GYRO_DEADZONE,
-                    context.getString(R.string.mod_config_gyro_small_movement_filter),
-                    UnifiedMod.ConfigType.SLIDER_INT,
-                    "5", "0", "100",
-                    String.valueOf(manager.getGyroDeadzone())));
         }
         return configs;
     }
@@ -367,12 +272,6 @@ public final class InbuiltModuleProvider {
             case CFG_OVERLAY_SHOW_EVERYWHERE:
                 manager.setOverlayShowEverywhere(mod.getId(), parseBoolean(value));
                 break;
-            case CFG_AUTO_SPRINT_KEYBIND:
-                manager.setAutoSprintKeybind(parseInt(value, manager.getAutoSprintKeybind()));
-                break;
-            case CFG_CURSOR_SENSITIVITY:
-                manager.setCursorSensitivity(parseInt(value, manager.getCursorSensitivity()));
-                break;
             case CFG_ZOOM_LEVEL:
                 manager.setZoomLevel(parseInt(value, manager.getZoomLevel()));
                 break;
@@ -381,24 +280,6 @@ public final class InbuiltModuleProvider {
                 break;
             case CFG_ZOOM_KEYBIND:
                 manager.setZoomKeybind(parseInt(value, manager.getZoomKeybind()));
-                break;
-            case CFG_GYRO_SENSITIVITY_MULTIPLIER:
-                manager.setGyroSensitivityMultiplier(parseInt(value, manager.getGyroSensitivityMultiplier()));
-                break;
-            case CFG_GYRO_SENSITIVITY_X:
-                manager.setGyroSensitivityX(parseInt(value, manager.getGyroSensitivityX()));
-                break;
-            case CFG_GYRO_SENSITIVITY_Y:
-                manager.setGyroSensitivityY(parseInt(value, manager.getGyroSensitivityY()));
-                break;
-            case CFG_GYRO_INVERT_X:
-                manager.setGyroInvertX(parseBoolean(value));
-                break;
-            case CFG_GYRO_INVERT_Y:
-                manager.setGyroInvertY(parseBoolean(value));
-                break;
-            case CFG_GYRO_DEADZONE:
-                manager.setGyroDeadzone(parseInt(value, manager.getGyroDeadzone()));
                 break;
             case CFG_HOTBAR_ITEM_ICONS:
                 manager.setHotbarItemIconsEnabled(parseBoolean(value));

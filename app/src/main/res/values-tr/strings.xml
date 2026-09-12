@@ -578,10 +578,6 @@ V Client\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</stri
     <string name="inbuilt_mod_camera_desc">Kamera görünümünü değiştir</string>
     <string name="inbuilt_mod_hud">HUD\'u Gizle</string>
     <string name="inbuilt_mod_hud_desc">Kısayol çubuğunu ve arayüzü gizle</string>
-    <string name="inbuilt_mod_autosprint">Otomatik Koş</string>
-    <string name="inbuilt_mod_autosprint_desc">Koşmayı aç/kapat</string>
-    <string name="inbuilt_mod_chick_pet">Civciv Evcil Hayvan</string>
-    <string name="inbuilt_mod_chick_pet_desc">Etrafta yürüyen, uyuyan ve dokunulunca koşan sevimli piksel civciv!</string>
     <string name="inbuilt_mod_zoom">Yakınlaştır</string>
     <string name="inbuilt_mod_zoom_desc">OptiFine yakınlaştırması gibi basılı tutarak yakınlaştır</string>
     <string name="zoom_level_label">Yakınlaştırma Seviyesi:</string>
@@ -592,16 +588,7 @@ V Client\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</stri
     <string name="inbuilt_mod_fps_display_desc">Saniyedeki kare sayısını gösterir</string>
     <string name="inbuilt_mod_cps_display">TPS Göstergesi</string>
     <string name="inbuilt_mod_cps_display_desc">Saniyedeki tıklama sayısını gösterir</string>
-    <string name="inbuilt_mod_snaplook">Hızlı Arkaya Bak</string>
-    <string name="inbuilt_mod_snaplook_desc">Basılı tutarak hızlıca arkana bak (üçüncü şahıs ön görünümü)</string>
-    <string name="inbuilt_mod_virtual_cursor">Sanal İmleç</string>
-    <string name="inbuilt_mod_virtual_cursor_desc">Fareyi kontrol etmek için sanal dokunmatik yüzey kullan</string>
-    <string name="virtual_cursor_enabled">İmleç etkinleştirildi</string>
-    <string name="virtual_cursor_disabled">İmleç devre dışı bırakıldı</string>
-    <string name="cursor_sensitivity_label">İmleç Hassasiyeti:</string>
     <string name="inbuilt_badge">YERLEŞİK</string>
-    <string name="autosprint_keybind_label">Otomatik Koş Tuşu:</string>
-    <string name="autosprint_keybind_press">Herhangi bir tuşa basın…</string>
     <string name="configure">Yapılandır</string>
     <string name="overlay_button_size">Katman Düğmesi Boyutu</string>
     <string name="overlay_button_opacity">Katman Düğmesi Opaklığı</string>
@@ -809,9 +796,7 @@ V Client\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</stri
     <string name="mod_overlay_cps_value">CPS: %1$d</string>
     <string name="mod_config_overlay_button_size_dp">Yer paylaşımı düğmesi boyutu (dp)</string>
     <string name="mod_config_overlay_opacity_percent" formatted="false">Yer paylaşımı opaklığı (%)</string>
-    <string name="mod_config_cursor_sensitivity_percent" formatted="false">İmleç hassasiyeti (%)</string>
     <string name="mod_config_zoom_level_percent" formatted="false">Yakınlaştırma seviyesi (%)</string>
-    <string name="mod_config_auto_sprint_keybind">Otomatik koşu tuş ataması</string>
     <string name="mod_config_zoom_keybind">Yakınlaştırma tuş ataması</string>
     <string name="mod_config_press_any_key">Atamak için herhangi bir tuşa basın...</string>
     <string name="mod_config_key_unknown">BİLİNMİYOR</string>
@@ -861,24 +846,10 @@ V Client\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</stri
     <string name="ms_feature_disabled_title">Özellik Devre Dışı</string>
     <string name="ms_feature_disabled_desc">Microsoft hesaplarını yönetmek için Ayarlar’da “V Client ile Minecraft’ta oturum aç” seçeneğini etkinleştirin.</string>
     <string name="ms_activated">Etkinleştirildi</string>
-    <string name="inbuilt_mod_gyro">Jiroskop</string>
-    <string name="inbuilt_mod_gyro_desc">Kamera dönüşünü kontrol etmek için cihaz jiroskobunu kullanın</string>
-    <string name="inbuilt_mod_pojav_controls">Pojav Kontrolleri</string>
-    <string name="inbuilt_mod_pojav_controls_desc">Minecraft dokunmatik kontrollerini tamamen özelleştirilebilir Pojav tarzı kontrollerle değiştirin</string>
-    <string name="inbuilt_mod_more_buttons">Daha Fazla Düğme</string>
-    <string name="inbuilt_mod_more_buttons_desc">Tek tuş eşlemeleri ve SVG simgeleriyle özel ekran düğmeleri oluşturun</string>
     <string name="mod_config_overlay_show_everywhere" formatted="false">Her Yerde Göster</string>
     <string name="mod_config_zoom_transition">Geçiş Süresi (ms)</string>
-    <string name="mod_config_gyro_sensitivity_x" formatted="false">Yatay Hassasiyet (%)</string>
-    <string name="mod_config_gyro_sensitivity_y" formatted="false">Dikey Hassasiyet (%)</string>
-    <string name="mod_config_gyro_invert_x">Yatay Ekseni Ters Çevir</string>
-    <string name="mod_config_gyro_invert_y">Dikey Ekseni Ters Çevir</string>
-    <string name="mod_config_gyro_deadzone">Ölü Bölge</string>
-    <string name="close">Kapat</string>
     <string name="previous">Önceki</string>
     <string name="next">İleri</string>
-    <string name="visible">Görünür</string>
-    <string name="tutorial">Eğitim</string>
     <string name="apply">Uygula</string>
     <string name="sort">Sırala</string>
     <string name="website">Web Sitesi</string>
@@ -923,68 +894,11 @@ V Client\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</stri
     <string name="custom_color_hint">#RRGGBB veya R,G,B</string>
     <string name="screenshot_name_placeholder">Ekran Görüntüsü Adı</string>
     <string name="screenshot_date_placeholder">Tarih: 2024-01-01 12:00:00</string>
-    <string name="more_buttons_intro">Her biri tam olarak bir klavye tuşuna eşlenen Minecraft tarzı ekran düğmeleri oluşturun. Düğmeler makro, tuş dizisi, otomatik tekrar veya otomatik tıklama çalıştırmaz.</string>
-    <string name="more_buttons_add_button">Düğme Ekle</string>
-    <string name="more_buttons_limit_reached">En fazla %1$d özel düğme sınırına ulaşıldı.</string>
-    <string name="more_buttons_empty">Henüz özel düğme yok. Bir tane oluşturmak için Düğme Ekle’ye dokunun.</string>
-    <string name="more_buttons_mode_toggle">Geçişli</string>
-    <string name="more_buttons_mode_momentary">Anlık</string>
-    <string name="more_buttons_summary_format">%1$s  •  %2$s  •  %3$d%% simge</string>
-    <string name="more_buttons_tap_again_delete">Silmek İçin Tekrar Dokun</string>
-    <string name="more_buttons_choose_key">Tuş Seç</string>
-    <string name="more_buttons_choose_one_key_help">Bu düğme için tam olarak bir klavye tuşu seçin.</string>
-    <string name="more_buttons_search_keys">Tuşlarda ara</string>
-    <string name="more_buttons_press_hardware_key">Donanım Tuşuna Bas…</string>
-    <string name="more_buttons_press_one_key">Bir Tuşa Basın</string>
-    <string name="more_buttons_hardware_key_help">Fiziksel klavyede bir tuşa basın. Android sistem tuşları yok sayılır.</string>
-    <string name="more_buttons_key_unsupported">Bu tuş Minecraft klavye eşlemesi olarak desteklenmiyor.</string>
-    <string name="more_buttons_tutorial_title">Daha Fazla Düğme Eğitimi</string>
-    <string name="more_buttons_tutorial_body">1. Bir simge kitaplığından basit bir SVG simgesi indirin. SVG Repo ve The SVG iyi başlangıç noktalarıdır.\n\n2. Bir düğme ekleyin ve tam olarak bir klavye tuşu seçin.\n\n3. Normal SVG’yi içe aktarın. Varsayılan olarak saf siyaha (#000000) yeniden renklendirilir.\n\n4. Basılı SVG isteğe bağlıdır. Sağlamazsanız normal SVG yeniden kullanılır. Varsayılan olarak basılı simge #E6E6E6 olarak renklendirilir ve Minecraft düğmesi gibi biraz aşağı kaydırılır.\n\n5. Orijinal Renkleri Koru seçeneği, normal ve basılı durumlar için SVG renklerini ayrı ayrı korumanızı sağlar.\n\n6. Simge Boyutu ve Simge X/Y Ofseti, Minecraft tarzı düğmenin içindeki görseli ayarlar. Düğme Boyutu tüm ekran kontrolünü değiştirir.\n\n7. Klavye eşlemesinin anlık mı yoksa geçişli mi olacağını seçin. Anlık mod, düğmeyi tuttuğunuz sürece eşlenen tuşu basılı tutar; Geçişli mod her dokunuşta tuşa basma ve bırakma arasında geçiş yapar.\n\nDaha Fazla Düğme, bilinçli olarak düğme başına yalnızca bir tuşu destekler ve makro, tuş dizisi, otomatik tekrar veya otomatik tıklama sağlamaz.</string>
-    <string name="more_buttons_open_svg_repo">SVG Repo’yu Aç</string>
-    <string name="more_buttons_open_the_svg">The SVG’yi Aç</string>
-    <string name="more_buttons_edit_title">%1$s Düzenle</string>
-    <string name="more_buttons_preview_normal_state">Normal Durumu Önizle</string>
-    <string name="more_buttons_preview_pressed_state">Basılı Durumu Önizle</string>
-    <string name="more_buttons_name">Ad</string>
-    <string name="more_buttons_button_name_hint">Düğme adı</string>
-    <string name="more_buttons_key_mapping">Tuş eşleme</string>
-    <string name="more_buttons_one_key_only">Her özel düğmeye yalnızca bir klavye tuşu eşlenebilir.</string>
-    <string name="more_buttons_toggle_button">Geçişli düğme</string>
-    <string name="more_buttons_toggle_help">Kapalı: tuş yalnızca düğmeyi tuttuğunuz sürece basılı kalır. Açık: bir dokunuş tuşa basar, sonraki dokunuş tuşu bırakır.</string>
-    <string name="more_buttons_normal_icon">Normal simge</string>
-    <string name="more_buttons_choose_svg">SVG Seç</string>
-    <string name="more_buttons_keep_original_colors">Orijinal SVG renklerini koru</string>
-    <string name="more_buttons_normal_color_help">Kapalı: normal simgeyi saf siyaha (#000000) yeniden renklendirir. Açık: SVG’nin orijinal renklerini korur.</string>
-    <string name="more_buttons_pressed_icon">Basılı simge</string>
-    <string name="more_buttons_choose_pressed_svg_optional">Basılı SVG Seç (İsteğe Bağlı)</string>
-    <string name="more_buttons_keep_pressed_colors">Basılı durumun orijinal renklerini koru</string>
-    <string name="more_buttons_pressed_color_help">Ayrı bir basılı SVG, hem anlık hem geçişli düğmeler için isteğe bağlıdır. Yoksa normal SVG yeniden kullanılır. Kapalı, basılı simgeyi #E6E6E6 olarak renklendirir; Açık, seçilen SVG renklerini korur.</string>
-    <string name="more_buttons_icon_size">Simge boyutu</string>
-    <string name="more_buttons_icon_x_offset">Simge X ofseti</string>
-    <string name="more_buttons_icon_y_offset">Simge Y ofseti</string>
-    <string name="more_buttons_button_size">Düğme boyutu</string>
-    <string name="more_buttons_opacity">Opaklık</string>
-    <string name="more_buttons_lock_position">Konumu kilitle</string>
-    <string name="more_buttons_show_outside_hud">Oynanış HUD’u dışında göster</string>
-    <string name="more_buttons_position_help">Düğmenin tamamı HUD Düzenleyicisi’nden yeniden konumlandırılabilir. Simge X/Y yalnızca düğme içindeki görseli 512 px tuval üzerinde küçük adımlarla hareket ettirir.</string>
-    <string name="more_buttons_unit_px">px</string>
-    <string name="more_buttons_unit_dp">dp</string>
-    <string name="more_buttons_invalid_svg">Bu dosya geçerli bir SVG belgesi içermiyor.</string>
-    <string name="more_buttons_svg_read_failed">SVG dosyası okunamadı.</string>
-    <string name="more_buttons_cannot_open_file">Dosya açılamıyor.</string>
-    <string name="more_buttons_svg_too_large">SVG çok büyük.</string>
-    <string name="more_buttons_enter_name">Bir düğme adı girin.</string>
-    <string name="more_buttons_choose_valid_key">Bu düğme için geçerli bir klavye tuşu seçin.</string>
-    <string name="more_buttons_choose_normal_svg">Normal durum için bir SVG simgesi seçin.</string>
-    <string name="more_buttons_save_failed">Bu düğme kaydedilemedi.</string>
-    <string name="more_buttons_no_svg_selected">SVG seçilmedi</string>
-    <string name="more_buttons_default_name">Düğme</string>
 
     <!-- Hotbar Slot -->
     <string name="inbuilt_mod_hotbar_slot">Hızlı Erişim Yuvası</string>
     <string name="inbuilt_mod_hotbar_slot_desc">Hızlı erişim yuvalarını seçmek için ayrı 1–9 düğmeleri ekler</string>
     <string name="hotbar_slot_content_description">Hızlı erişim yuvası %1$d</string>
-
 
     <!-- Added translations for strings present in the current English resources -->
     <string name="instance_shortcut_title">Ana Ekran Kısayolu</string>
@@ -1062,10 +976,6 @@ V Client\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</stri
     <string name="foreground_service_notification_text">Minecraft arka plan modu etkin. Geçerli oturum için CPU ve ağ erişimi kullanılabilir tutuluyor.</string>
     <string name="mod_menu_compact">Kompakt Mod Menüsü</string>
     <string name="mod_menu_compact_desc">Yoğun modül listesi ve kompakt filtrelerle daha küçük bir menü kullanın</string>
-    <string name="mod_config_gyro_sensitivity_multiplier" formatted="false">Hassasiyet Çarpanı (100% = 1x)</string>
-    <string name="mod_config_gyro_horizontal_speed" formatted="false">Yatay Hız (%)</string>
-    <string name="mod_config_gyro_vertical_speed" formatted="false">Dikey Hız (%)</string>
-    <string name="mod_config_gyro_small_movement_filter">Küçük Hareket Filtresi (0 = Kapalı)</string>
     <string name="hud_editor_drag_hint">Paneli taşımak için sürükleyin</string>
     <string name="hud_editor_drag_description">HUD Düzenleyici. Paneli taşımak için bu alanı sürükleyin.</string>
     <string name="mod_config_hotbar_item_icons">Hotbar’daki eşya simgelerini kullan</string>
@@ -1091,8 +1001,6 @@ V Client\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</stri
     <string name="mod_config_category_slots">Yuvalar</string>
     <string name="mod_config_category_appearance">Görünüm</string>
     <string name="mod_config_category_behavior">Davranış</string>
-    <string name="mod_config_category_motion">Hareket</string>
-    <string name="mod_config_category_button">Düğme</string>
     <string name="mod_config_visible_slots">Görünür Yuvalar</string>
     <string name="mod_config_hotbar_slot_section">Hotbar Yuvası %1$d</string>
     <string name="select">Seç</string>

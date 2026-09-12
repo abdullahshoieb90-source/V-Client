@@ -297,14 +297,9 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             case "quick_drop": return "Drop items quickly";
             case "camera": return "Toggle camera perspective";
             case "hud": return "Hide HUD elements";
-            case "autosprint": return "Automatically sprint";
             case "zoom": return "Zoom in view";
             case "fps_display": return "Show FPS counter";
             case "cps_display": return "Show CPS counter";
-            case "snaplook": return "Quick 180° look";
-            case "virtual_cursor": return "Virtual mouse control";
-            case "gyro": return "Gyroscope camera control";
-            case "more_buttons": return "Custom on-screen buttons";
             case "hotbar_slot": return "Hotbar slot selector";
             default: return mod.getSource() == UnifiedMod.Source.INBUILT ? "Inbuilt module" : "External module";
         }
