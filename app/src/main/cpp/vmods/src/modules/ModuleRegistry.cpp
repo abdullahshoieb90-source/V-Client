@@ -31,6 +31,10 @@ void ModuleRegistry::onFrame() {
     for (auto* module : mView) if (module->enabled) module->onFrame();
 }
 
+void ModuleRegistry::onGameTick() {
+    for (auto* module : mView) if (module->enabled) module->onGameTick();
+}
+
 bool ModuleRegistry::onMouseEvent(int button, bool isDown) {
     bool consumed = false;
     for (auto* module : mView) if (module->onMouseEvent(button, isDown)) consumed = true;

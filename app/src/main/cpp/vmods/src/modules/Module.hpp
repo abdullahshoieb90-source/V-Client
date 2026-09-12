@@ -24,6 +24,10 @@ public:
     virtual void onEnable()   {}
     virtual void onDisable()  {}
     virtual void onFrame()    {}
+    // Called from the game tick hook (as opposed to onFrame, which is driven
+    // by eglSwapBuffers and may run on the render thread). Modules that need
+    // to call game-owned APIs can use this hook to marshal work safely.
+    virtual void onGameTick() {}
     virtual bool onMouseEvent(int button, bool isDown) { return false; }
     virtual bool onKeyEvent(int key, bool isDown) { return false; }
     virtual bool onTouchEvent(float x, float y, bool isDown) { return false; }

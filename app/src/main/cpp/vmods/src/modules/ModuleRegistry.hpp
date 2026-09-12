@@ -41,6 +41,7 @@ public:
     const std::vector<Module*>& modules() const;
     void initialize();
     void onFrame();
+    void onGameTick();
     bool onMouseEvent(int button, bool isDown);
     bool onKeyEvent(int key, bool isDown);
     bool onTouchEvent(float x, float y, bool isDown);

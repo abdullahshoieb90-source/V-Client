@@ -4,7 +4,9 @@
 
 #include <array>
 #include <cstdint>
+#include <mutex>
 #include <string>
+#include <vector>
 
 class CommandHotkeyModule final : public Module {
 public:
@@ -24,6 +26,8 @@ public:
     ~CommandHotkeyModule() override;
 
     void onInit() override;
+    void onGameTick() override;
+    void onDisable() override;
     bool onKeyEvent(int key, bool isDown) override;
 
     void loadConfig(const nlohmann::json& j) override;
@@ -53,4 +57,9 @@ private:
     static std::string normalizeCommand(std::string command);
     static std::string defaultLabel(const Binding& binding, std::size_t index);
     static void sendCommandPacket(const std::string& command);
+
+    void flushPendingCommands();
+
+    mutable std::mutex m_pendingMutex;
+    std::vector<std::string> m_pendingCommands;
 };

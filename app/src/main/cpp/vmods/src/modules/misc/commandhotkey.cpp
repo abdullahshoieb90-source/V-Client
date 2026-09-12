@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <memory>
+#include <new>
 #include <string>
 #include <string_view>
 
@@ -18,6 +19,8 @@ namespace {
 
 CommandHotkeyModule* g_instance = nullptr;
 
+// The resolved Bedrock method receives the packet object address. Keep the
+// shared_ptr local so it owns the packet for the complete send call.
 using SendToServerFn = void* (*)(void*, void*);
 using GetPacketSenderFn = void* (*)(void*);
 using CreatePacketFn = std::shared_ptr<void> (*)(int);
@@ -113,15 +116,39 @@ void CommandHotkeyModule::onInit() {
     syncOverlayButtons();
 }
 
+void CommandHotkeyModule::onGameTick() {
+    flushPendingCommands();
+}
+
+void CommandHotkeyModule::onDisable() {
+    std::lock_guard<std::mutex> lock(m_pendingMutex);
+    m_pendingCommands.clear();
+}
+
 void CommandHotkeyModule::execute(std::size_t index) {
     if (!enabled || index >= MaxCommands) return;
-    auto& binding = m_commands[index];
+    const auto& binding = m_commands[index];
     if (!binding.enabled) return;
 
     const auto command = normalizeCommand(binding.command);
     if (command.empty()) return;
 
-    sendCommandPacket(command);
+    // Key and native overlay callbacks are not guaranteed to run on the
+    // Minecraft thread. Only enqueue here; packet construction and sending
+    // happen in onGameTick().
+    std::lock_guard<std::mutex> lock(m_pendingMutex);
+    if (m_pendingCommands.size() < 32)
+        m_pendingCommands.push_back(command);
+}
+
+void CommandHotkeyModule::flushPendingCommands() {
+    std::vector<std::string> pending;
+    {
+        std::lock_guard<std::mutex> lock(m_pendingMutex);
+        pending.swap(m_pendingCommands);
+    }
+    for (const auto& command : pending)
+        sendCommandPacket(command);
 }
 
 bool CommandHotkeyModule::onKeyEvent(int key, bool isDown) {

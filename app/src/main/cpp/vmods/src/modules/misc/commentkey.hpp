@@ -28,6 +28,8 @@ public:
     ~CommentKey() override;
 
     void onInit() override;
+    void onGameTick() override;
+    void onDisable() override;
     bool onKeyEvent(int keyCode, bool isDown) override;
 
     void loadConfig(const nlohmann::json& j) override;
@@ -52,6 +54,10 @@ public:
     int cooldownTime = 300;
 
 private:
+    // The launcher invokes button callbacks from its UI thread. Queue packet
+    // requests there and build/send them from onGameTick on Minecraft's thread.
+    void queueTextPacket(const std::string& text);
+    void flushPendingTextPackets();
     void sendTextPacket(const std::string& text);
     void syncOverlayButtons();
     void unregisterOverlayButtons();
@@ -66,6 +72,7 @@ private:
     std::function<void(const std::string&)> mSendFunc;
     std::chrono::steady_clock::time_point mLastSendTime{};
     mutable std::mutex mMutex;
+    std::vector<std::string> m_pendingTexts;
 
     // Uniform multiplier for the Zoom-style comment button frame.
     // Width/Height on each Comment remain available for per-button sizing.

@@ -11,12 +11,15 @@
 #include <cstdint>
 #include <cstdio>
 #include <memory>
+#include <new>
 #include <string>
 #include <utility>
 #include <vector>
 
 namespace {
 
+// The resolved Bedrock method receives the packet object address. Keep the
+// shared_ptr local so it owns the packet for the complete send call.
 using SendToServerFn = void* (*)(void*, void*);
 using GetPacketSenderFn = void* (*)(void*);
 using CreatePacketFn = std::shared_ptr<void> (*)(int);
@@ -80,7 +83,7 @@ CommentKey::CommentKey(std::function<void(const std::string&)> sendFunc)
     if (sendFunc) {
         mSendFunc = std::move(sendFunc);
     } else {
-        mSendFunc = [this](const std::string& text) { sendTextPacket(text); };
+        mSendFunc = [this](const std::string& text) { queueTextPacket(text); };
     }
 }
 
@@ -90,6 +93,32 @@ CommentKey::~CommentKey() {
 
 void CommentKey::onInit() {
     syncOverlayButtons();
+}
+
+void CommentKey::onGameTick() {
+    flushPendingTextPackets();
+}
+
+void CommentKey::onDisable() {
+    std::lock_guard<std::mutex> lock(mMutex);
+    m_pendingTexts.clear();
+}
+
+void CommentKey::queueTextPacket(const std::string& text) {
+    if (text.empty()) return;
+    std::lock_guard<std::mutex> lock(mMutex);
+    if (m_pendingTexts.size() < 32)
+        m_pendingTexts.push_back(text);
+}
+
+void CommentKey::flushPendingTextPackets() {
+    std::vector<std::string> pending;
+    {
+        std::lock_guard<std::mutex> lock(mMutex);
+        pending.swap(m_pendingTexts);
+    }
+    for (const auto& text : pending)
+        sendTextPacket(text);
 }
 
 void CommentKey::applyDefaultComments() {

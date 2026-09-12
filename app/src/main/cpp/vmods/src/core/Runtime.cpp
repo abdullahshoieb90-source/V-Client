@@ -85,6 +85,12 @@ void Runtime::wireEvents() {
     eventsWired = true;
     using namespace bedrocktools::events;
     bus().subscribe<FrameEvent>([](auto&) { ModuleRegistry::get().onFrame(); });
+    // FrameEvent is emitted from eglSwapBuffers and therefore is not
+    // guaranteed to run on Minecraft's game thread. Packet creation/sending
+    // is queued by the command/comment modules and drained here instead.
+    bus().subscribe<LocalPlayerPreTickEvent>([](auto&) {
+        ModuleRegistry::get().onGameTick();
+    });
     bus().subscribe<MouseInputEvent>([](auto& event) {
         if (ModuleRegistry::get().onMouseEvent(event.button, event.down)) event.cancel();
     });
