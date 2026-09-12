@@ -63,6 +63,15 @@ object MinecraftRuntimePreparer {
         trace.mark("Game loader load started")
         if (ModManager.ensurePreloaderLoaded()) {
             trace.mark("Game loader load finished")
+            try {
+                if (org.vclient.launcher.core.mods.builtin.BuiltInMod.ensureLoaded(context)) {
+                    trace.mark("Built-in mod registered")
+                } else {
+                    trace.mark("Built-in mod registration failed")
+                }
+            } catch (throwable: Throwable) {
+                trace.mark("Built-in mod registration skipped", throwable.message ?: "unknown error")
+            }
         } else {
             trace.mark("Game loader load skipped", "preloader unavailable")
         }

@@ -23,6 +23,10 @@ public final class ExternalModuleProvider {
     }
 
     public static List<UnifiedMod> load(Activity activity) {
+        try {
+            org.vclient.launcher.core.mods.builtin.BuiltInMod.ensureLoaded(activity);
+        } catch (Throwable ignored) {
+        }
         Map<String, String> externalGroupNames = loadExternalModDisplayNames(activity);
         List<UnifiedMod> modules = new ArrayList<>();
         String bulkJson = ExternalModBridge.getExternalModsInfo();

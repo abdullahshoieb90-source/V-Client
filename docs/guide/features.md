@@ -24,4 +24,14 @@ Quick Launch uses Minecraft URI actions to jump directly into common flows. Depe
 
 Native SO modules are supported for users who intentionally install them and for developers building extensions. These modules run native code, so only install packages you trust.
 
+### Built-in Modules
+
+V Client also ships a small set of native modules inside the app itself, vendored from [BedrockToolsPlus](https://github.com/abdullahshoieb90-source/BedrockToolsPlus-):
+
+- **Hitbox** – draws configurable hitboxes around actors.
+- **Inventory HUD** – shows your inventory grid on the HUD without opening the inventory, with stack counts, durability bars and slot backgrounds.
+- **Armor HUD** – shows your armor and offhand on the HUD, with durability numbers and a horizontal layout option.
+
+They are registered with the preloader like any other native mod, so you can toggle and configure each one from the in-game mod menu. Settings persist per version in the built-in mod's `config.json`.
+
 Developer documentation lives under [Developer](/guide/developer), with the Preloader API reference available from that section.
