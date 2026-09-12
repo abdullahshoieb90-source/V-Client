@@ -87,7 +87,13 @@ public final class BuiltInMod {
     private static File publishLibrary(Context app, File modRoot) {
         File source = new File(app.getApplicationInfo().nativeLibraryDir, LIB_FILE_NAME);
         if (!source.isFile()) {
-            Log.e(TAG, "Built-in mod library missing from APK: " + source);
+            // Fall back to extracting straight from the APK in case the
+            // packaging config ever stops extracting native libraries to
+            // nativeLibraryDir.
+            source = extractFromApk(app, modRoot);
+        }
+        if (source == null || !source.isFile()) {
+            Log.e(TAG, "Built-in mod library missing from APK");
             return null;
         }
 
@@ -153,6 +159,39 @@ public final class BuiltInMod {
             outChannel.force(true);
         } catch (IOException e) {
             Log.e(TAG, "Failed to copy built-in mod library", e);
+        }
+    }
+
+    private static File extractFromApk(Context app, File modRoot) {
+        String apkPath = app.getApplicationInfo().sourceDir;
+        if (apkPath == null) return null;
+        File out = new File(modRoot, LIB_FILE_NAME + ".extracted");
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(apkPath)) {
+            java.util.zip.ZipEntry entry = null;
+            for (java.util.Enumeration<? extends java.util.zip.ZipEntry> entries = zip.entries();
+                 entries.hasMoreElements(); ) {
+                java.util.zip.ZipEntry candidate = entries.nextElement();
+                String name = candidate.getName();
+                if (name.startsWith("lib/") && name.endsWith('/' + LIB_FILE_NAME)) {
+                    entry = candidate;
+                    break;
+                }
+            }
+            if (entry == null) return null;
+            try (java.io.InputStream in = zip.getInputStream(entry);
+                 FileOutputStream fout = new FileOutputStream(out)) {
+                byte[] buffer = new byte[65536];
+                int read;
+                while ((read = in.read(buffer)) > 0) {
+                    fout.write(buffer, 0, read);
+                }
+            }
+            return out;
+        } catch (IOException e) {
+            Log.e(TAG, "Failed to extract built-in mod library from APK", e);
+            //noinspection ResultOfMethodCallIgnored
+            out.delete();
+            return null;
         }
     }
 }
