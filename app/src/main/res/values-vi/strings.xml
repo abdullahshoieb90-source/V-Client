@@ -68,7 +68,6 @@
     <string name="files_processed">Đã xử lý thành công file Mod %d</string>
     <string name="user_cancelled">Hành động đã bị hủy bởi người dùng</string>
 
-
     <string name="exit">Thoát</string>
 
     <string name="overlay_permission_message">Vui lòng cấp quyền hiển thị lớp phủ.</string>
@@ -102,7 +101,6 @@
     <string name="settings_tab_about">Về</string>
     <string name="settings_theme_desc">Chọn chủ đề cho ứng dụng</string>
 
-
     <string name="unknown_sources_permission_title">Quyền cài đặt</string>
     <string name="unknown_sources_permission_message">Để cài đặt hoặc cập nhật ứng dụng này, vui lòng cấp quyền cài đặt ứng dụng không rõ nguồn gốc. Nhấp vào "Cấp quyền" để mở cài đặt hệ thống, bật quyền cho ứng dụng này và quay lại để tiếp tục.</string>
 
@@ -131,7 +129,6 @@
     <string name="dialog_message_disable_version_isolation">Bạn đang cố gắng khởi chạy một phiên bản đã cài đặt với tính năng chia phiên bản được bật. Vui lòng tắt tính năng này để tiếp tục. </string>
     <string name="dialog_positive_disable">Tắt</string>
     <string name="dialog_positive_ok">OK</string>
-
 
     <string name="new_version_found">Đã tìm thấy phiên bản mới: %1$s</string>
     <string name="update_question">Bạn có muốn tải xuống và cài đặt phiên bản mới nhất không?</string>
@@ -564,10 +561,6 @@ Quá trình chuyển đổi phải hoàn tất trước khi V Client có thể t
     <string name="inbuilt_mod_camera_desc">Chuyển đổi chế độ xem camera</string>
     <string name="inbuilt_mod_hud">Ẩn HUD</string>
     <string name="inbuilt_mod_hud_desc">Ẩn hotbar và UI</string>
-    <string name="inbuilt_mod_autosprint">Tự động chạy nhanh</string>
-    <string name="inbuilt_mod_autosprint_desc">Bật/tắt chế độ chạy nhanh</string>
-    <string name="inbuilt_mod_chick_pet">Gà Con</string>
-    <string name="inbuilt_mod_chick_pet_desc">Một chú gà con dễ thương được tạo hình bằng pixel, biết đi lại, ngủ và chạy khi được chạm vào! UwU</string>
     <string name="inbuilt_mod_zoom">Zoom</string>
     <string name="inbuilt_mod_zoom_desc">Nhấn giữ để phóng to, tương tự OptiFine zoom</string>
     <string name="zoom_level_label">Mức độ Zoom:</string>
@@ -578,16 +571,7 @@ Quá trình chuyển đổi phải hoàn tất trước khi V Client có thể t
     <string name="inbuilt_mod_fps_display_desc">Hiển thị số khung hình hiện tại mỗi giây.</string>
     <string name="inbuilt_mod_cps_display">Hiển thị CPS</string>
     <string name="inbuilt_mod_cps_display_desc">Hiển thị số lần nhấp chuột mỗi giây</string>
-    <string name="inbuilt_mod_snaplook">Snaplook</string>
-    <string name="inbuilt_mod_snaplook_desc">Giữ nút để nhanh chóng nhìn ra phía sau. (third person front)</string>
-    <string name="inbuilt_mod_virtual_cursor">Con trỏ ảo</string>
-    <string name="inbuilt_mod_virtual_cursor_desc">Sử dụng virtual trackpad để điều khiển chuột. </string>
-    <string name="virtual_cursor_enabled">Con trỏ đã được bật</string>
-    <string name="virtual_cursor_disabled">Con trỏ chuột đã tắt</string>
-    <string name="cursor_sensitivity_label">Độ nhạy của con trỏ:</string>
     <string name="inbuilt_badge">TÍCH HỢP SẴN</string>
-    <string name="autosprint_keybind_label">Phím tắt tự động chạy nhanh:</string>
-    <string name="autosprint_keybind_press">Nhấn bất kỳ phím nào…</string>
     <string name="configure">Cấu hình</string>
     <string name="overlay_button_size">Kích thước nút</string>
     <string name="overlay_button_opacity">Độ mờ của nút</string>
@@ -795,9 +779,7 @@ Quá trình chuyển đổi phải hoàn tất trước khi V Client có thể t
     <string name="mod_overlay_cps_value">CPS: %1$d</string>
     <string name="mod_config_overlay_button_size_dp">Kích thước nút overlay (dp)</string>
     <string name="mod_config_overlay_opacity_percent" formatted="false">Độ mờ overlay (%)</string>
-    <string name="mod_config_cursor_sensitivity_percent" formatted="false">Độ nhạy con trỏ (%)</string>
     <string name="mod_config_zoom_level_percent" formatted="false">Mức thu phóng (%)</string>
-    <string name="mod_config_auto_sprint_keybind">Phím tự động chạy</string>
     <string name="mod_config_zoom_keybind">Phím thu phóng</string>
     <string name="mod_config_press_any_key">Nhấn phím bất kỳ để gán...</string>
     <string name="mod_config_key_unknown">KHÔNG RÕ</string>
@@ -864,24 +846,10 @@ Quá trình chuyển đổi phải hoàn tất trước khi V Client có thể t
     <string name="ms_feature_disabled_title">Tính năng bị tắt</string>
     <string name="ms_feature_disabled_desc">Hãy bật “Đăng nhập Minecraft bằng V Client” trong Cài đặt để quản lý tài khoản Microsoft.</string>
     <string name="ms_activated">Đã kích hoạt</string>
-    <string name="inbuilt_mod_gyro">Con quay hồi chuyển</string>
-    <string name="inbuilt_mod_gyro_desc">Dùng con quay hồi chuyển của thiết bị để điều khiển xoay camera</string>
-    <string name="inbuilt_mod_pojav_controls">Điều khiển Pojav</string>
-    <string name="inbuilt_mod_pojav_controls_desc">Thay điều khiển cảm ứng Minecraft bằng điều khiển kiểu Pojav có thể tùy chỉnh hoàn toàn</string>
-    <string name="inbuilt_mod_more_buttons">Thêm nút</string>
-    <string name="inbuilt_mod_more_buttons_desc">Tạo các nút tùy chỉnh trên màn hình với ánh xạ một phím và biểu tượng SVG</string>
     <string name="mod_config_overlay_show_everywhere" formatted="false">Hiển thị mọi nơi</string>
     <string name="mod_config_zoom_transition">Thời lượng chuyển đổi (ms)</string>
-    <string name="mod_config_gyro_sensitivity_x" formatted="false">Độ nhạy ngang (%)</string>
-    <string name="mod_config_gyro_sensitivity_y" formatted="false">Độ nhạy dọc (%)</string>
-    <string name="mod_config_gyro_invert_x">Đảo trục ngang</string>
-    <string name="mod_config_gyro_invert_y">Đảo trục dọc</string>
-    <string name="mod_config_gyro_deadzone">Vùng chết</string>
-    <string name="close">Đóng</string>
     <string name="previous">Trước</string>
     <string name="next">Tiếp theo</string>
-    <string name="visible">Hiển thị</string>
-    <string name="tutorial">Hướng dẫn</string>
     <string name="apply">Áp dụng</string>
     <string name="sort">Sắp xếp</string>
     <string name="website">Trang web</string>
@@ -926,68 +894,11 @@ Quá trình chuyển đổi phải hoàn tất trước khi V Client có thể t
     <string name="custom_color_hint">#RRGGBB hoặc R,G,B</string>
     <string name="screenshot_name_placeholder">Tên ảnh chụp màn hình</string>
     <string name="screenshot_date_placeholder">Ngày: 2024-01-01 12:00:00</string>
-    <string name="more_buttons_intro">Tạo các nút trên màn hình theo phong cách Minecraft, mỗi nút được ánh xạ chính xác tới một phím bàn phím. Các nút không bao giờ chạy macro, chuỗi phím, lặp tự động hoặc tự động nhấp.</string>
-    <string name="more_buttons_add_button">Thêm nút</string>
-    <string name="more_buttons_limit_reached">Đã đạt giới hạn tối đa %1$d nút tùy chỉnh.</string>
-    <string name="more_buttons_empty">Chưa có nút tùy chỉnh. Nhấn Thêm nút để tạo một nút.</string>
-    <string name="more_buttons_mode_toggle">Bật/tắt</string>
-    <string name="more_buttons_mode_momentary">Tạm thời</string>
-    <string name="more_buttons_summary_format">%1$s  •  %2$s  •  biểu tượng %3$d%%</string>
-    <string name="more_buttons_tap_again_delete">Nhấn lần nữa để xóa</string>
-    <string name="more_buttons_choose_key">Chọn phím</string>
-    <string name="more_buttons_choose_one_key_help">Chọn đúng một phím bàn phím cho nút này.</string>
-    <string name="more_buttons_search_keys">Tìm phím</string>
-    <string name="more_buttons_press_hardware_key">Nhấn phím phần cứng…</string>
-    <string name="more_buttons_press_one_key">Nhấn một phím</string>
-    <string name="more_buttons_hardware_key_help">Nhấn một phím trên bàn phím vật lý. Các phím hệ thống Android sẽ bị bỏ qua.</string>
-    <string name="more_buttons_key_unsupported">Phím này không được hỗ trợ làm ánh xạ bàn phím Minecraft.</string>
-    <string name="more_buttons_tutorial_title">Hướng dẫn Thêm nút</string>
-    <string name="more_buttons_tutorial_body">1. Tải một biểu tượng SVG đơn giản từ thư viện biểu tượng. SVG Repo và The SVG là những nơi tốt để bắt đầu.\n\n2. Thêm một nút và chọn chính xác một phím bàn phím.\n\n3. Nhập SVG bình thường. Theo mặc định, nó được đổi màu thành đen thuần (#000000).\n\n4. SVG cho trạng thái nhấn là tùy chọn. Nếu không cung cấp, SVG bình thường sẽ được dùng lại. Theo mặc định, biểu tượng nhấn được đổi thành #E6E6E6 và dịch xuống một chút giống nút Minecraft.\n\n5. Giữ màu gốc cho phép giữ riêng màu SVG cho trạng thái bình thường và trạng thái nhấn.\n\n6. Kích thước biểu tượng và Độ lệch X/Y của biểu tượng điều chỉnh hình bên trong nút phong cách Minecraft. Kích thước nút thay đổi toàn bộ điều khiển trên màn hình.\n\n7. Chọn ánh xạ bàn phím dạng tạm thời hoặc bật/tắt. Tạm thời giữ phím được ánh xạ chỉ khi bạn giữ nút; Bật/tắt luân phiên giữa nhấn và thả phím sau mỗi lần chạm.\n\nThêm nút cố ý chỉ hỗ trợ một phím cho mỗi nút và không cung cấp macro, chuỗi phím, lặp tự động hoặc tự động nhấp.</string>
-    <string name="more_buttons_open_svg_repo">Mở SVG Repo</string>
-    <string name="more_buttons_open_the_svg">Mở The SVG</string>
-    <string name="more_buttons_edit_title">Chỉnh sửa %1$s</string>
-    <string name="more_buttons_preview_normal_state">Xem trước trạng thái bình thường</string>
-    <string name="more_buttons_preview_pressed_state">Xem trước trạng thái nhấn</string>
-    <string name="more_buttons_name">Tên</string>
-    <string name="more_buttons_button_name_hint">Tên nút</string>
-    <string name="more_buttons_key_mapping">Ánh xạ phím</string>
-    <string name="more_buttons_one_key_only">Mỗi nút tùy chỉnh chỉ có thể ánh xạ tới một phím bàn phím.</string>
-    <string name="more_buttons_toggle_button">Nút bật/tắt</string>
-    <string name="more_buttons_toggle_help">Tắt: chỉ giữ phím khi bạn đang giữ nút. Bật: một lần nhấn sẽ nhấn phím và lần tiếp theo sẽ thả phím.</string>
-    <string name="more_buttons_normal_icon">Biểu tượng bình thường</string>
-    <string name="more_buttons_choose_svg">Chọn SVG</string>
-    <string name="more_buttons_keep_original_colors">Giữ màu SVG gốc</string>
-    <string name="more_buttons_normal_color_help">Tắt: đổi màu biểu tượng bình thường thành đen thuần (#000000). Bật: giữ nguyên màu gốc của SVG.</string>
-    <string name="more_buttons_pressed_icon">Biểu tượng khi nhấn</string>
-    <string name="more_buttons_choose_pressed_svg_optional">Chọn SVG khi nhấn (tùy chọn)</string>
-    <string name="more_buttons_keep_pressed_colors">Giữ màu gốc của trạng thái nhấn</string>
-    <string name="more_buttons_pressed_color_help">SVG riêng cho trạng thái nhấn là tùy chọn với cả nút tạm thời và nút bật/tắt. Nếu không có, SVG bình thường sẽ được dùng lại. Tắt đổi màu biểu tượng nhấn thành #E6E6E6; Bật giữ màu của SVG đã chọn.</string>
-    <string name="more_buttons_icon_size">Kích thước biểu tượng</string>
-    <string name="more_buttons_icon_x_offset">Độ lệch X của biểu tượng</string>
-    <string name="more_buttons_icon_y_offset">Độ lệch Y của biểu tượng</string>
-    <string name="more_buttons_button_size">Kích thước nút</string>
-    <string name="more_buttons_opacity">Độ mờ</string>
-    <string name="more_buttons_lock_position">Khóa vị trí</string>
-    <string name="more_buttons_show_outside_hud">Hiển thị ngoài HUD khi chơi</string>
-    <string name="more_buttons_position_help">Toàn bộ nút vẫn có thể được di chuyển trong Trình chỉnh sửa HUD. Độ lệch X/Y của biểu tượng chỉ di chuyển hình bên trong nút theo các bước nhỏ trên canvas 512 px.</string>
-    <string name="more_buttons_unit_px">px</string>
-    <string name="more_buttons_unit_dp">dp</string>
-    <string name="more_buttons_invalid_svg">Tệp này không chứa tài liệu SVG hợp lệ.</string>
-    <string name="more_buttons_svg_read_failed">Không thể đọc tệp SVG.</string>
-    <string name="more_buttons_cannot_open_file">Không thể mở tệp.</string>
-    <string name="more_buttons_svg_too_large">SVG quá lớn.</string>
-    <string name="more_buttons_enter_name">Nhập tên nút.</string>
-    <string name="more_buttons_choose_valid_key">Chọn một phím bàn phím hợp lệ cho nút này.</string>
-    <string name="more_buttons_choose_normal_svg">Chọn biểu tượng SVG cho trạng thái bình thường.</string>
-    <string name="more_buttons_save_failed">Không thể lưu nút này.</string>
-    <string name="more_buttons_no_svg_selected">Chưa chọn SVG</string>
-    <string name="more_buttons_default_name">Nút</string>
 
     <!-- Hotbar Slot -->
     <string name="inbuilt_mod_hotbar_slot">Ô thanh nhanh</string>
     <string name="inbuilt_mod_hotbar_slot_desc">Thêm các nút 1–9 riêng để chọn ô trên thanh nhanh</string>
     <string name="hotbar_slot_content_description">Ô thanh nhanh %1$d</string>
-
 
     <!-- Added translations for strings present in the current English resources -->
     <string name="instance_shortcut_title">Lối tắt màn hình chính</string>
@@ -1065,10 +976,6 @@ Quá trình chuyển đổi phải hoàn tất trước khi V Client có thể t
     <string name="foreground_service_notification_text">Chế độ nền của Minecraft đang hoạt động. CPU và quyền truy cập mạng được duy trì cho phiên hiện tại.</string>
     <string name="mod_menu_compact">Menu Mod gọn</string>
     <string name="mod_menu_compact_desc">Dùng menu nhỏ hơn với danh sách mô-đun dày hơn và bộ lọc gọn</string>
-    <string name="mod_config_gyro_sensitivity_multiplier" formatted="false">Hệ số độ nhạy (100% = 1x)</string>
-    <string name="mod_config_gyro_horizontal_speed" formatted="false">Tốc độ ngang (%)</string>
-    <string name="mod_config_gyro_vertical_speed" formatted="false">Tốc độ dọc (%)</string>
-    <string name="mod_config_gyro_small_movement_filter">Bộ lọc chuyển động nhỏ (0 = Tắt)</string>
     <string name="hud_editor_drag_hint">Kéo để di chuyển bảng</string>
     <string name="hud_editor_drag_description">Trình chỉnh sửa HUD. Kéo khu vực này để di chuyển bảng.</string>
     <string name="mod_config_hotbar_item_icons">Dùng biểu tượng vật phẩm từ thanh nhanh</string>
@@ -1094,8 +1001,6 @@ Quá trình chuyển đổi phải hoàn tất trước khi V Client có thể t
     <string name="mod_config_category_slots">Ô</string>
     <string name="mod_config_category_appearance">Giao diện</string>
     <string name="mod_config_category_behavior">Hành vi</string>
-    <string name="mod_config_category_motion">Chuyển động</string>
-    <string name="mod_config_category_button">Nút</string>
     <string name="mod_config_visible_slots">Ô hiển thị</string>
     <string name="mod_config_hotbar_slot_section">Ô thanh nhanh %1$d</string>
     <string name="select">Chọn</string>

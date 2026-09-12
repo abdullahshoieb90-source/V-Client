@@ -494,10 +494,6 @@ V Client を続行するには移行を完了する必要があります。</str
     <string name="inbuilt_mod_camera_desc">カメラの視点を切り替える</string>
     <string name="inbuilt_mod_hud">HUD を隠す</string>
     <string name="inbuilt_mod_hud_desc">ホットバーと UI を非表示にする</string>
-    <string name="inbuilt_mod_autosprint">オートスプリント</string>
-    <string name="inbuilt_mod_autosprint_desc">スプリントのオン/オフを切り替える</string>
-    <string name="inbuilt_mod_chick_pet">ひよこペット</string>
-    <string name="inbuilt_mod_chick_pet_desc">歩き回り、眠り、触ると走る可愛いピクセルひよこ！</string>
     <string name="inbuilt_mod_zoom">ズーム</string>
     <string name="inbuilt_mod_zoom_desc">長押しでズームイン (OptiFine風)</string>
     <string name="zoom_level_label">ズームレベル:</string>
@@ -508,16 +504,7 @@ V Client を続行するには移行を完了する必要があります。</str
     <string name="inbuilt_mod_fps_display_desc">現在のフレームレート (FPS) を表示</string>
     <string name="inbuilt_mod_cps_display">CPS 表示</string>
     <string name="inbuilt_mod_cps_display_desc">秒間のクリック数 (CPS) を表示</string>
-    <string name="inbuilt_mod_snaplook">スナップルック</string>
-    <string name="inbuilt_mod_snaplook_desc">長押しですばやく後ろを見る (三人称前方)</string>
-    <string name="inbuilt_mod_virtual_cursor">仮想カーソル</string>
-    <string name="inbuilt_mod_virtual_cursor_desc">仮想トラックパッドを使用してマウスを制御する</string>
-    <string name="virtual_cursor_enabled">カーソルが有効になりました</string>
-    <string name="virtual_cursor_disabled">カーソルが無効になりました</string>
-    <string name="cursor_sensitivity_label">カーソルの感度:</string>
     <string name="inbuilt_badge">内蔵</string>
-    <string name="autosprint_keybind_label">オートスプリントのキーバインド:</string>
-    <string name="autosprint_keybind_press">任意のキーを押してください…</string>
     <string name="configure">構成</string>
     <string name="overlay_button_size">オーバーレイボタンのサイズ</string>
     <string name="overlay_button_opacity">オーバーレイボタンの不透明度</string>
@@ -749,9 +736,7 @@ V Client を続行するには移行を完了する必要があります。</str
     <string name="mod_overlay_cps_value">CPS: %1$d</string>
     <string name="mod_config_overlay_button_size_dp">オーバーレイボタンサイズ (dp)</string>
     <string name="mod_config_overlay_opacity_percent" formatted="false">オーバーレイ透明度 (%)</string>
-    <string name="mod_config_cursor_sensitivity_percent" formatted="false">カーソル感度 (%)</string>
     <string name="mod_config_zoom_level_percent" formatted="false">ズームレベル (%)</string>
-    <string name="mod_config_auto_sprint_keybind">オートスプリントのキー割り当て</string>
     <string name="mod_config_zoom_keybind">ズームのキー割り当て</string>
     <string name="mod_config_press_any_key">割り当てるキーを押してください...</string>
     <string name="mod_config_key_unknown">不明</string>
@@ -832,24 +817,10 @@ V Client を続行するには移行を完了する必要があります。</str
     <string name="ms_feature_disabled_title">機能が無効です</string>
     <string name="ms_feature_disabled_desc">Microsoft アカウントを管理するには、設定で「V Client で Minecraft にサインイン」を有効にしてください。</string>
     <string name="ms_activated">有効化済み</string>
-    <string name="inbuilt_mod_gyro">ジャイロ</string>
-    <string name="inbuilt_mod_gyro_desc">端末のジャイロスコープでカメラの回転を操作します</string>
-    <string name="inbuilt_mod_pojav_controls">Pojav コントロール</string>
-    <string name="inbuilt_mod_pojav_controls_desc">Minecraft のタッチ操作を完全にカスタマイズ可能な Pojav 形式の操作に置き換えます</string>
-    <string name="inbuilt_mod_more_buttons">追加ボタン</string>
-    <string name="inbuilt_mod_more_buttons_desc">1キー割り当てと SVG アイコンを使ってカスタム画面ボタンを作成します</string>
     <string name="mod_config_overlay_show_everywhere" formatted="false">常に表示</string>
     <string name="mod_config_zoom_transition">切り替え時間 (ms)</string>
-    <string name="mod_config_gyro_sensitivity_x" formatted="false">水平感度 (%)</string>
-    <string name="mod_config_gyro_sensitivity_y" formatted="false">垂直感度 (%)</string>
-    <string name="mod_config_gyro_invert_x">水平軸を反転</string>
-    <string name="mod_config_gyro_invert_y">垂直軸を反転</string>
-    <string name="mod_config_gyro_deadzone">デッドゾーン</string>
-    <string name="close">閉じる</string>
     <string name="previous">前へ</string>
     <string name="next">次へ</string>
-    <string name="visible">表示</string>
-    <string name="tutorial">チュートリアル</string>
     <string name="apply">適用</string>
     <string name="sort">並べ替え</string>
     <string name="website">Web サイト</string>
@@ -894,68 +865,11 @@ V Client を続行するには移行を完了する必要があります。</str
     <string name="custom_color_hint">#RRGGBB または R,G,B</string>
     <string name="screenshot_name_placeholder">スクリーンショット名</string>
     <string name="screenshot_date_placeholder">日時: 2024-01-01 12:00:00</string>
-    <string name="more_buttons_intro">Minecraft 風の画面ボタンを作成し、それぞれにキーボードの1キーだけを割り当てます。マクロ、キーシーケンス、自動リピート、オートクリックは実行されません。</string>
-    <string name="more_buttons_add_button">ボタンを追加</string>
-    <string name="more_buttons_limit_reached">カスタムボタンの上限 %1$d 個に達しました。</string>
-    <string name="more_buttons_empty">カスタムボタンはまだありません。「ボタンを追加」をタップして作成してください。</string>
-    <string name="more_buttons_mode_toggle">トグル</string>
-    <string name="more_buttons_mode_momentary">モーメンタリ</string>
-    <string name="more_buttons_summary_format">%1$s  •  %2$s  •  アイコン %3$d%%</string>
-    <string name="more_buttons_tap_again_delete">もう一度タップして削除</string>
-    <string name="more_buttons_choose_key">キーを選択</string>
-    <string name="more_buttons_choose_one_key_help">このボタンに割り当てるキーボードキーを1つだけ選択してください。</string>
-    <string name="more_buttons_search_keys">キーを検索</string>
-    <string name="more_buttons_press_hardware_key">物理キーを押す…</string>
-    <string name="more_buttons_press_one_key">キーを1つ押してください</string>
-    <string name="more_buttons_hardware_key_help">物理キーボードのキーを押してください。Android のシステムキーは無視されます。</string>
-    <string name="more_buttons_key_unsupported">このキーは Minecraft のキーボード割り当てとしてサポートされていません。</string>
-    <string name="more_buttons_tutorial_title">追加ボタン チュートリアル</string>
-    <string name="more_buttons_tutorial_body">1. アイコンライブラリからシンプルな SVG アイコンをダウンロードします。SVG Repo と The SVG が便利です。\n\n2. ボタンを追加し、キーボードキーを1つだけ選択します。\n\n3. 通常 SVG を読み込みます。初期設定では純黒 (#000000) に変更されます。\n\n4. 押下時 SVG は任意です。指定しない場合は通常 SVG が再利用されます。初期設定では押下アイコンは #E6E6E6 に変更され、Minecraft のボタンのように少し下へ移動します。\n\n5. 「元の色を保持」を使うと、通常状態と押下状態それぞれで SVG の色を保持できます。\n\n6. 「アイコンサイズ」と「アイコン X/Y オフセット」で Minecraft 風ボタン内の図柄を調整します。「ボタンサイズ」は画面上のコントロール全体の大きさを変更します。\n\n7. キー割り当てをモーメンタリまたはトグルから選びます。モーメンタリはボタンを押している間だけキーを押し、トグルはタップするたびにキーの押下と解放を切り替えます。\n\n追加ボタンは意図的に1ボタンにつき1キーのみをサポートし、マクロ、キーシーケンス、自動リピート、オートクリックは提供しません。</string>
-    <string name="more_buttons_open_svg_repo">SVG Repo を開く</string>
-    <string name="more_buttons_open_the_svg">The SVG を開く</string>
-    <string name="more_buttons_edit_title">%1$s を編集</string>
-    <string name="more_buttons_preview_normal_state">通常状態をプレビュー</string>
-    <string name="more_buttons_preview_pressed_state">押下状態をプレビュー</string>
-    <string name="more_buttons_name">名前</string>
-    <string name="more_buttons_button_name_hint">ボタン名</string>
-    <string name="more_buttons_key_mapping">キー割り当て</string>
-    <string name="more_buttons_one_key_only">各カスタムボタンにはキーボードキーを1つだけ割り当てられます。</string>
-    <string name="more_buttons_toggle_button">トグルボタン</string>
-    <string name="more_buttons_toggle_help">オフ: ボタンを押している間だけキーを押し続けます。オン: 1回タップするとキーを押し、次のタップで離します。</string>
-    <string name="more_buttons_normal_icon">通常アイコン</string>
-    <string name="more_buttons_choose_svg">SVG を選択</string>
-    <string name="more_buttons_keep_original_colors">SVG の元の色を保持</string>
-    <string name="more_buttons_normal_color_help">オフ: 通常アイコンを純黒 (#000000) に変更します。オン: SVG の元の色を保持します。</string>
-    <string name="more_buttons_pressed_icon">押下アイコン</string>
-    <string name="more_buttons_choose_pressed_svg_optional">押下時 SVG を選択（任意）</string>
-    <string name="more_buttons_keep_pressed_colors">押下状態の元の色を保持</string>
-    <string name="more_buttons_pressed_color_help">押下時専用 SVG はモーメンタリ・トグルのどちらでも任意です。指定しない場合は通常 SVG を再利用します。オフでは押下アイコンを #E6E6E6 に変更し、オンでは選択した SVG の色を保持します。</string>
-    <string name="more_buttons_icon_size">アイコンサイズ</string>
-    <string name="more_buttons_icon_x_offset">アイコン X オフセット</string>
-    <string name="more_buttons_icon_y_offset">アイコン Y オフセット</string>
-    <string name="more_buttons_button_size">ボタンサイズ</string>
-    <string name="more_buttons_opacity">不透明度</string>
-    <string name="more_buttons_lock_position">位置を固定</string>
-    <string name="more_buttons_show_outside_hud">ゲームプレイ HUD 外でも表示</string>
-    <string name="more_buttons_position_help">ボタン全体の位置は HUD エディターから引き続き変更できます。アイコン X/Y は 512px キャンバス上の小さな単位で、ボタン内部の図柄だけを移動します。</string>
-    <string name="more_buttons_unit_px">px</string>
-    <string name="more_buttons_unit_dp">dp</string>
-    <string name="more_buttons_invalid_svg">このファイルには有効な SVG ドキュメントが含まれていません。</string>
-    <string name="more_buttons_svg_read_failed">SVG ファイルを読み込めませんでした。</string>
-    <string name="more_buttons_cannot_open_file">ファイルを開けません。</string>
-    <string name="more_buttons_svg_too_large">SVG が大きすぎます。</string>
-    <string name="more_buttons_enter_name">ボタン名を入力してください。</string>
-    <string name="more_buttons_choose_valid_key">このボタンに有効なキーボードキーを1つ選択してください。</string>
-    <string name="more_buttons_choose_normal_svg">通常状態の SVG アイコンを選択してください。</string>
-    <string name="more_buttons_save_failed">このボタンを保存できませんでした。</string>
-    <string name="more_buttons_no_svg_selected">SVG が選択されていません</string>
-    <string name="more_buttons_default_name">ボタン</string>
 
     <!-- Hotbar Slot -->
     <string name="inbuilt_mod_hotbar_slot">ホットバースロット</string>
     <string name="inbuilt_mod_hotbar_slot_desc">ホットバースロットを選択するための1～9の個別ボタンを追加します</string>
     <string name="hotbar_slot_content_description">ホットバースロット %1$d</string>
-
 
     <!-- Added translations for strings present in the current English resources -->
     <string name="instance_shortcut_title">ホーム画面のショートカット</string>
@@ -1033,10 +947,6 @@ V Client を続行するには移行を完了する必要があります。</str
     <string name="foreground_service_notification_text">Minecraft のバックグラウンドモードが有効です。現在のセッションで CPU とネットワークアクセスを利用できる状態に保っています。</string>
     <string name="mod_menu_compact">コンパクト Mod メニュー</string>
     <string name="mod_menu_compact_desc">密度の高いモジュール一覧とコンパクトなフィルターを備えた小さいメニューを使用します</string>
-    <string name="mod_config_gyro_sensitivity_multiplier" formatted="false">感度倍率 (100% = 1x)</string>
-    <string name="mod_config_gyro_horizontal_speed" formatted="false">水平速度 (%)</string>
-    <string name="mod_config_gyro_vertical_speed" formatted="false">垂直速度 (%)</string>
-    <string name="mod_config_gyro_small_movement_filter">小さい動きのフィルター (0 = オフ)</string>
     <string name="hud_editor_drag_hint">ドラッグしてパネルを移動</string>
     <string name="hud_editor_drag_description">HUD エディター。この領域をドラッグしてパネルを移動します。</string>
     <string name="mod_config_hotbar_item_icons">ホットバーのアイテムアイコンを使用</string>
@@ -1062,8 +972,6 @@ V Client を続行するには移行を完了する必要があります。</str
     <string name="mod_config_category_slots">スロット</string>
     <string name="mod_config_category_appearance">外観</string>
     <string name="mod_config_category_behavior">動作</string>
-    <string name="mod_config_category_motion">モーション</string>
-    <string name="mod_config_category_button">ボタン</string>
     <string name="mod_config_visible_slots">表示するスロット</string>
     <string name="mod_config_hotbar_slot_section">ホットバースロット %1$d</string>
     <string name="select">選択</string>

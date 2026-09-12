@@ -5,12 +5,7 @@ import android.view.MotionEvent;
 
 import org.vclient.launcher.core.mods.inbuilt.ExternalModBridge;
 import org.vclient.launcher.core.mods.inbuilt.manager.InbuiltModManager;
-import org.vclient.launcher.core.mods.inbuilt.manager.MoreButtonsManager;
-import org.vclient.launcher.core.mods.inbuilt.model.MoreButtonConfig;
 import org.vclient.launcher.core.mods.inbuilt.model.ModIds;
-import org.vclient.launcher.core.mods.inbuilt.nativemod.PojavControlsMod;
-import org.vclient.pojavcontrols.PojavControls;
-import org.vclient.pojavcontrols.PojavControlsHost;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -28,14 +23,9 @@ public class InbuiltOverlayManager {
     private final Map<String, Boolean> modActiveStates = new HashMap<>();
     private final Map<String, BaseOverlayButton> modOverlayMap = new HashMap<>();
     private final Map<String, ExternalButtonOverlay> externalButtonOverlayMap = new HashMap<>();
-    private final Map<String, MoreButtonOverlay> moreButtonOverlayMap = new HashMap<>();
     private final Map<Integer, HotbarSlotOverlay> hotbarSlotOverlayMap = new HashMap<>();
-    private boolean moreButtonsEditorOpen;
     private final Map<String, Integer> modPositionMap = new HashMap<>();
-    private ChickPetOverlay chickPetOverlay;
     private ZoomOverlay zoomOverlay;
-    private SnaplookOverlay snaplookOverlay;
-    private GyroOverlay gyroOverlay;
     private FpsDisplayOverlay fpsDisplayOverlay;
     private CpsDisplayOverlay cpsDisplayOverlay;
     private ModMenuButton modMenuButton;
@@ -72,52 +62,29 @@ public class InbuiltOverlayManager {
         modActiveStates.put(ModIds.QUICK_DROP, false);
         modActiveStates.put(ModIds.CAMERA_PERSPECTIVE, false);
         modActiveStates.put(ModIds.TOGGLE_HUD, false);
-        modActiveStates.put(ModIds.AUTO_SPRINT, false);
-        modActiveStates.put(ModIds.CHICK_PET, false);
         modActiveStates.put(ModIds.ZOOM, false);
         modActiveStates.put(ModIds.FPS_DISPLAY, false);
         modActiveStates.put(ModIds.CPS_DISPLAY, false);
-        modActiveStates.put(ModIds.SNAPLOOK, false);
-        modActiveStates.put(ModIds.VIRTUAL_CURSOR, false);
-        modActiveStates.put(ModIds.GYRO, false);
-        modActiveStates.put(ModIds.POJAV_CONTROLS, false);
-        modActiveStates.put(ModIds.MORE_BUTTONS, false);
         modActiveStates.put(ModIds.HOTBAR_SLOT, false);
 
         modPositionMap.put(ModIds.QUICK_DROP, nextY + SPACING);
         modPositionMap.put(ModIds.CAMERA_PERSPECTIVE, nextY + SPACING * 2);
         modPositionMap.put(ModIds.TOGGLE_HUD, nextY + SPACING * 3);
-        modPositionMap.put(ModIds.AUTO_SPRINT, nextY + SPACING * 4);
-        modPositionMap.put(ModIds.ZOOM, nextY + SPACING * 5);
-        modPositionMap.put(ModIds.FPS_DISPLAY, nextY + SPACING * 6);
-        modPositionMap.put(ModIds.CPS_DISPLAY, nextY + SPACING * 7);
-        modPositionMap.put(ModIds.SNAPLOOK, nextY + SPACING * 8);
-        modPositionMap.put(ModIds.VIRTUAL_CURSOR, nextY + SPACING * 9);
-        modPositionMap.put(ModIds.GYRO, nextY + SPACING * 10);
+        modPositionMap.put(ModIds.ZOOM, nextY + SPACING * 4);
+        modPositionMap.put(ModIds.FPS_DISPLAY, nextY + SPACING * 5);
+        modPositionMap.put(ModIds.CPS_DISPLAY, nextY + SPACING * 6);
 
         if (zoomOverlay == null) {
             zoomOverlay = new ZoomOverlay(activity);
             zoomOverlay.initializeForKeyboard();
         }
 
-        if (snaplookOverlay == null) {
-            snaplookOverlay = new SnaplookOverlay(activity);
-            snaplookOverlay.initializeForKeyboard();
-        }
-
         restorePersistedInbuiltModState(manager, ModIds.QUICK_DROP);
         restorePersistedInbuiltModState(manager, ModIds.CAMERA_PERSPECTIVE);
         restorePersistedInbuiltModState(manager, ModIds.TOGGLE_HUD);
-        restorePersistedInbuiltModState(manager, ModIds.AUTO_SPRINT);
-        restorePersistedInbuiltModState(manager, ModIds.CHICK_PET);
         restorePersistedInbuiltModState(manager, ModIds.ZOOM);
         restorePersistedInbuiltModState(manager, ModIds.FPS_DISPLAY);
         restorePersistedInbuiltModState(manager, ModIds.CPS_DISPLAY);
-        restorePersistedInbuiltModState(manager, ModIds.SNAPLOOK);
-        restorePersistedInbuiltModState(manager, ModIds.VIRTUAL_CURSOR);
-        restorePersistedInbuiltModState(manager, ModIds.GYRO);
-        restorePersistedInbuiltModState(manager, ModIds.POJAV_CONTROLS);
-        restorePersistedInbuiltModState(manager, ModIds.MORE_BUTTONS);
         restorePersistedInbuiltModState(manager, ModIds.HOTBAR_SLOT);
 
         modMenuButton = new ModMenuButton(activity);
@@ -176,18 +143,6 @@ public class InbuiltOverlayManager {
                 overlays.add(hud);
                 modOverlayMap.put(modId, hud);
                 break;
-            case ModIds.AUTO_SPRINT:
-                AutoSprintOverlay sprint = new AutoSprintOverlay(activity);
-                sprint.show(savedX, savedY);
-                overlays.add(sprint);
-                modOverlayMap.put(modId, sprint);
-                break;
-            case ModIds.CHICK_PET:
-                if (chickPetOverlay == null) {
-                    chickPetOverlay = new ChickPetOverlay(activity);
-                    chickPetOverlay.show();
-                }
-                break;
             case ModIds.ZOOM:
                 if (zoomOverlay == null) {
                     zoomOverlay = new ZoomOverlay(activity);
@@ -208,38 +163,8 @@ public class InbuiltOverlayManager {
                     cpsDisplayOverlay.show(savedX, savedY);
                 }
                 break;
-            case ModIds.SNAPLOOK:
-                if (snaplookOverlay == null) {
-                    snaplookOverlay = new SnaplookOverlay(activity);
-                }
-                snaplookOverlay.show(savedX, savedY);
-                overlays.add(snaplookOverlay);
-                modOverlayMap.put(modId, snaplookOverlay);
-                break;
-            case ModIds.VIRTUAL_CURSOR:
-                VirtualCursorOverlay cursorOverlay = new VirtualCursorOverlay(activity);
-                cursorOverlay.show(savedX, savedY);
-                overlays.add(cursorOverlay);
-                modOverlayMap.put(modId, cursorOverlay);
-                break;
-            case ModIds.GYRO:
-                if (gyroOverlay == null) {
-                    gyroOverlay = new GyroOverlay(activity);
-                }
-                gyroOverlay.show(savedX, savedY);
-                overlays.add(gyroOverlay);
-                modOverlayMap.put(modId, gyroOverlay);
-                break;
-            case ModIds.MORE_BUTTONS:
-                refreshMoreButtons();
-                break;
             case ModIds.HOTBAR_SLOT:
                 refreshHotbarSlots();
-                break;
-            case ModIds.POJAV_CONTROLS:
-                if (activity instanceof PojavControlsHost && PojavControlsMod.setEnabled(true)) {
-                    PojavControls.setEnabled(activity, (PojavControlsHost) activity, true);
-                }
                 break;
         }
     }
@@ -247,24 +172,6 @@ public class InbuiltOverlayManager {
     private void hideModOverlay(String modId) {
         if (modId.equals(ModIds.HOTBAR_SLOT)) {
             hideHotbarSlots();
-            return;
-        }
-        if (modId.equals(ModIds.MORE_BUTTONS)) {
-            hideMoreButtons();
-            return;
-        }
-        if (modId.equals(ModIds.POJAV_CONTROLS)) {
-            PojavControls.setEnabled(activity,
-                    activity instanceof PojavControlsHost ? (PojavControlsHost) activity : null,
-                    false);
-            PojavControlsMod.setEnabled(false);
-            return;
-        }
-        if (modId.equals(ModIds.CHICK_PET)) {
-            if (chickPetOverlay != null) {
-                chickPetOverlay.hide();
-                chickPetOverlay = null;
-            }
             return;
         }
         
@@ -295,30 +202,6 @@ public class InbuiltOverlayManager {
             }
             return;
         }
-
-        if (modId.equals(ModIds.SNAPLOOK)) {
-            if (snaplookOverlay != null) {
-                if (snaplookOverlay == selectedHudEditorOverlay) {
-                    selectHudEditorOverlay(null);
-                }
-                snaplookOverlay.hide();
-                overlays.remove(snaplookOverlay);
-                modOverlayMap.remove(modId);
-            }
-            return;
-        }
-
-        if (modId.equals(ModIds.GYRO)) {
-            if (gyroOverlay != null) {
-                if (gyroOverlay == selectedHudEditorOverlay) {
-                    selectHudEditorOverlay(null);
-                }
-                gyroOverlay.hide();
-                overlays.remove(gyroOverlay);
-                modOverlayMap.remove(modId);
-            }
-            return;
-        }
         
         BaseOverlayButton overlay = modOverlayMap.get(modId);
         if (overlay != null) {
@@ -329,71 +212,6 @@ public class InbuiltOverlayManager {
             overlays.remove(overlay);
             modOverlayMap.remove(modId);
         }
-    }
-
-    public void refreshMoreButtons() {
-        if (moreButtonsEditorOpen || !modActiveStates.getOrDefault(ModIds.MORE_BUTTONS, false)) return;
-
-        MoreButtonsManager buttonsManager = MoreButtonsManager.getInstance(activity);
-        InbuiltModManager manager = InbuiltModManager.getInstance(activity);
-        java.util.List<MoreButtonConfig> configs = buttonsManager.getButtons();
-        java.util.Set<String> validIds = new java.util.HashSet<>();
-        android.util.DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
-        int centerX = metrics.widthPixels / 2 - (int)(28 * metrics.density);
-        int centerY = metrics.heightPixels / 2 - (int)(28 * metrics.density);
-        int visibleIndex = 0;
-
-        for (MoreButtonConfig config : configs) {
-            validIds.add(config.id);
-            MoreButtonOverlay existing = moreButtonOverlayMap.get(config.id);
-            if (!config.visible) {
-                if (existing != null) removeMoreButtonOverlay(existing);
-                continue;
-            }
-
-            if (existing != null) {
-                existing.applyConfigurationChanges();
-                continue;
-            }
-
-            int defaultX = centerX + (int)((visibleIndex % 4) * 64 * metrics.density);
-            int defaultY = centerY + (int)((visibleIndex / 4) * 64 * metrics.density);
-            int savedX = manager.getOverlayPositionX(config.overlayKey(), defaultX);
-            int savedY = manager.getOverlayPositionY(config.overlayKey(), defaultY);
-            MoreButtonOverlay overlay = new MoreButtonOverlay(activity, config);
-            overlay.show(savedX, savedY);
-            overlays.add(overlay);
-            moreButtonOverlayMap.put(config.id, overlay);
-            modOverlayMap.put(config.overlayKey(), overlay);
-            visibleIndex++;
-        }
-
-        java.util.List<MoreButtonOverlay> stale = new java.util.ArrayList<>();
-        for (java.util.Map.Entry<String, MoreButtonOverlay> entry : moreButtonOverlayMap.entrySet()) {
-            if (!validIds.contains(entry.getKey())) stale.add(entry.getValue());
-        }
-        for (MoreButtonOverlay overlay : stale) removeMoreButtonOverlay(overlay);
-    }
-
-    public void setMoreButtonsEditorOpen(boolean open) {
-        if (moreButtonsEditorOpen == open) return;
-        moreButtonsEditorOpen = open;
-        if (open) hideMoreButtons();
-        else refreshMoreButtons();
-    }
-
-    private void hideMoreButtons() {
-        java.util.List<MoreButtonOverlay> copy = new java.util.ArrayList<>(moreButtonOverlayMap.values());
-        for (MoreButtonOverlay overlay : copy) removeMoreButtonOverlay(overlay);
-    }
-
-    private void removeMoreButtonOverlay(MoreButtonOverlay overlay) {
-        if (overlay == null) return;
-        if (overlay == selectedHudEditorOverlay) selectHudEditorOverlay(null);
-        overlay.hide();
-        overlays.remove(overlay);
-        moreButtonOverlayMap.remove(overlay.getButtonId());
-        modOverlayMap.remove(overlay.getOverlayConfigKey());
     }
 
     public void refreshHotbarSlots() {
@@ -554,10 +372,6 @@ public class InbuiltOverlayManager {
 
 
     public void hideAllOverlays() {
-        PojavControls.setEnabled(activity,
-                activity instanceof PojavControlsHost ? (PojavControlsHost) activity : null,
-                false);
-        PojavControlsMod.setEnabled(false);
         selectHudEditorOverlay(null);
         for (BaseOverlayButton overlay : overlays) {
             overlay.hide();
@@ -565,14 +379,9 @@ public class InbuiltOverlayManager {
         overlays.clear();
         modOverlayMap.clear();
         externalButtonOverlayMap.clear();
-        moreButtonOverlayMap.clear();
         hotbarSlotOverlayMap.clear();
         modActiveStates.clear();
         modPositionMap.clear();
-        if (chickPetOverlay != null) {
-            chickPetOverlay.hide();
-            chickPetOverlay = null;
-        }
         if (zoomOverlay != null) {
             zoomOverlay.hide();
             zoomOverlay = null;
@@ -584,14 +393,6 @@ public class InbuiltOverlayManager {
         if (cpsDisplayOverlay != null) {
             cpsDisplayOverlay.hide();
             cpsDisplayOverlay = null;
-        }
-        if (snaplookOverlay != null) {
-            snaplookOverlay.hide();
-            snaplookOverlay = null;
-        }
-        if (gyroOverlay != null) {
-            gyroOverlay.hide();
-            gyroOverlay = null;
         }
         if (modMenuButton != null) {
             modMenuButton.hide();
@@ -617,20 +418,6 @@ public class InbuiltOverlayManager {
                     return true;
                 } else if (action == android.view.KeyEvent.ACTION_UP) {
                     zoomOverlay.onKeyUp();
-                    return true;
-                }
-            }
-        }
-
-        boolean snaplookEnabled = modActiveStates.getOrDefault(ModIds.SNAPLOOK, false);
-
-        if (snaplookEnabled && keyCode == android.view.KeyEvent.KEYCODE_X) {
-            if (snaplookOverlay != null) {
-                if (action == android.view.KeyEvent.ACTION_DOWN) {
-                    snaplookOverlay.onKeyDown();
-                    return true;
-                } else if (action == android.view.KeyEvent.ACTION_UP) {
-                    snaplookOverlay.onKeyUp();
                     return true;
                 }
             }
@@ -675,20 +462,11 @@ public class InbuiltOverlayManager {
         if (modId.equals(ModIds.ZOOM) && zoomOverlay != null) {
             zoomOverlay.applyConfigurationChanges();
         }
-        if (modId.equals(ModIds.SNAPLOOK) && snaplookOverlay != null) {
-            snaplookOverlay.applyConfigurationChanges();
-        }
-        if (modId.equals(ModIds.GYRO) && gyroOverlay != null) {
-            gyroOverlay.applyConfigurationChanges();
-        }
         if (modId.equals(ModIds.FPS_DISPLAY) && fpsDisplayOverlay != null) {
             fpsDisplayOverlay.applyConfigurationChanges();
         }
         if (modId.equals(ModIds.CPS_DISPLAY) && cpsDisplayOverlay != null) {
             cpsDisplayOverlay.applyConfigurationChanges();
-        }
-        if (modId.equals(ModIds.MORE_BUTTONS)) {
-            refreshMoreButtons();
         }
         if (modId.equals(ModIds.HOTBAR_SLOT)) {
             refreshHotbarSlots();
@@ -919,7 +697,6 @@ public class InbuiltOverlayManager {
         }
         stateHash = 31L * stateHash + (fpsDisplayOverlay == null ? 0L : System.identityHashCode(fpsDisplayOverlay));
         stateHash = 31L * stateHash + (cpsDisplayOverlay == null ? 0L : System.identityHashCode(cpsDisplayOverlay));
-        stateHash = 31L * stateHash + (chickPetOverlay == null ? 0L : System.identityHashCode(chickPetOverlay));
         stateHash = 31L * stateHash + (modMenuButton == null ? 0L : System.identityHashCode(modMenuButton));
         stateHash = 31L * stateHash + (hudOverlay == null ? 0L : System.identityHashCode(hudOverlay));
         if (stateHash == lastVisibilityStateHash) return;
@@ -954,13 +731,6 @@ public class InbuiltOverlayManager {
                         overlay.overlayView.setVisibility(visibility);
                     }
                 }
-            }
-
-            if (chickPetOverlay != null) {
-                int visibility = inbuiltVisible || manager.isOverlayShowEverywhere(ModIds.CHICK_PET)
-                        ? android.view.View.VISIBLE
-                        : android.view.View.GONE;
-                chickPetOverlay.setVisibility(visibility);
             }
 
             if (fpsDisplayOverlay != null) {

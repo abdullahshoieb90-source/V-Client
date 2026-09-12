@@ -511,10 +511,6 @@ V Client जारी रखने से पहले माइग्रेश�
     <string name="inbuilt_mod_camera_desc">कैमरा दृश्य टॉगल करें</string>
     <string name="inbuilt_mod_hud">HUD छिपाएं</string>
     <string name="inbuilt_mod_hud_desc">हॉटबार और UI को छिपाएं</string>
-    <string name="inbuilt_mod_autosprint">ऑटो स्प्रिंट</string>
-    <string name="inbuilt_mod_autosprint_desc">स्प्रिंट चालू/बंद टॉगल करें</string>
-    <string name="inbuilt_mod_chick_pet">चूजा पालतू</string>
-    <string name="inbuilt_mod_chick_pet_desc">एक प्यारा पिक्सेल चूजा जो चलता है, सोता है, और छूने पर भागता है!</string>
     <string name="inbuilt_mod_zoom">ज़ूम</string>
     <string name="inbuilt_mod_zoom_desc">ज़ूम इन करने के लिए दबाए रखें, OptiFine ज़ूम की तरह</string>
     <string name="zoom_level_label">ज़ूम स्तर:</string>
@@ -525,16 +521,7 @@ V Client जारी रखने से पहले माइग्रेश�
     <string name="inbuilt_mod_fps_display_desc">वर्तमान फ़्रेम प्रति सेकंड दिखाता है</string>
     <string name="inbuilt_mod_cps_display">CPS प्रदर्शन</string>
     <string name="inbuilt_mod_cps_display_desc">प्रति सेकंड क्लिक दिखाता है</string>
-    <string name="inbuilt_mod_snaplook">स्नैपलुक</string>
-    <string name="inbuilt_mod_snaplook_desc">अपने पीछे जल्दी से देखने के लिए दबाए रखें (थर्ड पर्सन फ्रंट)</string>
-    <string name="inbuilt_mod_virtual_cursor">वर्चुअल कर्सर</string>
-    <string name="inbuilt_mod_virtual_cursor_desc">माउस को नियंत्रित करने के लिए एक वर्चुअल ट्रैकपैड का उपयोग करें</string>
-    <string name="virtual_cursor_enabled">कर्सर सक्षम</string>
-    <string name="virtual_cursor_disabled">कर्सर अक्षम</string>
-    <string name="cursor_sensitivity_label">कर्सर संवेदनशीलता:</string>
     <string name="inbuilt_badge">अंतर्निर्मित</string>
-    <string name="autosprint_keybind_label">ऑटो स्प्रिंट कीबाइंड:</string>
-    <string name="autosprint_keybind_press">कोई भी कुंजी दबाएं…</string>
     <string name="configure">कॉन्फ़िगर करें</string>
     <string name="overlay_button_size">ओवरले बटन का आकार</string>
     <string name="overlay_button_opacity">ओवरले बटन अस्पष्टता</string>
@@ -779,9 +766,7 @@ V Client जारी रखने से पहले माइग्रेश�
     <string name="mod_overlay_cps_value">CPS: %1$d</string>
     <string name="mod_config_overlay_button_size_dp">ओवरले बटन आकार (dp)</string>
     <string name="mod_config_overlay_opacity_percent" formatted="false">ओवरले अपारदर्शिता (%)</string>
-    <string name="mod_config_cursor_sensitivity_percent" formatted="false">कर्सर संवेदनशीलता (%)</string>
     <string name="mod_config_zoom_level_percent" formatted="false">ज़ूम स्तर (%)</string>
-    <string name="mod_config_auto_sprint_keybind">ऑटो स्प्रिंट कीबाइंड</string>
     <string name="mod_config_zoom_keybind">ज़ूम कीबाइंड</string>
     <string name="mod_config_press_any_key">बाइंड करने के लिए कोई भी कुंजी दबाएं...</string>
     <string name="mod_config_key_unknown">अज्ञात</string>
@@ -862,24 +847,10 @@ V Client जारी रखने से पहले माइग्रेश�
     <string name="ms_feature_disabled_title">सुविधा अक्षम है</string>
     <string name="ms_feature_disabled_desc">Microsoft खाते प्रबंधित करने के लिए सेटिंग्स में “V Client के साथ Minecraft में साइन इन करें” सक्षम करें।</string>
     <string name="ms_activated">सक्रिय</string>
-    <string name="inbuilt_mod_gyro">जाइरोस्कोप</string>
-    <string name="inbuilt_mod_gyro_desc">कैमरा घुमाव नियंत्रित करने के लिए डिवाइस के जाइरोस्कोप का उपयोग करें</string>
-    <string name="inbuilt_mod_pojav_controls">Pojav नियंत्रण</string>
-    <string name="inbuilt_mod_pojav_controls_desc">Minecraft टच नियंत्रणों को पूरी तरह अनुकूलन योग्य Pojav-शैली नियंत्रणों से बदलें</string>
-    <string name="inbuilt_mod_more_buttons">अधिक बटन</string>
-    <string name="inbuilt_mod_more_buttons_desc">एकल-कुंजी मैपिंग और SVG आइकन के साथ कस्टम ऑन-स्क्रीन बटन बनाएँ</string>
     <string name="mod_config_overlay_show_everywhere" formatted="false">हर जगह दिखाएँ</string>
     <string name="mod_config_zoom_transition">ट्रांज़िशन अवधि (ms)</string>
-    <string name="mod_config_gyro_sensitivity_x" formatted="false">क्षैतिज संवेदनशीलता (%)</string>
-    <string name="mod_config_gyro_sensitivity_y" formatted="false">ऊर्ध्वाधर संवेदनशीलता (%)</string>
-    <string name="mod_config_gyro_invert_x">क्षैतिज अक्ष उलटें</string>
-    <string name="mod_config_gyro_invert_y">ऊर्ध्वाधर अक्ष उलटें</string>
-    <string name="mod_config_gyro_deadzone">डेड ज़ोन</string>
-    <string name="close">बंद करें</string>
     <string name="previous">पिछला</string>
     <string name="next">अगला</string>
-    <string name="visible">दृश्य</string>
-    <string name="tutorial">ट्यूटोरियल</string>
     <string name="apply">लागू करें</string>
     <string name="sort">क्रमबद्ध करें</string>
     <string name="website">वेबसाइट</string>
@@ -924,68 +895,11 @@ V Client जारी रखने से पहले माइग्रेश�
     <string name="custom_color_hint">#RRGGBB या R,G,B</string>
     <string name="screenshot_name_placeholder">स्क्रीनशॉट का नाम</string>
     <string name="screenshot_date_placeholder">दिनांक: 2024-01-01 12:00:00</string>
-    <string name="more_buttons_intro">Minecraft-शैली के ऑन-स्क्रीन बटन बनाएँ, जिनमें प्रत्येक को ठीक एक कीबोर्ड कुंजी से मैप किया गया हो। बटन कभी भी मैक्रो, कुंजी अनुक्रम, स्वचालित रिपीट या ऑटोक्लिक नहीं चलाते।</string>
-    <string name="more_buttons_add_button">बटन जोड़ें</string>
-    <string name="more_buttons_limit_reached">अधिकतम %1$d कस्टम बटन की सीमा पूरी हो गई।</string>
-    <string name="more_buttons_empty">अभी कोई कस्टम बटन नहीं है। एक बनाने के लिए बटन जोड़ें पर टैप करें।</string>
-    <string name="more_buttons_mode_toggle">टॉगल</string>
-    <string name="more_buttons_mode_momentary">क्षणिक</string>
-    <string name="more_buttons_summary_format">%1$s  •  %2$s  •  %3$d%% आइकन</string>
-    <string name="more_buttons_tap_again_delete">हटाने के लिए फिर टैप करें</string>
-    <string name="more_buttons_choose_key">कुंजी चुनें</string>
-    <string name="more_buttons_choose_one_key_help">इस बटन के लिए ठीक एक कीबोर्ड कुंजी चुनें।</string>
-    <string name="more_buttons_search_keys">कुंजियाँ खोजें</string>
-    <string name="more_buttons_press_hardware_key">हार्डवेयर कुंजी दबाएँ…</string>
-    <string name="more_buttons_press_one_key">एक कुंजी दबाएँ</string>
-    <string name="more_buttons_hardware_key_help">भौतिक कीबोर्ड की कोई कुंजी दबाएँ। Android सिस्टम कुंजियाँ अनदेखी की जाती हैं।</string>
-    <string name="more_buttons_key_unsupported">यह कुंजी Minecraft कीबोर्ड मैपिंग के रूप में समर्थित नहीं है।</string>
-    <string name="more_buttons_tutorial_title">अधिक बटन ट्यूटोरियल</string>
-    <string name="more_buttons_tutorial_body">1. किसी आइकन लाइब्रेरी से एक सरल SVG आइकन डाउनलोड करें। SVG Repo और The SVG अच्छे शुरुआती स्रोत हैं।\n\n2. एक बटन जोड़ें और ठीक एक कीबोर्ड कुंजी चुनें।\n\n3. सामान्य SVG आयात करें। डिफ़ॉल्ट रूप से इसे शुद्ध काला (#000000) किया जाता है।\n\n4. दबी स्थिति का SVG वैकल्पिक है। यदि आप अलग SVG नहीं देते, तो सामान्य SVG दोबारा उपयोग होगा। डिफ़ॉल्ट रूप से दबी आइकन को #E6E6E6 किया जाता है और Minecraft बटन की तरह थोड़ा नीचे खिसकाया जाता है।\n\n5. मूल रंग बनाए रखें विकल्प सामान्य और दबी स्थितियों के SVG रंग अलग-अलग बनाए रखने देता है।\n\n6. आइकन आकार और आइकन X/Y ऑफ़सेट Minecraft-शैली के बटन के अंदर की कलाकृति समायोजित करते हैं। बटन आकार पूरे ऑन-स्क्रीन नियंत्रण का आकार बदलता है।\n\n7. चुनें कि कीबोर्ड मैपिंग क्षणिक हो या टॉगल। क्षणिक में बटन दबाकर रखने तक कुंजी दबती रहती है; टॉगल में हर टैप पर कुंजी दबने और छूटने के बीच बदलाव होता है।\n\nअधिक बटन जानबूझकर प्रति बटन केवल एक कुंजी का समर्थन करता है और मैक्रो, कुंजी अनुक्रम, स्वचालित रिपीट या ऑटोक्लिक उपलब्ध नहीं कराता।</string>
-    <string name="more_buttons_open_svg_repo">SVG Repo खोलें</string>
-    <string name="more_buttons_open_the_svg">The SVG खोलें</string>
-    <string name="more_buttons_edit_title">%1$s संपादित करें</string>
-    <string name="more_buttons_preview_normal_state">सामान्य स्थिति का पूर्वावलोकन</string>
-    <string name="more_buttons_preview_pressed_state">दबी स्थिति का पूर्वावलोकन</string>
-    <string name="more_buttons_name">नाम</string>
-    <string name="more_buttons_button_name_hint">बटन का नाम</string>
-    <string name="more_buttons_key_mapping">कुंजी मैपिंग</string>
-    <string name="more_buttons_one_key_only">प्रत्येक कस्टम बटन से केवल एक कीबोर्ड कुंजी मैप की जा सकती है।</string>
-    <string name="more_buttons_toggle_button">टॉगल बटन</string>
-    <string name="more_buttons_toggle_help">बंद: बटन दबाकर रखने तक ही कुंजी दबाकर रखें। चालू: एक टैप कुंजी दबाता है और अगला टैप उसे छोड़ता है।</string>
-    <string name="more_buttons_normal_icon">सामान्य आइकन</string>
-    <string name="more_buttons_choose_svg">SVG चुनें</string>
-    <string name="more_buttons_keep_original_colors">मूल SVG रंग बनाए रखें</string>
-    <string name="more_buttons_normal_color_help">बंद: सामान्य आइकन को शुद्ध काला (#000000) करें। चालू: SVG के मूल रंग बनाए रखें।</string>
-    <string name="more_buttons_pressed_icon">दबा हुआ आइकन</string>
-    <string name="more_buttons_choose_pressed_svg_optional">दबी स्थिति का SVG चुनें (वैकल्पिक)</string>
-    <string name="more_buttons_keep_pressed_colors">दबी स्थिति के मूल रंग बनाए रखें</string>
-    <string name="more_buttons_pressed_color_help">क्षणिक और टॉगल दोनों बटनों के लिए अलग दबी-स्थिति SVG वैकल्पिक है। यदि नहीं दिया गया, तो सामान्य SVG दोबारा उपयोग होता है। बंद करने पर दबी आइकन का रंग #E6E6E6 होता है; चालू करने पर चुने गए SVG के रंग बने रहते हैं।</string>
-    <string name="more_buttons_icon_size">आइकन का आकार</string>
-    <string name="more_buttons_icon_x_offset">आइकन X ऑफ़सेट</string>
-    <string name="more_buttons_icon_y_offset">आइकन Y ऑफ़सेट</string>
-    <string name="more_buttons_button_size">बटन का आकार</string>
-    <string name="more_buttons_opacity">अपारदर्शिता</string>
-    <string name="more_buttons_lock_position">स्थिति लॉक करें</string>
-    <string name="more_buttons_show_outside_hud">गेमप्ले HUD के बाहर दिखाएँ</string>
-    <string name="more_buttons_position_help">पूरे बटन को HUD Editor से अभी भी पुनःस्थित किया जा सकता है। आइकन X/Y केवल 512px कैनवास के छोटे चरणों में बटन के अंदर की कलाकृति को खिसकाता है।</string>
-    <string name="more_buttons_unit_px">px</string>
-    <string name="more_buttons_unit_dp">dp</string>
-    <string name="more_buttons_invalid_svg">इस फ़ाइल में मान्य SVG दस्तावेज़ नहीं है।</string>
-    <string name="more_buttons_svg_read_failed">SVG फ़ाइल पढ़ी नहीं जा सकी।</string>
-    <string name="more_buttons_cannot_open_file">फ़ाइल नहीं खोली जा सकी।</string>
-    <string name="more_buttons_svg_too_large">SVG बहुत बड़ा है।</string>
-    <string name="more_buttons_enter_name">बटन का नाम दर्ज करें।</string>
-    <string name="more_buttons_choose_valid_key">इस बटन के लिए एक मान्य कीबोर्ड कुंजी चुनें।</string>
-    <string name="more_buttons_choose_normal_svg">सामान्य स्थिति के लिए SVG आइकन चुनें।</string>
-    <string name="more_buttons_save_failed">यह बटन सहेजा नहीं जा सका।</string>
-    <string name="more_buttons_no_svg_selected">कोई SVG चयनित नहीं</string>
-    <string name="more_buttons_default_name">बटन</string>
 
     <!-- Hotbar Slot -->
     <string name="inbuilt_mod_hotbar_slot">हॉटबार स्लॉट</string>
     <string name="inbuilt_mod_hotbar_slot_desc">हॉटबार स्लॉट चुनने के लिए अलग-अलग 1–9 बटन जोड़ता है</string>
     <string name="hotbar_slot_content_description">हॉटबार स्लॉट %1$d</string>
-
 
     <!-- Added translations for strings present in the current English resources -->
     <string name="instance_shortcut_title">होम स्क्रीन शॉर्टकट</string>
@@ -1063,10 +977,6 @@ V Client जारी रखने से पहले माइग्रेश�
     <string name="foreground_service_notification_text">Minecraft का बैकग्राउंड मोड सक्रिय है। मौजूदा सेशन के लिए CPU और नेटवर्क एक्सेस उपलब्ध रखे जा रहे हैं।</string>
     <string name="mod_menu_compact">कॉम्पैक्ट मॉड मेनू</string>
     <string name="mod_menu_compact_desc">घनी मॉड्यूल सूची और कॉम्पैक्ट फ़िल्टर वाला छोटा मेनू इस्तेमाल करें</string>
-    <string name="mod_config_gyro_sensitivity_multiplier" formatted="false">संवेदनशीलता गुणक (100% = 1x)</string>
-    <string name="mod_config_gyro_horizontal_speed" formatted="false">क्षैतिज गति (%)</string>
-    <string name="mod_config_gyro_vertical_speed" formatted="false">ऊर्ध्वाधर गति (%)</string>
-    <string name="mod_config_gyro_small_movement_filter">छोटी गति फ़िल्टर (0 = बंद)</string>
     <string name="hud_editor_drag_hint">पैनल को ले जाने के लिए खींचें</string>
     <string name="hud_editor_drag_description">HUD एडिटर। पैनल को ले जाने के लिए इस क्षेत्र को खींचें।</string>
     <string name="mod_config_hotbar_item_icons">हॉटबार के आइटम आइकन इस्तेमाल करें</string>
@@ -1092,8 +1002,6 @@ V Client जारी रखने से पहले माइग्रेश�
     <string name="mod_config_category_slots">स्लॉट</string>
     <string name="mod_config_category_appearance">दिखावट</string>
     <string name="mod_config_category_behavior">व्यवहार</string>
-    <string name="mod_config_category_motion">गति</string>
-    <string name="mod_config_category_button">बटन</string>
     <string name="mod_config_visible_slots">दिखने वाले स्लॉट</string>
     <string name="mod_config_hotbar_slot_section">हॉटबार स्लॉट %1$d</string>
     <string name="select">चुनें</string>

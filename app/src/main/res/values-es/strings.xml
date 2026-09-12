@@ -494,10 +494,6 @@ La migración debe completarse antes de continuar con V Client.</string>
     <string name="inbuilt_mod_camera_desc">Cambiar la vista de la cámara</string>
     <string name="inbuilt_mod_hud">Ocultar HUD</string>
     <string name="inbuilt_mod_hud_desc">Ocultar barra de acceso rápido y UI</string>
-    <string name="inbuilt_mod_autosprint">Auto Sprint</string>
-    <string name="inbuilt_mod_autosprint_desc">Activar/desactivar el sprint automático</string>
-    <string name="inbuilt_mod_chick_pet">Mascota Pollito</string>
-    <string name="inbuilt_mod_chick_pet_desc">¡Un lindo pollito pixelado que camina, duerme y corre al tocarlo!</string>
     <string name="inbuilt_mod_zoom">Zoom</string>
     <string name="inbuilt_mod_zoom_desc">Mantén pulsado para hacer zoom, tipo OptiFine</string>
     <string name="zoom_level_label">Nivel de Zoom:</string>
@@ -508,16 +504,7 @@ La migración debe completarse antes de continuar con V Client.</string>
     <string name="inbuilt_mod_fps_display_desc">Muestra los cuadros por segundo actuales</string>
     <string name="inbuilt_mod_cps_display">Mostrar CPS</string>
     <string name="inbuilt_mod_cps_display_desc">Muestra los clics por segundo</string>
-    <string name="inbuilt_mod_snaplook">Snaplook</string>
-    <string name="inbuilt_mod_snaplook_desc">Mantén para mirar atrás rápido (3ra persona frontal)</string>
-    <string name="inbuilt_mod_virtual_cursor">Cursor Virtual</string>
-    <string name="inbuilt_mod_virtual_cursor_desc">Usa un panel táctil virtual para controlar el ratón</string>
-    <string name="virtual_cursor_enabled">Cursor habilitado</string>
-    <string name="virtual_cursor_disabled">Cursor deshabilitado</string>
-    <string name="cursor_sensitivity_label">Sensibilidad del Cursor:</string>
     <string name="inbuilt_badge">INCORPORADO</string>
-    <string name="autosprint_keybind_label">Tecla Auto Sprint:</string>
-    <string name="autosprint_keybind_press">Presiona cualquier tecla…</string>
     <string name="configure">Configurar</string>
     <string name="overlay_button_size">Tamaño de Botón Overlay</string>
     <string name="overlay_button_opacity">Opacidad de Botón Overlay</string>
@@ -752,9 +739,7 @@ La migración debe completarse antes de continuar con V Client.</string>
     <string name="mod_overlay_cps_value">CPS: %1$d</string>
     <string name="mod_config_overlay_button_size_dp">Tamaño del botón superpuesto (dp)</string>
     <string name="mod_config_overlay_opacity_percent" formatted="false">Opacidad de superposición (%)</string>
-    <string name="mod_config_cursor_sensitivity_percent" formatted="false">Sensibilidad del cursor (%)</string>
     <string name="mod_config_zoom_level_percent" formatted="false">Nivel de zoom (%)</string>
-    <string name="mod_config_auto_sprint_keybind">Tecla de sprint automático</string>
     <string name="mod_config_zoom_keybind">Tecla de zoom</string>
     <string name="mod_config_press_any_key">Presiona cualquier tecla para asignar...</string>
     <string name="mod_config_key_unknown">DESCONOCIDO</string>
@@ -835,24 +820,10 @@ La migración debe completarse antes de continuar con V Client.</string>
     <string name="ms_feature_disabled_title">Función desactivada</string>
     <string name="ms_feature_disabled_desc">Activa «Iniciar sesión en Minecraft con V Client» en Ajustes para administrar cuentas de Microsoft.</string>
     <string name="ms_activated">Activado</string>
-    <string name="inbuilt_mod_gyro">Giroscopio</string>
-    <string name="inbuilt_mod_gyro_desc">Usa el giroscopio del dispositivo para controlar la rotación de la cámara</string>
-    <string name="inbuilt_mod_pojav_controls">Controles de Pojav</string>
-    <string name="inbuilt_mod_pojav_controls_desc">Reemplaza los controles táctiles de Minecraft por controles totalmente personalizables al estilo Pojav</string>
-    <string name="inbuilt_mod_more_buttons">Más botones</string>
-    <string name="inbuilt_mod_more_buttons_desc">Crea botones personalizados en pantalla con asignaciones de una sola tecla e iconos SVG</string>
     <string name="mod_config_overlay_show_everywhere" formatted="false">Mostrar en todas partes</string>
     <string name="mod_config_zoom_transition">Duración de la transición (ms)</string>
-    <string name="mod_config_gyro_sensitivity_x" formatted="false">Sensibilidad horizontal (%)</string>
-    <string name="mod_config_gyro_sensitivity_y" formatted="false">Sensibilidad vertical (%)</string>
-    <string name="mod_config_gyro_invert_x">Invertir eje horizontal</string>
-    <string name="mod_config_gyro_invert_y">Invertir eje vertical</string>
-    <string name="mod_config_gyro_deadzone">Zona muerta</string>
-    <string name="close">Cerrar</string>
     <string name="previous">Anterior</string>
     <string name="next">Siguiente</string>
-    <string name="visible">Visible</string>
-    <string name="tutorial">Tutorial</string>
     <string name="apply">Aplicar</string>
     <string name="sort">Ordenar</string>
     <string name="website">Sitio web</string>
@@ -897,68 +868,11 @@ La migración debe completarse antes de continuar con V Client.</string>
     <string name="custom_color_hint">#RRGGBB o R,G,B</string>
     <string name="screenshot_name_placeholder">Nombre de la captura de pantalla</string>
     <string name="screenshot_date_placeholder">Fecha: 2024-01-01 12:00:00</string>
-    <string name="more_buttons_intro">Crea botones en pantalla con estilo de Minecraft asignados exactamente a una tecla de teclado cada uno. Los botones nunca ejecutan macros, secuencias de teclas, repeticiones automáticas ni autoclic.</string>
-    <string name="more_buttons_add_button">Añadir botón</string>
-    <string name="more_buttons_limit_reached">Se alcanzó el máximo de %1$d botones personalizados.</string>
-    <string name="more_buttons_empty">Aún no hay botones personalizados. Toca Añadir botón para crear uno.</string>
-    <string name="more_buttons_mode_toggle">Alternar</string>
-    <string name="more_buttons_mode_momentary">Momentáneo</string>
-    <string name="more_buttons_summary_format">%1$s  •  %2$s  •  icono %3$d%%</string>
-    <string name="more_buttons_tap_again_delete">Toca de nuevo para eliminar</string>
-    <string name="more_buttons_choose_key">Elegir tecla</string>
-    <string name="more_buttons_choose_one_key_help">Elige exactamente una tecla del teclado para este botón.</string>
-    <string name="more_buttons_search_keys">Buscar teclas</string>
-    <string name="more_buttons_press_hardware_key">Pulsar tecla física…</string>
-    <string name="more_buttons_press_one_key">Pulsa una tecla</string>
-    <string name="more_buttons_hardware_key_help">Pulsa una tecla de un teclado físico. Las teclas del sistema Android se ignoran.</string>
-    <string name="more_buttons_key_unsupported">Esa tecla no es compatible como asignación de teclado de Minecraft.</string>
-    <string name="more_buttons_tutorial_title">Tutorial de Más botones</string>
-    <string name="more_buttons_tutorial_body">1. Descarga un icono SVG sencillo de una biblioteca de iconos. SVG Repo y The SVG son buenos puntos de partida.\n\n2. Añade un botón y selecciona exactamente una tecla del teclado.\n\n3. Importa el SVG normal. De forma predeterminada se recolorea a negro puro (#000000).\n\n4. El SVG pulsado es opcional. Si no proporcionas uno, se reutiliza el SVG normal. De forma predeterminada el icono pulsado se recolorea a #E6E6E6 y se desplaza ligeramente hacia abajo como un botón de Minecraft.\n\n5. Conservar colores originales permite mantener por separado los colores del SVG para los estados normal y pulsado.\n\n6. Tamaño del icono y Desplazamiento X/Y ajustan la ilustración dentro del botón de estilo Minecraft. Tamaño del botón cambia todo el control en pantalla.\n\n7. Elige si la asignación de teclado es momentánea o de alternancia. Momentáneo mantiene la tecla pulsada solo mientras mantienes el botón; Alternar cambia entre tecla pulsada y tecla soltada con cada toque.\n\nMás botones admite intencionadamente solo una tecla por botón y no ofrece macros, secuencias de teclas, repeticiones automáticas ni autoclic.</string>
-    <string name="more_buttons_open_svg_repo">Abrir SVG Repo</string>
-    <string name="more_buttons_open_the_svg">Abrir The SVG</string>
-    <string name="more_buttons_edit_title">Editar %1$s</string>
-    <string name="more_buttons_preview_normal_state">Previsualizar estado normal</string>
-    <string name="more_buttons_preview_pressed_state">Previsualizar estado pulsado</string>
-    <string name="more_buttons_name">Nombre</string>
-    <string name="more_buttons_button_name_hint">Nombre del botón</string>
-    <string name="more_buttons_key_mapping">Asignación de tecla</string>
-    <string name="more_buttons_one_key_only">Solo se puede asignar una tecla de teclado a cada botón personalizado.</string>
-    <string name="more_buttons_toggle_button">Botón de alternancia</string>
-    <string name="more_buttons_toggle_help">Desactivado: mantiene la tecla pulsada solo mientras mantienes el botón. Activado: un toque pulsa la tecla y el siguiente la suelta.</string>
-    <string name="more_buttons_normal_icon">Icono normal</string>
-    <string name="more_buttons_choose_svg">Elegir SVG</string>
-    <string name="more_buttons_keep_original_colors">Conservar colores originales del SVG</string>
-    <string name="more_buttons_normal_color_help">Desactivado: recolorea el icono normal a negro puro (#000000). Activado: conserva los colores originales del SVG.</string>
-    <string name="more_buttons_pressed_icon">Icono pulsado</string>
-    <string name="more_buttons_choose_pressed_svg_optional">Elegir SVG pulsado (opcional)</string>
-    <string name="more_buttons_keep_pressed_colors">Conservar colores originales del estado pulsado</string>
-    <string name="more_buttons_pressed_color_help">Un SVG pulsado independiente es opcional tanto para botones momentáneos como de alternancia. Si no hay uno, se reutiliza el SVG normal. Desactivado recolorea el icono pulsado a #E6E6E6; Activado conserva los colores del SVG seleccionado.</string>
-    <string name="more_buttons_icon_size">Tamaño del icono</string>
-    <string name="more_buttons_icon_x_offset">Desplazamiento X del icono</string>
-    <string name="more_buttons_icon_y_offset">Desplazamiento Y del icono</string>
-    <string name="more_buttons_button_size">Tamaño del botón</string>
-    <string name="more_buttons_opacity">Opacidad</string>
-    <string name="more_buttons_lock_position">Bloquear posición</string>
-    <string name="more_buttons_show_outside_hud">Mostrar fuera del HUD de juego</string>
-    <string name="more_buttons_position_help">El botón completo todavía se puede recolocar desde el Editor de HUD. X/Y del icono solo mueve la ilustración dentro del botón en pequeños pasos del lienzo de 512 px.</string>
-    <string name="more_buttons_unit_px">px</string>
-    <string name="more_buttons_unit_dp">dp</string>
-    <string name="more_buttons_invalid_svg">Ese archivo no contiene un documento SVG válido.</string>
-    <string name="more_buttons_svg_read_failed">No se pudo leer el archivo SVG.</string>
-    <string name="more_buttons_cannot_open_file">No se puede abrir el archivo.</string>
-    <string name="more_buttons_svg_too_large">El SVG es demasiado grande.</string>
-    <string name="more_buttons_enter_name">Introduce un nombre para el botón.</string>
-    <string name="more_buttons_choose_valid_key">Elige una tecla de teclado válida para este botón.</string>
-    <string name="more_buttons_choose_normal_svg">Elige un icono SVG para el estado normal.</string>
-    <string name="more_buttons_save_failed">No se pudo guardar este botón.</string>
-    <string name="more_buttons_no_svg_selected">Ningún SVG seleccionado</string>
-    <string name="more_buttons_default_name">Botón</string>
 
     <!-- Hotbar Slot -->
     <string name="inbuilt_mod_hotbar_slot">Ranura de la barra rápida</string>
     <string name="inbuilt_mod_hotbar_slot_desc">Añade botones separados del 1 al 9 para seleccionar ranuras de la barra rápida</string>
     <string name="hotbar_slot_content_description">Ranura de la barra rápida %1$d</string>
-
 
     <!-- Added translations for strings present in the current English resources -->
     <string name="instance_shortcut_title">Acceso directo en la pantalla de inicio</string>
@@ -1036,10 +950,6 @@ La migración debe completarse antes de continuar con V Client.</string>
     <string name="foreground_service_notification_text">El modo en segundo plano de Minecraft está activo. La CPU y el acceso a la red se mantienen disponibles para la sesión actual.</string>
     <string name="mod_menu_compact">Menú de mods compacto</string>
     <string name="mod_menu_compact_desc">Usa un menú más pequeño con una lista de módulos densa y filtros compactos</string>
-    <string name="mod_config_gyro_sensitivity_multiplier" formatted="false">Multiplicador de sensibilidad (100% = 1x)</string>
-    <string name="mod_config_gyro_horizontal_speed" formatted="false">Velocidad horizontal (%)</string>
-    <string name="mod_config_gyro_vertical_speed" formatted="false">Velocidad vertical (%)</string>
-    <string name="mod_config_gyro_small_movement_filter">Filtro de movimientos pequeños (0 = Desactivado)</string>
     <string name="hud_editor_drag_hint">Arrastra para mover el panel</string>
     <string name="hud_editor_drag_description">Editor de HUD. Arrastra esta zona para mover el panel.</string>
     <string name="mod_config_hotbar_item_icons">Usar iconos de objetos de la barra rápida</string>
@@ -1065,8 +975,6 @@ La migración debe completarse antes de continuar con V Client.</string>
     <string name="mod_config_category_slots">Ranuras</string>
     <string name="mod_config_category_appearance">Apariencia</string>
     <string name="mod_config_category_behavior">Comportamiento</string>
-    <string name="mod_config_category_motion">Movimiento</string>
-    <string name="mod_config_category_button">Botón</string>
     <string name="mod_config_visible_slots">Ranuras visibles</string>
     <string name="mod_config_hotbar_slot_section">Ranura %1$d de la barra rápida</string>
     <string name="select">Seleccionar</string>

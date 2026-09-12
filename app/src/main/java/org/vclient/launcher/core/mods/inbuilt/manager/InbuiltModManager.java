@@ -12,7 +12,6 @@ import java.util.concurrent.atomic.AtomicLong;
 
 public class InbuiltModManager {
     private static final String PREFS_NAME = "inbuilt_mods_prefs";
-    private static final String KEY_AUTOSPRINT_KEY = "autosprint_key";
     private static final String KEY_OVERLAY_BUTTON_SIZE_PREFIX = "overlay_button_size_";
     private static final String KEY_OVERLAY_OPACITY_PREFIX = "overlay_opacity_";
     private static final String KEY_MOD_MENU_ENABLED = "mod_menu_enabled";
@@ -27,13 +26,6 @@ public class InbuiltModManager {
     private static final String KEY_ZOOM_LEVEL = "zoom_level";
     private static final String KEY_ZOOM_KEYBIND = "zoom_keybind";
     private static final String KEY_ZOOM_TRANSITION_DURATION = "zoom_transition_duration";
-    private static final String KEY_CURSOR_SENSITIVITY = "cursor_sensitivity";
-    private static final String KEY_GYRO_SENSITIVITY_MULTIPLIER = "gyro_sensitivity_multiplier";
-    private static final String KEY_GYRO_SENSITIVITY_X = "gyro_sensitivity_x";
-    private static final String KEY_GYRO_SENSITIVITY_Y = "gyro_sensitivity_y";
-    private static final String KEY_GYRO_INVERT_X = "gyro_invert_x";
-    private static final String KEY_GYRO_INVERT_Y = "gyro_invert_y";
-    private static final String KEY_GYRO_DEADZONE = "gyro_deadzone";
     private static final String KEY_OVERLAY_POSITION_X_PREFIX = "overlay_pos_x_";
     private static final String KEY_OVERLAY_POSITION_Y_PREFIX = "overlay_pos_y_";
     private static final String KEY_OVERLAY_LOCK_PREFIX = "overlay_lock_";
@@ -46,10 +38,6 @@ public class InbuiltModManager {
     private static final int MIN_MOD_MENU_OPACITY = 70;
     private static final int DEFAULT_ZOOM_LEVEL = 10;
     private static final int DEFAULT_ZOOM_TRANSITION_DURATION = 150;
-    private static final int DEFAULT_CURSOR_SENSITIVITY = 120;
-    private static final int DEFAULT_GYRO_SENSITIVITY_MULTIPLIER = 100;
-    private static final int DEFAULT_GYRO_SENSITIVITY = 100;
-    private static final int DEFAULT_GYRO_DEADZONE = 5;
 
     private static volatile InbuiltModManager instance;
     private final SharedPreferences prefs;
@@ -76,14 +64,6 @@ public class InbuiltModManager {
             }
         }
         return instance;
-    }
-
-    public int getAutoSprintKeybind() {
-        return prefs.getInt(KEY_AUTOSPRINT_KEY, KeyEvent.KEYCODE_CTRL_LEFT);
-    }
-
-    public void setAutoSprintKeybind(int keyCode) {
-        prefs.edit().putInt(KEY_AUTOSPRINT_KEY, keyCode).apply();
     }
 
     private String sharedOverlaySettingsId(String modId) {
@@ -237,14 +217,6 @@ public class InbuiltModManager {
         prefs.edit().putInt(KEY_ZOOM_TRANSITION_DURATION, Math.max(0, Math.min(1000, duration))).apply();
     }
 
-    public int getCursorSensitivity() {
-        return prefs.getInt(KEY_CURSOR_SENSITIVITY, DEFAULT_CURSOR_SENSITIVITY);
-    }
-
-    public void setCursorSensitivity(int sensitivity) {
-        prefs.edit().putInt(KEY_CURSOR_SENSITIVITY, Math.max(10, Math.min(300, sensitivity))).apply();
-    }
-
     public int getOverlayPositionX(String modId, int defaultX) {
         return prefs.getInt(KEY_OVERLAY_POSITION_X_PREFIX + modId, defaultX);
     }
@@ -293,53 +265,6 @@ public class InbuiltModManager {
         return overlayVisibilityRevision.get();
     }
 
-    public int getGyroSensitivityMultiplier() {
-        return prefs.getInt(KEY_GYRO_SENSITIVITY_MULTIPLIER, DEFAULT_GYRO_SENSITIVITY_MULTIPLIER);
-    }
-
-    public void setGyroSensitivityMultiplier(int multiplier) {
-        prefs.edit().putInt(KEY_GYRO_SENSITIVITY_MULTIPLIER, Math.max(25, Math.min(5000, multiplier))).apply();
-    }
-
-    public int getGyroSensitivityX() {
-        return prefs.getInt(KEY_GYRO_SENSITIVITY_X, DEFAULT_GYRO_SENSITIVITY);
-    }
-
-    public void setGyroSensitivityX(int sensitivity) {
-        prefs.edit().putInt(KEY_GYRO_SENSITIVITY_X, Math.max(10, Math.min(300, sensitivity))).apply();
-    }
-
-    public int getGyroSensitivityY() {
-        return prefs.getInt(KEY_GYRO_SENSITIVITY_Y, DEFAULT_GYRO_SENSITIVITY);
-    }
-
-    public void setGyroSensitivityY(int sensitivity) {
-        prefs.edit().putInt(KEY_GYRO_SENSITIVITY_Y, Math.max(10, Math.min(300, sensitivity))).apply();
-    }
-
-    public boolean isGyroInvertX() {
-        return prefs.getBoolean(KEY_GYRO_INVERT_X, false);
-    }
-
-    public void setGyroInvertX(boolean invert) {
-        prefs.edit().putBoolean(KEY_GYRO_INVERT_X, invert).apply();
-    }
-
-    public boolean isGyroInvertY() {
-        return prefs.getBoolean(KEY_GYRO_INVERT_Y, false);
-    }
-
-    public void setGyroInvertY(boolean invert) {
-        prefs.edit().putBoolean(KEY_GYRO_INVERT_Y, invert).apply();
-    }
-
-    public int getGyroDeadzone() {
-        return prefs.getInt(KEY_GYRO_DEADZONE, DEFAULT_GYRO_DEADZONE);
-    }
-
-    public void setGyroDeadzone(int deadzone) {
-        prefs.edit().putInt(KEY_GYRO_DEADZONE, Math.max(0, Math.min(100, deadzone))).apply();
-    }
     public boolean isHotbarItemIconsEnabled() {
         return prefs.getBoolean(KEY_HOTBAR_ITEM_ICONS, false);
     }
