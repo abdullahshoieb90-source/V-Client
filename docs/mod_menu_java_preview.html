@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>V Client · Java Edition Mod Menu Preview</title>
+    <style>
+        /* ===== Minecraft Java Edition-inspired styles ===== */
+        :root {
+            --scrim: rgba(0, 0, 0, 0.65);
+            --panel-bg: rgba(15, 15, 15, 0.80);
+            --panel-inset: rgba(0, 0, 0, 0.70);
+            --panel-top: rgba(26, 26, 26, 0.90);
+            --hairline-bottom: rgba(0, 0, 0, 0.50);
+            --hairline-top: rgba(255, 255, 255, 0.20);
+
+            --btn-face: #373737;
+            --btn-face-hover: #6F6F6F;
+            --btn-top: #8B8B8B;
+            --btn-bottom: #1F1F1F;
+            --btn-disabled: #262626;
+
+            --accent: #55FF55;
+            --accent-dark: #2E7D32;
+            --accent-outline: #1F4F1F;
+
+            --text-white: #FFFFFF;
+            --text-grey: #CFCFCF;
+            --text-dim: #808080;
+            --text-yellow: #FFE070;
+            --text-green: #55FF55;
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            color: var(--text-white);
+        }
+
+        h1 {
+            font-size: 18px;
+            margin-bottom: 16px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            letter-spacing: 0.05em;
+        }
+
+        /* === Scrim overlay like the in-game pause menu === */
+        .scrim {
+            position: fixed;
+            inset: 0;
+            background: var(--scrim);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* === Main panel (looks like widgets/panel.png) === */
+        .panel {
+            width: 720px;
+            max-width: 95vw;
+            height: 480px;
+            background: var(--panel-bg);
+            border: 1px solid #000;
+            display: flex;
+            box-shadow: 0 0 0 1px rgba(255,255,255,0.05), 0 16px 40px rgba(0,0,0,0.6);
+        }
+
+        /* === Sidebar === */
+        .sidebar {
+            width: 172px;
+            background: var(--panel-inset);
+            border-right: 1px solid var(--hairline-bottom);
+            padding: 12px 0 10px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .title-block {
+            display: flex;
+            align-items: center;
+            padding: 6px 14px 10px 14px;
+            gap: 10px;
+        }
+        .logo-slot {
+            width: 28px;
+            height: 28px;
+            background: #243F24;
+            border-top: 1px solid var(--accent);
+            border-left: 1px solid var(--accent);
+            border-bottom: 1px solid var(--accent-outline);
+            border-right: 1px solid var(--accent-outline);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-white);
+            font-weight: bold;
+            font-size: 12px;
+        }
+        .title-text { line-height: 1; }
+        .title-text .main {
+            font-size: 14px; font-weight: bold; letter-spacing: 0.04em;
+            text-shadow: 0 2px 2px rgba(0,0,0,0.5);
+        }
+        .title-text .sub {
+            font-size: 9px; font-weight: bold; letter-spacing: 0.1em;
+            color: var(--text-green); margin-top: 1px;
+        }
+
+        .hairline {
+            height: 1px;
+            background: var(--hairline-bottom);
+            margin: 0 12px;
+        }
+        .section-label {
+            font-size: 10px;
+            color: var(--text-dim);
+            font-weight: bold;
+            letter-spacing: 0.15em;
+            padding: 12px 14px 6px;
+        }
+
+        /* === Java-style buttons === */
+        .nav-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            height: 22px;
+            margin: 0 10px 3px;
+            padding: 0 10px;
+            font-size: 12px;
+            font-weight: bold;
+            color: var(--text-grey);
+            text-shadow: 0 1px 0 rgba(0,0,0,1);
+            background: var(--btn-face);
+            border-top: 1px solid var(--btn-top);
+            border-bottom: 1px solid var(--btn-bottom);
+            border-left: 1px solid var(--btn-bottom);
+            border-right: 1px solid var(--btn-bottom);
+        }
+        .nav-btn.active {
+            background: var(--btn-face-hover);
+            color: var(--text-white);
+            border-top-color: #FFFFFF;
+        }
+        .nav-btn .icon {
+            width: 12px; height: 12px; opacity: 0.9;
+        }
+
+        .footer-card {
+            margin: 0 12px 6px;
+            padding: 10px;
+            background: var(--panel-inset);
+            border: 1px solid #000;
+            font-size: 10px;
+            color: var(--text-grey);
+            line-height: 1.4;
+        }
+        .footer-tag {
+            display: flex; align-items: center; gap: 8px;
+            padding: 4px 14px;
+            font-size: 10px;
+            color: var(--text-dim);
+        }
+        .footer-tag .dot {
+            width: 6px; height: 6px;
+            background: var(--accent);
+        }
+
+        /* === Main content area === */
+        .content {
+            flex: 1;
+            background: var(--panel-inset);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .title-bar {
+            height: 28px;
+            background: linear-gradient(180deg, #2C2C2C 0%, #1A1A1A 50%, #0F0F0F 100%);
+            border-bottom: 1px solid var(--hairline-bottom);
+            border-top: 1px solid var(--hairline-top);
+            display: flex;
+            align-items: center;
+            padding: 0 10px 0 10px;
+            gap: 10px;
+        }
+        .title-bar .title {
+            font-size: 14px;
+            font-weight: bold;
+            letter-spacing: 0.04em;
+            flex: 1;
+            text-shadow: 0 2px 2px rgba(0,0,0,0.5);
+        }
+        .title-bar .count-chip {
+            background: var(--btn-face);
+            color: var(--text-grey);
+            font-size: 10px;
+            font-weight: bold;
+            padding: 0 10px;
+            min-width: 56px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-top: 1px solid var(--btn-top);
+            border-bottom: 1px solid var(--btn-bottom);
+        }
+        .title-bar .close-x {
+            width: 20px;
+            height: 20px;
+            background: var(--btn-face);
+            border-top: 1px solid var(--btn-top);
+            border-bottom: 1px solid var(--btn-bottom);
+            color: var(--text-white);
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .search-row {
+            height: 34px;
+            background: var(--panel-top);
+            display: flex;
+            align-items: center;
+            padding: 0 8px;
+            border-bottom: 1px solid var(--hairline-bottom);
+        }
+        .search-input {
+            flex: 1;
+            height: 22px;
+            background: var(--panel-inset);
+            border: 1px solid #000;
+            display: flex;
+            align-items: center;
+            padding: 0 8px;
+            gap: 6px;
+        }
+        .search-input .ic {
+            width: 14px; height: 14px; color: var(--text-dim);
+        }
+        .search-input .placeholder {
+            color: var(--text-dim); font-size: 11px;
+        }
+
+        .filter-row {
+            height: 34px;
+            background: var(--panel-top);
+            display: flex;
+            align-items: center;
+            padding: 0 8px;
+            gap: 6px;
+            border-bottom: 1px solid var(--hairline-bottom);
+        }
+        .chip {
+            height: 20px;
+            min-width: 48px;
+            padding: 0 10px;
+            background: var(--btn-face);
+            border-top: 1px solid var(--btn-top);
+            border-bottom: 1px solid var(--btn-bottom);
+            font-size: 10px;
+            font-weight: bold;
+            color: var(--text-grey);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+        .chip.active {
+            background: var(--accent-dark);
+            border-top-color: var(--accent);
+            border-bottom-color: var(--accent-outline);
+            color: var(--text-white);
+        }
+        .chip .star { color: var(--text-yellow); }
+        .chip .check { color: var(--accent); }
+
+        /* === Mod card grid === */
+        .grid {
+            flex: 1;
+            background: var(--panel-inset);
+            padding: 10px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            align-content: start;
+        }
+        .mod-card {
+            background: rgba(26, 26, 26, 0.80);
+            border-top: 1px solid #373737;
+            border-left: 1px solid #373737;
+            border-bottom: 1px solid #101010;
+            border-right: 1px solid #101010;
+            padding: 10px;
+        }
+        .mod-card.enabled {
+            background: rgba(36, 63, 36, 0.80);
+            border-top-color: var(--accent);
+            border-left-color: var(--accent);
+            border-bottom-color: var(--accent-outline);
+            border-right-color: var(--accent-outline);
+        }
+        .mod-row { display: flex; align-items: center; gap: 10px; }
+        .mod-icon-slot {
+            width: 36px; height: 36px;
+            background: rgba(26, 26, 26, 0.80);
+            border-top: 1px solid #373737;
+            border-left: 1px solid #373737;
+            border-bottom: 1px solid #101010;
+            border-right: 1px solid #101010;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-grey);
+            font-size: 12px;
+        }
+        .mod-card.enabled .mod-icon-slot {
+            background: rgba(36, 63, 36, 0.80);
+            border-top-color: var(--accent);
+            border-left-color: var(--accent);
+            border-bottom-color: var(--accent-outline);
+            border-right-color: var(--accent-outline);
+        }
+        .mod-info { flex: 1; }
+        .mod-name {
+            font-size: 12px;
+            font-weight: bold;
+            color: var(--text-grey);
+            text-shadow: 0 1px 0 #000;
+        }
+        .mod-card.enabled .mod-name { color: var(--text-white); }
+        .mod-desc {
+            font-size: 10px;
+            color: var(--text-dim);
+            margin-top: 2px;
+        }
+        .toggle {
+            width: 36px; height: 18px;
+            background: #222;
+            border: 1px solid #000;
+            position: relative;
+        }
+        .toggle::before {
+            content: '';
+            width: 14px; height: 14px;
+            background: var(--text-grey);
+            position: absolute;
+            top: 1px; left: 1px;
+        }
+        .toggle.on {
+            background: rgba(85, 255, 85, 0.3);
+        }
+        .toggle.on::before {
+            background: var(--accent);
+            left: auto;
+            right: 1px;
+        }
+
+        .mod-actions {
+            display: flex; align-items: center; gap: 4px;
+            margin-top: 8px;
+            border-top: 1px solid rgba(255,255,255,0.04);
+            padding-top: 6px;
+        }
+        .mod-actions .filler { flex: 1; }
+        .small-btn {
+            width: 22px; height: 22px;
+            background: var(--btn-face);
+            border-top: 1px solid var(--btn-top);
+            border-bottom: 1px solid var(--btn-bottom);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            color: var(--text-dim);
+        }
+        .small-btn.fav.active { color: var(--text-yellow); }
+        .small-btn.cfg { color: var(--text-grey); }
+
+        .caption {
+            margin-top: 20px;
+            font-size: 12px;
+            color: rgba(255,255,255,0.7);
+            text-align: center;
+            max-width: 720px;
+        }
+    </style>
+</head>
+<body>
+
+<h1>🎮 V Client · Mod Menu (Minecraft Java Edition style)</h1>
+
+<div class="scrim">
+    <div class="panel">
+
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="title-block">
+                <div class="logo-slot">V</div>
+                <div class="title-text">
+                    <div class="main">MOD MENU</div>
+                </div>
+            </div>
+            <div class="hairline"></div>
+
+            <div class="section-label">MENU</div>
+
+            <div class="nav-btn active">
+                <span class="icon">▦</span>
+                Modules
+            </div>
+            <div class="nav-btn">
+                <span class="icon">✎</span>
+                HUD Editor
+            </div>
+            <div class="nav-btn">
+                <span class="icon">⚙</span>
+                Settings
+            </div>
+
+            <div class="hairline" style="margin-top: 12px;"></div>
+
+            <div class="section-label">INFO</div>
+            <div class="footer-card">
+                V Client · Mod Menu
+            </div>
+
+            <div style="flex: 1;"></div>
+
+            <div class="footer-tag">
+                <span class="dot"></span>
+                by V Client
+            </div>
+        </div>
+
+        <!-- Content -->
+        <div class="content">
+            <div class="title-bar">
+                <div class="title">Modules</div>
+                <div class="count-chip">5 / 12</div>
+                <div class="close-x">×</div>
+            </div>
+
+            <div class="search-row">
+                <div class="search-input">
+                    <span class="ic">⌕</span>
+                    <span class="placeholder">Search mods…</span>
+                </div>
+            </div>
+
+            <div class="filter-row">
+                <div class="chip active">All</div>
+                <div class="chip"><span class="star">★</span> Favorites</div>
+                <div class="chip"><span class="check">✓</span> Enabled</div>
+            </div>
+
+            <div class="grid">
+                <div class="mod-card enabled">
+                    <div class="mod-row">
+                        <div class="mod-icon-slot">Z</div>
+                        <div class="mod-info">
+                            <div class="mod-name">Zoom</div>
+                            <div class="mod-desc">Zoom in view</div>
+                        </div>
+                        <div class="toggle on"></div>
+                    </div>
+                    <div class="mod-actions">
+                        <div class="filler"></div>
+                        <div class="small-btn fav active">★</div>
+                        <div class="small-btn cfg">⚙</div>
+                    </div>
+                </div>
+
+                <div class="mod-card">
+                    <div class="mod-row">
+                        <div class="mod-icon-slot">F</div>
+                        <div class="mod-info">
+                            <div class="mod-name">FPS Display</div>
+                            <div class="mod-desc">Show FPS counter</div>
+                        </div>
+                        <div class="toggle"></div>
+                    </div>
+                    <div class="mod-actions">
+                        <div class="filler"></div>
+                        <div class="small-btn fav">★</div>
+                        <div class="small-btn cfg">⚙</div>
+                    </div>
+                </div>
+
+                <div class="mod-card enabled">
+                    <div class="mod-row">
+                        <div class="mod-icon-slot">C</div>
+                        <div class="mod-info">
+                            <div class="mod-name">CPS Display</div>
+                            <div class="mod-desc">Show CPS counter</div>
+                        </div>
+                        <div class="toggle on"></div>
+                    </div>
+                    <div class="mod-actions">
+                        <div class="filler"></div>
+                        <div class="small-btn fav">★</div>
+                        <div class="small-btn cfg">⚙</div>
+                    </div>
+                </div>
+
+                <div class="mod-card">
+                    <div class="mod-row">
+                        <div class="mod-icon-slot">K</div>
+                        <div class="mod-info">
+                            <div class="mod-name">Keystrokes</div>
+                            <div class="mod-desc">Display pressed keys</div>
+                        </div>
+                        <div class="toggle"></div>
+                    </div>
+                    <div class="mod-actions">
+                        <div class="filler"></div>
+                        <div class="small-btn fav">★</div>
+                        <div class="small-btn cfg">⚙</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div class="caption">
+    Classic Java Edition panel: 1px highlight/shadow borders · Minecraft green selection · uppercase title bar · slot-style mod cards.
+</div>
+
+</body>
+</html>

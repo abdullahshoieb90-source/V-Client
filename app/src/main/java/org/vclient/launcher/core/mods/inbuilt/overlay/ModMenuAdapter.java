@@ -34,10 +34,13 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private static final int VIEW_TYPE_MOD = 1;
     private static final int VIEW_TYPE_MOD_COMPACT = 2;
 
-    // V Client green theme
-    private static final int GREEN_ACCENT = 0xFF4CAF50;
+    // Minecraft Java Edition selected-widget palette
+    private static final int GREEN_ACCENT = 0xFF55FF55;
     private static final int GREEN_DARK = 0xFF2E7D32;
-    private static final int GREEN_LIGHT_BG = 0xFF1E2E26;
+    private static final int GREEN_LIGHT_BG = 0xFF243F24;
+    private static final int TEXT_WHITE = 0xFFFFFFFF;
+    private static final int TEXT_DIM = 0xFF808080;
+    private static final int TEXT_GREY = 0xFFCFCFCF;
 
     private final List<MenuItem> items = new ArrayList<>();
     private final Map<String, Boolean> toggleStates = new HashMap<>();
@@ -146,25 +149,27 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     @Override
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         if (viewType == VIEW_TYPE_GROUP) {
-            // V Client style group header
+            // Java Edition-style section header
             TextView title = new TextView(parent.getContext());
             float density = parent.getResources().getDisplayMetrics().density;
             RecyclerView.LayoutParams params = new RecyclerView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, (int) (38 * density));
-            params.setMargins((int) (8 * density), (int) (12 * density),
-                (int) (8 * density), (int) (4 * density));
+                ViewGroup.LayoutParams.MATCH_PARENT, (int) (22 * density));
+            params.setMargins((int) (10 * density), (int) (10 * density),
+                (int) (10 * density), (int) (4 * density));
             title.setLayoutParams(params);
             title.setGravity(Gravity.CENTER_VERTICAL);
-            title.setPadding((int) (12 * density), 0, (int) (12 * density), 0);
+            title.setPadding((int) (4 * density), 0, (int) (4 * density), 0);
             title.setTextColor(GREEN_ACCENT);
-            title.setTextSize(12);
+            title.setTextSize(10);
+            title.setLetterSpacing(0.15f);
             title.setTypeface(null, Typeface.BOLD);
             title.setSingleLine(true);
             title.setEllipsize(TextUtils.TruncateAt.END);
+            title.setIncludeFontPadding(false);
             title.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_modules, 0, 0, 0);
-            title.setCompoundDrawablePadding((int)(8*density));
+            title.setCompoundDrawablePadding((int)(6*density));
             title.setCompoundDrawableTintList(ColorStateList.valueOf(GREEN_ACCENT));
-            title.setBackgroundResource(R.drawable.bg_sphynix_card);
+            title.setBackgroundResource(0);
             return new GroupViewHolder(title);
         }
 
@@ -312,9 +317,9 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     }
 
     private void updateFavoriteView(ModViewHolder holder, boolean favorite) {
-        int color = favorite ? 0xFFFFC107 : 0xFF5A656F;
+        int color = favorite ? 0xFFFFE070 : TEXT_DIM;
         holder.favoriteBtn.setImageTintList(ColorStateList.valueOf(color));
-        holder.favoriteBtn.setAlpha(favorite ? 1f : 0.7f);
+        holder.favoriteBtn.setAlpha(favorite ? 1f : 0.85f);
         holder.favoriteBtn.setContentDescription(holder.favoriteBtn.getContext().getString(
             favorite ? R.string.mod_menu_unfavorite : R.string.mod_menu_favorite));
     }
@@ -322,19 +327,19 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private void updateSwitchState(ModViewHolder holder, boolean enabled) {
         if (holder.toggleSwitch != null) {
             holder.toggleSwitch.setChecked(enabled);
-            // Green theme for switch
+            // Java Edition-style green switch
             int[][] states = {{android.R.attr.state_checked}, {}};
             int thumbColorChecked = GREEN_ACCENT;
-            int thumbColorUnchecked = 0xFF8A949E;
-            int trackColorChecked = Color.argb(80, Color.red(GREEN_ACCENT), Color.green(GREEN_ACCENT), Color.blue(GREEN_ACCENT));
-            int trackColorUnchecked = 0xFF3A444E;
+            int thumbColorUnchecked = TEXT_GREY;
+            int trackColorChecked = Color.argb(100, Color.red(GREEN_ACCENT), Color.green(GREEN_ACCENT), Color.blue(GREEN_ACCENT));
+            int trackColorUnchecked = 0xFF222222;
             holder.toggleSwitch.setThumbTintList(new ColorStateList(states, new int[]{thumbColorChecked, thumbColorUnchecked}));
             holder.toggleSwitch.setTrackTintList(new ColorStateList(states, new int[]{trackColorChecked, trackColorUnchecked}));
         }
         if (holder.statusText != null) {
             if (holder.statusText.getVisibility() == View.VISIBLE) {
                 holder.statusText.setText(enabled ? R.string.mod_status_enabled : R.string.mod_status_disabled);
-                holder.statusText.setTextColor(enabled ? GREEN_ACCENT : 0xFF7A858F);
+                holder.statusText.setTextColor(enabled ? GREEN_ACCENT : TEXT_DIM);
             }
         }
     }
@@ -342,23 +347,23 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private void updateCardState(ModViewHolder holder, boolean enabled) {
         holder.itemView.setAlpha(1f);
         if (holder.icon != null) {
-            holder.icon.setAlpha(enabled ? 1f : 0.6f);
+            holder.icon.setAlpha(enabled ? 1f : 0.55f);
         }
         if (holder.name != null) {
-            holder.name.setTextColor(enabled ? 0xFFF1F4F6 : 0xFF9AA5B0);
+            holder.name.setTextColor(enabled ? TEXT_WHITE : TEXT_GREY);
         }
         if (holder.desc != null) {
-            holder.desc.setTextColor(enabled ? 0xFF8A949E : 0xFF6A7580);
+            holder.desc.setTextColor(enabled ? TEXT_GREY : TEXT_DIM);
         }
 
-        // Card background changes when enabled
+        // Card background changes when enabled - Java Edition slot style
         if (holder.root != null) {
-            holder.root.setBackgroundResource(enabled ? R.drawable.bg_sphynix_card_enabled : R.drawable.bg_sphynix_card);
+            holder.root.setBackgroundResource(enabled ? R.drawable.bg_jme_slot_enabled : R.drawable.bg_jme_slot);
         }
 
         // Icon background tint
         if (holder.iconBg != null) {
-            holder.iconBg.setBackgroundResource(enabled ? R.drawable.bg_sphynix_icon_enabled : R.drawable.bg_sphynix_icon);
+            holder.iconBg.setBackgroundResource(enabled ? R.drawable.bg_jme_slot_enabled : R.drawable.bg_jme_slot);
         }
 
         if (holder.icon != null && enabled) {

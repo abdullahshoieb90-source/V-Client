@@ -44,9 +44,7 @@ public class ModMenuOverlay {
     private enum ModuleFilter {
         ALL,
         FAVORITES,
-        ENABLED,
-        INBUILT,
-        EXTERNAL
+        ENABLED
     }
 
     private final Activity activity;
@@ -64,7 +62,7 @@ public class ModMenuOverlay {
     private ImageButton clearSearchBtn;
     private TextView navModules, navSettings, navHudEditor;
     private ImageButton compactNavModules, compactNavSettings, compactNavHudEditor;
-    private TextView filterAll, filterFavorites, filterEnabled, filterInbuilt, filterExternal;
+    private TextView filterAll, filterFavorites, filterEnabled;
     private TextView moduleCountText, emptyStateText;
     private TextView compactFilterSelector, compactModuleCount;
     private View settingsContainer;
@@ -166,8 +164,8 @@ public class ModMenuOverlay {
     }
 
     private int getAccentColor() {
-        // V Client green theme
-        return 0xFF4CAF50;
+        // Java Edition selected widget green
+        return 0xFF55FF55;
     }
     
     public interface ModMenuCallback {
@@ -299,8 +297,6 @@ public class ModMenuOverlay {
         filterAll = overlayView.findViewById(R.id.filter_all);
         filterFavorites = overlayView.findViewById(R.id.filter_favorites);
         filterEnabled = overlayView.findViewById(R.id.filter_enabled);
-        filterInbuilt = overlayView.findViewById(R.id.filter_inbuilt);
-        filterExternal = overlayView.findViewById(R.id.filter_external);
         moduleCountText = overlayView.findViewById(R.id.module_count_text);
         settingsContainer = overlayView.findViewById(R.id.settings_container);
         modulesContainer = overlayView.findViewById(R.id.modules_container);
@@ -802,8 +798,6 @@ public class ModMenuOverlay {
         popup.getMenu().add(0, 100, 0, R.string.filter_all);
         popup.getMenu().add(0, 101, 1, R.string.mod_menu_favorites);
         popup.getMenu().add(0, 102, 2, R.string.mod_menu_filter_enabled);
-        popup.getMenu().add(0, 103, 3, R.string.mod_menu_filter_inbuilt);
-        popup.getMenu().add(0, 104, 4, R.string.mod_menu_filter_external);
         popup.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case 101:
@@ -811,12 +805,6 @@ public class ModMenuOverlay {
                     break;
                 case 102:
                     setModuleFilter(ModuleFilter.ENABLED);
-                    break;
-                case 103:
-                    setModuleFilter(ModuleFilter.INBUILT);
-                    break;
-                case 104:
-                    setModuleFilter(ModuleFilter.EXTERNAL);
                     break;
                 case 100:
                 default:
@@ -904,14 +892,14 @@ public class ModMenuOverlay {
             if (!compact) {
                 fullView.setText(textRes);
                 fullView.setGravity(Gravity.CENTER_VERTICAL);
-                fullView.setIncludeFontPadding(true);
-                fullView.setPadding(dp(16), 0, dp(12), 0);
+                fullView.setIncludeFontPadding(false);
+                fullView.setPadding(dp(12), 0, dp(10), 0);
                 fullView.setCompoundDrawablePadding(dp(8));
                 ViewGroup.LayoutParams rawParams = fullView.getLayoutParams();
                 if (rawParams instanceof android.widget.LinearLayout.LayoutParams) {
                     android.widget.LinearLayout.LayoutParams params = (android.widget.LinearLayout.LayoutParams) rawParams;
                     params.width = ViewGroup.LayoutParams.MATCH_PARENT;
-                    params.height = dp(44);
+                    params.height = dp(24);
                     params.gravity = Gravity.NO_GRAVITY;
                     params.setMargins(0, 0, 0, 0);
                     fullView.setLayoutParams(params);
@@ -943,10 +931,6 @@ public class ModMenuOverlay {
                 return R.string.mod_menu_favorites;
             case ENABLED:
                 return R.string.mod_menu_filter_enabled;
-            case INBUILT:
-                return R.string.mod_menu_filter_inbuilt;
-            case EXTERNAL:
-                return R.string.mod_menu_filter_external;
             case ALL:
             default:
                 return R.string.filter_all;
@@ -966,12 +950,6 @@ public class ModMenuOverlay {
         }
         if (filterEnabled != null) {
             filterEnabled.setOnClickListener(v -> setModuleFilter(ModuleFilter.ENABLED));
-        }
-        if (filterInbuilt != null) {
-            filterInbuilt.setOnClickListener(v -> setModuleFilter(ModuleFilter.INBUILT));
-        }
-        if (filterExternal != null) {
-            filterExternal.setOnClickListener(v -> setModuleFilter(ModuleFilter.EXTERNAL));
         }
         updateFilterButtons();
     }
@@ -1013,10 +991,6 @@ public class ModMenuOverlay {
                 return isFavorite(mod);
             case ENABLED:
                 return mod.isEnabled();
-            case INBUILT:
-                return mod.getSource() == UnifiedMod.Source.INBUILT;
-            case EXTERNAL:
-                return mod.getSource() == UnifiedMod.Source.EXTERNAL;
             case ALL:
             default:
                 return true;
@@ -1048,46 +1022,44 @@ public class ModMenuOverlay {
         updateFilterButton(filterAll, activeFilter == ModuleFilter.ALL);
         updateFilterButton(filterFavorites, activeFilter == ModuleFilter.FAVORITES);
         updateFilterButton(filterEnabled, activeFilter == ModuleFilter.ENABLED);
-        updateFilterButton(filterInbuilt, activeFilter == ModuleFilter.INBUILT);
-        updateFilterButton(filterExternal, activeFilter == ModuleFilter.EXTERNAL);
         updateCompactFilterSelector();
     }
 
     private void updateFilterButton(TextView view, boolean selected) {
         if (view == null) return;
-        // Green when selected, dark when not
+        // Java-style chips: green face when selected, dark grey face when not
         if (selected) {
             view.setTextColor(0xFFFFFFFF);
-            view.setBackgroundResource(R.drawable.bg_sphynix_card_enabled);
+            view.setBackgroundResource(R.drawable.bg_jme_chip_selected);
         } else {
-            view.setTextColor(0xFF8A949E);
-            view.setBackgroundResource(R.drawable.bg_sphynix_card);
+            view.setTextColor(0xFFCFCFCF);
+            view.setBackgroundResource(R.drawable.bg_jme_chip);
         }
         view.setAlpha(1f);
     }
 
     private void updateNavigationItem(TextView fullView, ImageButton compactView, boolean selected) {
-        // Navigation: green background when selected
+        // Java Edition-style nav: bright (highlighted) face when selected, flat grey when not
         if (fullView != null) {
             if (selected) {
                 fullView.setTextColor(0xFFFFFFFF);
-                fullView.setBackgroundResource(R.drawable.bg_sphynix_card_enabled);
+                fullView.setBackgroundResource(R.drawable.bg_jme_button_highlighted);
                 fullView.setCompoundDrawableTintList(ColorStateList.valueOf(0xFFFFFFFF));
                 fullView.setAlpha(1f);
             } else {
-                fullView.setTextColor(0xFF8A949E);
-                fullView.setBackgroundResource(R.drawable.bg_sphynix_card);
-                fullView.setCompoundDrawableTintList(ColorStateList.valueOf(0xFF8A949E));
-                fullView.setAlpha(0.9f);
+                fullView.setTextColor(0xFFCFCFCF);
+                fullView.setBackgroundResource(R.drawable.bg_jme_button);
+                fullView.setCompoundDrawableTintList(ColorStateList.valueOf(0xFFCFCFCF));
+                fullView.setAlpha(1f);
             }
         }
         if (compactView != null) {
-            compactView.setAlpha(selected ? 1f : 0.88f);
-            compactView.setImageTintList(ColorStateList.valueOf(selected ? 0xFFFFFFFF : 0xFF8A949E));
+            compactView.setAlpha(selected ? 1f : 1f);
+            compactView.setImageTintList(ColorStateList.valueOf(selected ? 0xFFFFFFFF : 0xFFCFCFCF));
             if (selected) {
-                compactView.setBackgroundResource(R.drawable.bg_sphynix_card_enabled);
+                compactView.setBackgroundResource(R.drawable.bg_jme_button_on);
             } else {
-                compactView.setBackgroundResource(R.drawable.bg_sphynix_card);
+                compactView.setBackgroundResource(R.drawable.bg_jme_close_button);
             }
         }
     }

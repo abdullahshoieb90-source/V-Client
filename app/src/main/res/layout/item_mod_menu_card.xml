@@ -1,21 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<!--
+    Mod card item - Java Edition slot style.
+    - "Slot" background (1px highlight top/left, 1px shadow bottom/right)
+    - Subtle green tint when mod is enabled
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="6dp"
+    android:layout_margin="4dp"
     android:defaultFocusHighlightEnabled="false"
-    app:cardBackgroundColor="@android:color/transparent"
-    app:cardCornerRadius="12dp"
-    app:cardElevation="0dp">
+    android:orientation="vertical"
+    android:padding="0dp">
 
     <LinearLayout
         android:id="@+id/mod_card_root"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_sphynix_card"
+        android:background="@drawable/bg_jme_slot"
         android:orientation="vertical"
-        android:padding="12dp">
+        android:padding="10dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -24,19 +27,19 @@
             android:orientation="horizontal">
 
             <FrameLayout
-                android:layout_width="42dp"
-                android:layout_height="42dp">
+                android:layout_width="36dp"
+                android:layout_height="36dp">
 
                 <View
                     android:id="@+id/mod_card_icon_bg"
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
-                    android:background="@drawable/bg_sphynix_icon" />
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_jme_slot" />
 
                 <ImageView
                     android:id="@+id/mod_card_icon"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
                     android:layout_gravity="center"
                     android:contentDescription="@string/mod_menu_modules" />
             </FrameLayout>
@@ -44,7 +47,7 @@
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="10dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
@@ -54,10 +57,14 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textColor="#F1F4F6"
-                    android:textSize="14sp"
+                    android:shadowColor="#FF000000"
+                    android:shadowDx="0"
+                    android:shadowDy="1"
+                    android:shadowRadius="0"
+                    android:textColor="@color/jme_text_white"
+                    android:textSize="12sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/misans" />
+                    android:includeFontPadding="false" />
 
                 <TextView
                     android:id="@+id/mod_card_desc"
@@ -66,25 +73,25 @@
                     android:layout_marginTop="2dp"
                     android:ellipsize="end"
                     android:maxLines="2"
-                    android:textColor="#8A949E"
-                    android:textSize="11sp"
-                    android:fontFamily="@font/misans" />
+                    android:textColor="@color/jme_text_grey"
+                    android:textSize="10sp"
+                    android:includeFontPadding="false" />
 
             </LinearLayout>
 
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
                 android:gravity="center_vertical"
-                android:orientation="vertical"
-                android:layout_marginStart="8dp">
+                android:orientation="vertical">
 
                 <com.google.android.material.switchmaterial.SwitchMaterial
                     android:id="@+id/mod_card_switch"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:thumbTint="@color/primary"
-                    android:trackTint="#555555" />
+                    android:thumbTint="@color/jme_accent"
+                    android:trackTint="#55555555" />
 
                 <TextView
                     android:id="@+id/mod_card_status"
@@ -100,62 +107,54 @@
 
         </LinearLayout>
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginTop="10dp"
-            android:layout_marginBottom="8dp"
-            android:background="#2A3238"
-            android:alpha="0.6" />
-
+        <!-- Bottom row: group label + favorite + config buttons -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="28dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
-
-            <ImageView
-                android:layout_width="14dp"
-                android:layout_height="14dp"
-                android:src="@drawable/ic_modules"
-                android:tint="#5A656F" />
 
             <TextView
                 android:id="@+id/mod_card_group"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="#5A656F"
-                android:textSize="10sp"
-                android:fontFamily="@font/misans"
+                android:textColor="@color/jme_text_dim"
+                android:textSize="9sp"
                 android:visibility="gone" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
 
             <ImageButton
                 android:id="@+id/mod_card_favorite"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:background="@drawable/bg_jme_close_button"
                 android:defaultFocusHighlightEnabled="false"
-                android:padding="6dp"
+                android:padding="4dp"
                 android:src="@drawable/ic_star"
-                android:tint="#5A656F" />
+                android:tint="@color/jme_text_dim" />
 
             <ImageButton
                 android:id="@+id/mod_card_config"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
                 android:layout_marginStart="4dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:background="@drawable/bg_jme_close_button"
                 android:defaultFocusHighlightEnabled="false"
-                android:padding="6dp"
+                android:padding="4dp"
                 android:src="@drawable/ic_settings"
-                android:tint="#8A949E" />
+                android:tint="@color/jme_text_grey" />
 
         </LinearLayout>
 
     </LinearLayout>
 
-</androidx.cardview.widget.CardView>
+</LinearLayout>

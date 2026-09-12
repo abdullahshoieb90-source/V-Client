@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Java-style slider thumb: small grey square with the classic highlight/shadow borders -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/jme_btn_face" />
+        </shape>
+    </item>
+    <item
+        android:height="1dp"
+        android:gravity="top">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/jme_btn_top" />
+        </shape>
+    </item>
+    <item
+        android:height="1dp"
+        android:gravity="bottom">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/jme_btn_bottom" />
+        </shape>
+    </item>
+    <item
+        android:width="1dp"
+        android:gravity="start">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/jme_btn_bottom" />
+        </shape>
+    </item>
+    <item
+        android:width="1dp"
+        android:gravity="end">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/jme_btn_bottom" />
+        </shape>
+    </item>
+</layer-list>

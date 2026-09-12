@@ -1,1232 +1,1036 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Mod Menu overlay - Minecraft Java Edition inspired redesign.
+    Layout is composed of the same View ids as the original overlay so the
+    existing Java code in ModMenuOverlay.java continues to work, but the
+    visuals now use:
+      - classic semi-transparent dark grey panels with 1px highlight/shadow
+      - flat Minecraft-style buttons for nav and toggles
+      - green accent for selected/active states
+      - section headers and uppercase titles like the in-game pause menu
+-->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#CC0A0E12"
+    android:background="@drawable/bg_jme_scrim"
     android:clickable="true"
     android:focusable="true">
 
-    <androidx.cardview.widget.CardView
+    <!-- ============================================================ -->
+    <!-- Main panel - center inset container like widgets/panel.png   -->
+    <!-- ============================================================ -->
+    <LinearLayout
         android:id="@+id/mod_menu_container"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginBottom="16dp"
         android:layout_gravity="center"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginBottom="12dp"
-        app:cardBackgroundColor="#F0121619"
-        app:cardCornerRadius="16dp"
-        app:cardElevation="16dp">
+        android:background="@drawable/bg_jme_panel"
+        android:orientation="horizontal">
 
+        <!-- ============================================================ -->
+        <!-- Sidebar - looks like the "tab list" of a Java Edition menu  -->
+        <!-- ============================================================ -->
         <LinearLayout
-            android:layout_width="match_parent"
+            android:id="@+id/mod_menu_sidebar"
+            android:layout_width="172dp"
             android:layout_height="match_parent"
-            android:orientation="horizontal">
+            android:background="@color/jme_panel_inset"
+            android:orientation="vertical"
+            android:paddingTop="12dp"
+            android:paddingBottom="10dp">
 
-            <!-- V Client Sidebar -->
+            <!-- Java-style title block (LOGO + subtitle) -->
             <LinearLayout
-                android:id="@+id/mod_menu_sidebar"
-                android:layout_width="160dp"
-                android:layout_height="match_parent"
-                android:background="#151A1E"
-                android:orientation="vertical"
-                android:paddingTop="16dp"
-                android:paddingBottom="16dp">
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingEnd="10dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="10dp">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="12dp"
-                    android:layout_marginBottom="16dp">
+                <FrameLayout
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:background="@drawable/bg_jme_slot_enabled">
 
                     <ImageView
                         android:id="@+id/mod_menu_logo"
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:contentDescription="@string/app_name"
-                        android:src="@mipmap/ic_launcher" />
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="V CLIENT"
-                            android:textColor="#FFFFFF"
-                            android:textSize="12sp"
-                            android:textStyle="bold"
-                            android:fontFamily="@font/misans"
-                            android:letterSpacing="0.08" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="MOD MENU"
-                            android:textColor="#4CAF50"
-                            android:textSize="9sp"
-                            android:textStyle="bold"
-                            android:fontFamily="@font/misans"
-                            android:letterSpacing="0.1" />
-
-                    </LinearLayout>
-                </LinearLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:layout_marginBottom="12dp"
-                    android:background="#2A3238" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginBottom="8dp"
-                    android:text="MENU"
-                    android:textColor="#5A656F"
-                    android:textSize="10sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.12"
-                    android:fontFamily="@font/misans" />
-
-                <TextView
-                    android:id="@+id/nav_modules"
-                    android:layout_width="match_parent"
-                    android:layout_height="42dp"
-                    android:background="@drawable/bg_sphynix_card_enabled"
-                    android:defaultFocusHighlightEnabled="false"
-                    android:drawableStart="@drawable/ic_modules"
-                    android:drawablePadding="10dp"
-                    android:drawableTint="#FFFFFF"
-                    android:ellipsize="end"
-                    android:singleLine="true"
-                    android:gravity="center_vertical"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="12dp"
-                    android:layout_marginStart="8dp"
-                    android:layout_marginEnd="8dp"
-                    android:layout_marginBottom="4dp"
-                    android:text="@string/mod_menu_modules"
-                    android:textColor="#FFFFFF"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:fontFamily="@font/misans" />
-
-                <ImageButton
-                    android:id="@+id/nav_modules_compact"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="2dp"
-                    android:background="@drawable/bg_mod_menu_nav_compact_selected"
-                    android:contentDescription="@string/mod_menu_modules"
-                    android:defaultFocusHighlightEnabled="false"
-                    android:padding="12dp"
-                    android:scaleType="center"
-                    android:src="@drawable/ic_modules"
-                    android:tint="#4CAF50"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/nav_hud_editor"
-                    android:layout_width="match_parent"
-                    android:layout_height="42dp"
-                    android:alpha="0.9"
-                    android:background="@drawable/bg_sphynix_card"
-                    android:defaultFocusHighlightEnabled="false"
-                    android:drawableStart="@drawable/ic_edit"
-                    android:drawablePadding="10dp"
-                    android:drawableTint="#8A949E"
-                    android:ellipsize="end"
-                    android:gravity="center_vertical"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="12dp"
-                    android:layout_marginStart="8dp"
-                    android:layout_marginEnd="8dp"
-                    android:layout_marginBottom="4dp"
-                    android:singleLine="true"
-                    android:text="@string/mod_menu_hud_editor"
-                    android:textColor="#8A949E"
-                    android:textSize="13sp"
-                    android:fontFamily="@font/misans" />
-
-                <ImageButton
-                    android:id="@+id/nav_hud_editor_compact"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="6dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/mod_menu_hud_editor"
-                    android:defaultFocusHighlightEnabled="false"
-                    android:padding="12dp"
-                    android:scaleType="center"
-                    android:src="@drawable/ic_edit"
-                    android:tint="#8A949E"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/nav_settings"
-                    android:layout_width="match_parent"
-                    android:layout_height="42dp"
-                    android:alpha="0.9"
-                    android:background="@drawable/bg_sphynix_card"
-                    android:defaultFocusHighlightEnabled="false"
-                    android:drawableStart="@drawable/ic_settings"
-                    android:drawablePadding="10dp"
-                    android:drawableTint="#8A949E"
-                    android:ellipsize="end"
-                    android:gravity="center_vertical"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="12dp"
-                    android:layout_marginStart="8dp"
-                    android:layout_marginEnd="8dp"
-                    android:layout_marginBottom="4dp"
-                    android:singleLine="true"
-                    android:text="@string/settings"
-                    android:textColor="#8A949E"
-                    android:textSize="13sp"
-                    android:fontFamily="@font/misans" />
-
-                <ImageButton
-                    android:id="@+id/nav_settings_compact"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="6dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/settings"
-                    android:defaultFocusHighlightEnabled="false"
-                    android:padding="12dp"
-                    android:scaleType="center"
-                    android:src="@drawable/ic_settings"
-                    android:tint="#8A949E"
-                    android:visibility="gone" />
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginTop="12dp"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:layout_marginBottom="12dp"
-                    android:background="#2A3238" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginBottom="8dp"
-                    android:text="CATEGORIES"
-                    android:textColor="#5A656F"
-                    android:textSize="10sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.12"
-                    android:fontFamily="@font/misans" />
-
-                <!-- V Client info card -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_marginEnd="8dp"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_sphynix_card"
-                    android:orientation="vertical"
-                    android:padding="12dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <View
-                            android:layout_width="8dp"
-                            android:layout_height="8dp"
-                            android:background="@drawable/bg_sphynix_icon_enabled" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:text="V Client"
-                            android:textColor="#FFFFFF"
-                            android:textSize="11sp"
-                            android:textStyle="bold"
-                            android:fontFamily="@font/misans" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="Green theme • Modern cards • Fast"
-                        android:textColor="#6A7580"
-                        android:textSize="9sp"
-                        android:fontFamily="@font/misans" />
-
-                </LinearLayout>
-
-                <Space
-                    android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp">
-
-                    <ImageView
                         android:layout_width="20dp"
                         android:layout_height="20dp"
-                        android:src="@mipmap/ic_launcher" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:text="V Client"
-                        android:textColor="#6A7580"
-                        android:textSize="10sp"
-                        android:fontFamily="@font/misans" />
-                </LinearLayout>
-
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="#121619"
-                android:orientation="vertical">
-
-                <!-- V Client Top Bar -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="56dp"
-                    android:background="#1A2126"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="12dp">
-
-                    <LinearLayout
-                        android:id="@+id/search_container"
-                        android:layout_width="0dp"
-                        android:layout_height="38dp"
-                        android:layout_marginEnd="12dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_sphynix_card"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="8dp">
-
-                        <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:src="@drawable/ic_search"
-                            android:tint="#4CAF50" />
-
-                        <EditText
-                            android:id="@+id/search_input"
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_marginStart="8dp"
-                            android:layout_weight="1"
-                            android:background="@android:color/transparent"
-                            android:hint="@string/mod_menu_search_hint"
-                            android:imeOptions="actionSearch"
-                            android:inputType="text"
-                            android:singleLine="true"
-                            android:textColor="#F1F4F6"
-                            android:textColorHint="#5A656F"
-                            android:textSize="13sp"
-                            android:fontFamily="@font/misans" />
-
-                        <ImageButton
-                            android:id="@+id/btn_clear_search"
-                            android:layout_width="28dp"
-                            android:layout_height="28dp"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:padding="6dp"
-                            android:src="@drawable/ic_close"
-                            android:tint="#5A656F"
-                            android:visibility="gone" />
-
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/config_header"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_marginEnd="8dp"
-                        android:layout_weight="1"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:visibility="gone">
-
-                        <ImageButton
-                            android:id="@+id/btn_back_to_modules"
-                            android:layout_width="36dp"
-                            android:layout_height="36dp"
-                            android:background="@drawable/bg_sphynix_card"
-                            android:padding="8dp"
-                            android:src="@drawable/ic_arrow_back"
-                            android:tint="#FFFFFF" />
-
-                        <TextView
-                            android:id="@+id/config_title"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
-                            android:textColor="#FFFFFF"
-                            android:textSize="15sp"
-                            android:textStyle="bold"
-                            android:fontFamily="@font/misans" />
-                    </LinearLayout>
-
-                    <View
-                        android:layout_width="1dp"
-                        android:layout_height="24dp"
-                        android:layout_marginStart="4dp"
-                        android:layout_marginEnd="8dp"
-                        android:background="#2A3238" />
-
-                    <ImageButton
-                        android:id="@+id/btn_close_menu"
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:background="@drawable/bg_sphynix_card"
-                        android:padding="8dp"
-                        android:src="@drawable/ic_close"
-                        android:tint="#FFFFFF" />
-
-                </LinearLayout>
-
-                <!-- V Client Filter Chips -->
-                <HorizontalScrollView
-                    android:id="@+id/filter_bar"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:background="#1A2126"
-                    android:overScrollMode="never"
-                    android:scrollbars="none">
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="match_parent"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="16dp">
-
-                        <TextView
-                            android:id="@+id/filter_all"
-                            android:layout_width="wrap_content"
-                            android:layout_height="32dp"
-                            android:layout_marginEnd="8dp"
-                            android:background="@drawable/bg_sphynix_card_enabled"
-                            android:defaultFocusHighlightEnabled="false"
-                            android:gravity="center"
-                            android:minWidth="64dp"
-                            android:paddingStart="16dp"
-                            android:paddingEnd="16dp"
-                            android:text="@string/filter_all"
-                            android:textColor="#FFFFFF"
-                            android:textSize="12sp"
-                            android:textStyle="bold"
-                            android:fontFamily="@font/misans" />
-
-                        <TextView
-                            android:id="@+id/filter_favorites"
-                            android:layout_width="wrap_content"
-                            android:layout_height="32dp"
-                            android:layout_marginEnd="8dp"
-                            android:background="@drawable/bg_sphynix_card"
-                            android:defaultFocusHighlightEnabled="false"
-                            android:drawableStart="@drawable/ic_star"
-                            android:drawablePadding="6dp"
-                            android:drawableTint="#FFC107"
-                            android:gravity="center"
-                            android:minWidth="80dp"
-                            android:paddingStart="14dp"
-                            android:paddingEnd="14dp"
-                            android:text="@string/mod_menu_favorites"
-                            android:textColor="#8A949E"
-                            android:textSize="12sp"
-                            android:fontFamily="@font/misans" />
-
-                        <TextView
-                            android:id="@+id/filter_enabled"
-                            android:layout_width="wrap_content"
-                            android:layout_height="32dp"
-                            android:layout_marginEnd="8dp"
-                            android:background="@drawable/bg_sphynix_card"
-                            android:defaultFocusHighlightEnabled="false"
-                            android:drawableStart="@drawable/ic_check"
-                            android:drawablePadding="6dp"
-                            android:drawableTint="#4CAF50"
-                            android:gravity="center"
-                            android:minWidth="80dp"
-                            android:paddingStart="14dp"
-                            android:paddingEnd="14dp"
-                            android:text="@string/mod_menu_filter_enabled"
-                            android:textColor="#8A949E"
-                            android:textSize="12sp"
-                            android:fontFamily="@font/misans" />
-
-                        <TextView
-                            android:id="@+id/filter_inbuilt"
-                            android:layout_width="wrap_content"
-                            android:layout_height="32dp"
-                            android:layout_marginEnd="8dp"
-                            android:background="@drawable/bg_sphynix_card"
-                            android:defaultFocusHighlightEnabled="false"
-                            android:gravity="center"
-                            android:minWidth="72dp"
-                            android:paddingStart="14dp"
-                            android:paddingEnd="14dp"
-                            android:text="@string/mod_menu_filter_inbuilt"
-                            android:textColor="#8A949E"
-                            android:textSize="12sp"
-                            android:fontFamily="@font/misans" />
-
-                        <TextView
-                            android:id="@+id/filter_external"
-                            android:layout_width="wrap_content"
-                            android:layout_height="32dp"
-                            android:layout_marginEnd="8dp"
-                            android:background="@drawable/bg_sphynix_card"
-                            android:defaultFocusHighlightEnabled="false"
-                            android:gravity="center"
-                            android:minWidth="72dp"
-                            android:paddingStart="14dp"
-                            android:paddingEnd="14dp"
-                            android:text="@string/mod_menu_filter_external"
-                            android:textColor="#8A949E"
-                            android:textSize="12sp"
-                            android:fontFamily="@font/misans" />
-
-                        <View
-                            android:layout_width="1dp"
-                            android:layout_height="20dp"
-                            android:layout_marginStart="4dp"
-                            android:layout_marginEnd="12dp"
-                            android:background="#2A3238" />
-
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="32dp"
-                            android:background="@drawable/bg_sphynix_card"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:paddingStart="12dp"
-                            android:paddingEnd="12dp">
-
-                            <View
-                                android:layout_width="6dp"
-                                android:layout_height="6dp"
-                                android:background="@drawable/bg_sphynix_icon_enabled" />
-
-                            <TextView
-                                android:id="@+id/module_count_text"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
-                                android:textColor="#8A949E"
-                                android:textSize="11sp"
-                                android:fontFamily="@font/misans" />
-                        </LinearLayout>
-
-                    </LinearLayout>
-                </HorizontalScrollView>
-
-                <LinearLayout
-                    android:id="@+id/compact_filter_bar"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:background="#1A2126"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:visibility="gone">
-
-                    <TextView
-                        android:id="@+id/compact_filter_selector"
-                        android:layout_width="wrap_content"
-                        android:layout_height="32dp"
-                        android:background="@drawable/bg_sphynix_card_enabled"
-                        android:defaultFocusHighlightEnabled="false"
-                        android:drawableEnd="@drawable/ic_arrow_down"
-                        android:drawablePadding="8dp"
-                        android:drawableTint="#FFFFFF"
-                        android:gravity="center_vertical"
-                        android:minWidth="100dp"
-                        android:paddingStart="14dp"
-                        android:paddingEnd="12dp"
-                        android:text="@string/filter_all"
-                        android:textColor="#FFFFFF"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        android:fontFamily="@font/misans" />
-
-                    <Space
-                        android:layout_width="0dp"
-                        android:layout_height="1dp"
-                        android:layout_weight="1" />
-
-                    <TextView
-                        android:id="@+id/compact_module_count"
-                        android:layout_width="wrap_content"
-                        android:layout_height="32dp"
-                        android:background="@drawable/bg_sphynix_card"
-                        android:gravity="center"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:textColor="#8A949E"
-                        android:textSize="11sp"
-                        android:fontFamily="@font/misans" />
-
-                </LinearLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:background="#1E2428" />
-
-                <FrameLayout
-                    android:id="@+id/modules_container"
-                    android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1"
-                    android:background="#121619">
-
-                    <androidx.recyclerview.widget.RecyclerView
-                        android:id="@+id/mods_grid_recycler"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:defaultFocusHighlightEnabled="false"
-                        android:focusable="false"
-                        android:clipToPadding="false"
-                        android:padding="12dp" />
-
-                    <LinearLayout
-                        android:id="@+id/empty_state"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
                         android:layout_gravity="center"
-                        android:gravity="center"
-                        android:orientation="vertical"
-                        android:visibility="gone">
-
-                        <FrameLayout
-                            android:layout_width="64dp"
-                            android:layout_height="64dp">
-
-                            <View
-                                android:layout_width="64dp"
-                                android:layout_height="64dp"
-                                android:background="@drawable/bg_sphynix_card" />
-
-                            <ImageView
-                                android:layout_width="32dp"
-                                android:layout_height="32dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_modules"
-                                android:tint="#3A444E" />
-                        </FrameLayout>
-
-                        <TextView
-                            android:id="@+id/empty_state_text"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:text="@string/mod_menu_no_mods"
-                            android:textColor="#5A656F"
-                            android:textSize="13sp"
-                            android:fontFamily="@font/misans" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="Try different filter or search"
-                            android:textColor="#3A444E"
-                            android:textSize="11sp"
-                            android:fontFamily="@font/misans" />
-
-                    </LinearLayout>
-
+                        android:contentDescription="@string/app_name"
+                        android:src="@mipmap/ic_launcher" />
                 </FrameLayout>
-
-                <ScrollView
-                    android:id="@+id/settings_container"
-                    android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1"
-                    android:background="#121619"
-                    android:fillViewport="true"
-                    android:visibility="gone">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginBottom="12dp"
-                            android:drawableStart="@drawable/ic_settings"
-                            android:drawablePadding="8dp"
-                            android:drawableTint="#4CAF50"
-                            android:text="GENERAL SETTINGS"
-                            android:textColor="#4CAF50"
-                            android:textSize="11sp"
-                            android:textStyle="bold"
-                            android:letterSpacing="0.08"
-                            android:fontFamily="@font/misans" />
-
-                        <LinearLayout
-                            android:id="@+id/setting_notifications"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:background="@drawable/bg_sphynix_card"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:padding="14dp">
-
-                            <FrameLayout
-                                android:layout_width="36dp"
-                                android:layout_height="36dp">
-
-                                <View
-                                    android:layout_width="36dp"
-                                    android:layout_height="36dp"
-                                    android:background="@drawable/bg_sphynix_icon" />
-
-                                <ImageView
-                                    android:layout_width="20dp"
-                                    android:layout_height="20dp"
-                                    android:layout_gravity="center"
-                                    android:src="@drawable/ic_notifications"
-                                    android:tint="#8A949E" />
-                            </FrameLayout>
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="12dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/mod_menu_notifications"
-                                    android:textColor="#FFFFFF"
-                                    android:textSize="13sp"
-                                    android:textStyle="bold"
-                                    android:fontFamily="@font/misans" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:text="@string/mod_menu_notifications_desc"
-                                    android:textColor="#6A7580"
-                                    android:textSize="11sp"
-                                    android:fontFamily="@font/misans" />
-
-                            </LinearLayout>
-
-                            <Switch
-                                android:id="@+id/switch_notifications"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:thumbTint="#4CAF50"
-                                android:trackTint="#3A444E" />
-
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:id="@+id/setting_pause_menu_only"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:background="@drawable/bg_sphynix_card"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:padding="14dp">
-
-                            <FrameLayout
-                                android:layout_width="36dp"
-                                android:layout_height="36dp">
-
-                                <View
-                                    android:layout_width="36dp"
-                                    android:layout_height="36dp"
-                                    android:background="@drawable/bg_sphynix_icon" />
-
-                                <ImageView
-                                    android:layout_width="20dp"
-                                    android:layout_height="20dp"
-                                    android:layout_gravity="center"
-                                    android:src="@drawable/ic_hud"
-                                    android:tint="#8A949E" />
-                            </FrameLayout>
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="12dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/mod_menu_pause_menu_only"
-                                    android:textColor="#FFFFFF"
-                                    android:textSize="13sp"
-                                    android:textStyle="bold"
-                                    android:fontFamily="@font/misans" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:text="@string/mod_menu_pause_menu_only_desc"
-                                    android:textColor="#6A7580"
-                                    android:textSize="11sp"
-                                    android:fontFamily="@font/misans" />
-
-                            </LinearLayout>
-
-                            <Switch
-                                android:id="@+id/switch_pause_menu_only"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:thumbTint="#4CAF50"
-                                android:trackTint="#3A444E" />
-
-                        </LinearLayout>
-
-                        <View
-                            android:layout_width="match_parent"
-                            android:layout_height="1dp"
-                            android:layout_marginTop="20dp"
-                            android:layout_marginBottom="16dp"
-                            android:background="#1E2428" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginBottom="12dp"
-                            android:drawableStart="@drawable/ic_modules"
-                            android:drawablePadding="8dp"
-                            android:drawableTint="#4CAF50"
-                            android:text="APPEARANCE"
-                            android:textColor="#4CAF50"
-                            android:textSize="11sp"
-                            android:textStyle="bold"
-                            android:letterSpacing="0.08"
-                            android:fontFamily="@font/misans" />
-
-                        <LinearLayout
-                            android:id="@+id/setting_compact_mod_menu"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginBottom="10dp"
-                            android:background="@drawable/bg_sphynix_card"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:padding="14dp">
-
-                            <FrameLayout
-                                android:layout_width="36dp"
-                                android:layout_height="36dp">
-
-                                <View
-                                    android:layout_width="36dp"
-                                    android:layout_height="36dp"
-                                    android:background="@drawable/bg_sphynix_icon" />
-
-                                <ImageView
-                                    android:layout_width="20dp"
-                                    android:layout_height="20dp"
-                                    android:layout_gravity="center"
-                                    android:src="@drawable/ic_menu"
-                                    android:tint="#8A949E" />
-                            </FrameLayout>
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="12dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/mod_menu_compact"
-                                    android:textColor="#FFFFFF"
-                                    android:textSize="13sp"
-                                    android:textStyle="bold"
-                                    android:fontFamily="@font/misans" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:text="@string/mod_menu_compact_desc"
-                                    android:textColor="#6A7580"
-                                    android:textSize="11sp"
-                                    android:fontFamily="@font/misans" />
-
-                            </LinearLayout>
-
-                            <Switch
-                                android:id="@+id/switch_compact_mod_menu"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:thumbTint="#4CAF50"
-                                android:trackTint="#3A444E" />
-
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:id="@+id/setting_mod_menu_opacity"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:background="@drawable/bg_sphynix_card"
-                            android:orientation="vertical"
-                            android:padding="14dp">
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal">
-
-                                <FrameLayout
-                                    android:layout_width="32dp"
-                                    android:layout_height="32dp">
-
-                                    <View
-                                        android:layout_width="32dp"
-                                        android:layout_height="32dp"
-                                        android:background="@drawable/bg_sphynix_icon" />
-
-                                    <ImageView
-                                        android:layout_width="18dp"
-                                        android:layout_height="18dp"
-                                        android:layout_gravity="center"
-                                        android:src="@drawable/ic_modules"
-                                        android:tint="#8A949E" />
-                                </FrameLayout>
-
-                                <TextView
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginStart="12dp"
-                                    android:layout_weight="1"
-                                    android:text="@string/mod_menu_opacity"
-                                    android:textColor="#FFFFFF"
-                                    android:textSize="13sp"
-                                    android:textStyle="bold"
-                                    android:fontFamily="@font/misans" />
-
-                                <TextView
-                                    android:id="@+id/text_mod_menu_opacity"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:background="@drawable/bg_sphynix_card_enabled"
-                                    android:paddingStart="10dp"
-                                    android:paddingTop="4dp"
-                                    android:paddingEnd="10dp"
-                                    android:paddingBottom="4dp"
-                                    android:text="@string/mod_menu_default_percent"
-                                    android:textColor="#FFFFFF"
-                                    android:textSize="11sp"
-                                    android:textStyle="bold"
-                                    android:fontFamily="@font/misans" />
-
-                            </LinearLayout>
-
-                            <SeekBar
-                                android:id="@+id/seekbar_mod_menu_opacity"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="12dp"
-                                android:max="100"
-                                android:min="70"
-                                android:progress="100"
-                                android:progressTint="#4CAF50"
-                                android:thumbTint="#4CAF50" />
-
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:id="@+id/setting_mod_menu_button_opacity"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:background="@drawable/bg_sphynix_card"
-                            android:orientation="vertical"
-                            android:padding="14dp">
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal">
-
-                                <FrameLayout
-                                    android:layout_width="32dp"
-                                    android:layout_height="32dp">
-
-                                    <View
-                                        android:layout_width="32dp"
-                                        android:layout_height="32dp"
-                                        android:background="@drawable/bg_sphynix_icon" />
-
-                                    <ImageView
-                                        android:layout_width="18dp"
-                                        android:layout_height="18dp"
-                                        android:layout_gravity="center"
-                                        android:src="@drawable/ic_leaf_logo"
-                                        android:tint="#8A949E" />
-                                </FrameLayout>
-
-                                <TextView
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginStart="12dp"
-                                    android:layout_weight="1"
-                                    android:text="@string/mod_menu_button_opacity"
-                                    android:textColor="#FFFFFF"
-                                    android:textSize="13sp"
-                                    android:textStyle="bold"
-                                    android:fontFamily="@font/misans" />
-
-                                <TextView
-                                    android:id="@+id/text_mod_menu_button_opacity"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:background="@drawable/bg_sphynix_card_enabled"
-                                    android:paddingStart="10dp"
-                                    android:paddingTop="4dp"
-                                    android:paddingEnd="10dp"
-                                    android:paddingBottom="4dp"
-                                    android:text="@string/mod_menu_default_percent"
-                                    android:textColor="#FFFFFF"
-                                    android:textSize="11sp"
-                                    android:textStyle="bold"
-                                    android:fontFamily="@font/misans" />
-
-                            </LinearLayout>
-
-                            <SeekBar
-                                android:id="@+id/seekbar_mod_menu_button_opacity"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="12dp"
-                                android:max="100"
-                                android:min="0"
-                                android:progress="100"
-                                android:progressTint="#4CAF50"
-                                android:thumbTint="#4CAF50" />
-
-                        </LinearLayout>
-
-                    </LinearLayout>
-                </ScrollView>
-
-                <FrameLayout
-                    android:id="@+id/mod_config_container"
-                    android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1"
-                    android:background="#121619"
-                    android:visibility="gone">
-
-                    <FrameLayout
-                        android:id="@+id/mod_config_content"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent" />
-                </FrameLayout>
-
-            </LinearLayout>
-
-        </LinearLayout>
-
-    </androidx.cardview.widget.CardView>
-
-    <androidx.cardview.widget.CardView
-        android:id="@+id/hud_editor_tools"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top|center_horizontal"
-        android:layout_marginTop="20dp"
-        android:visibility="gone"
-        app:cardBackgroundColor="#F0121619"
-        app:cardCornerRadius="16dp"
-        app:cardElevation="12dp">
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingStart="14dp"
-            android:paddingTop="10dp"
-            android:paddingEnd="10dp"
-            android:paddingBottom="10dp">
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
 
                 <LinearLayout
-                    android:id="@+id/hud_editor_drag_handle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:minWidth="170dp"
-                    android:minHeight="56dp"
-                    android:layout_marginEnd="12dp"
-                    android:background="@drawable/bg_sphynix_card_enabled"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:paddingTop="8dp"
-                    android:paddingBottom="8dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:contentDescription="@string/hud_editor_drag_description">
+                    android:layout_marginStart="10dp"
+                    android:orientation="vertical">
 
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:layout_marginEnd="8dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_drag_handle"
-                        android:tint="#FFFFFF" />
-
-                    <LinearLayout
+                    <TextView
+                        style="@style/JmeTitleText"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:importantForAccessibility="noHideDescendants">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/mod_menu_hud_editor"
-                            android:textColor="#FFFFFF"
-                            android:textSize="13sp"
-                            android:textStyle="bold"
-                            android:fontFamily="@font/misans" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="@string/hud_editor_drag_hint"
-                            android:textColor="#C8E6C9"
-                            android:textSize="11sp"
-                            android:fontFamily="@font/misans" />
-
-                    </LinearLayout>
+                        android:text="MOD MENU" />
                 </LinearLayout>
-
-                <ImageButton
-                    android:id="@+id/btn_hud_save"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:layout_marginEnd="8dp"
-                    android:background="@drawable/bg_sphynix_card_enabled"
-                    android:contentDescription="@string/save"
-                    android:padding="10dp"
-                    android:src="@drawable/ic_check"
-                    android:tint="#FFFFFF" />
-
-                <ImageButton
-                    android:id="@+id/btn_hud_reset"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:layout_marginEnd="8dp"
-                    android:background="@drawable/bg_sphynix_card"
-                    android:contentDescription="@string/reset"
-                    android:padding="10dp"
-                    android:src="@drawable/ic_delete"
-                    android:tint="#FF6B6B" />
-
-                <ImageButton
-                    android:id="@+id/btn_hud_cancel"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_sphynix_card"
-                    android:contentDescription="@string/cancel"
-                    android:padding="10dp"
-                    android:src="@drawable/ic_close"
-                    android:tint="#FFFFFF" />
-
             </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="12dp"
+                android:background="@color/jme_hairline_bottom" />
+
+            <!-- MENU section -->
+            <TextView
+                style="@style/JmeSectionHeader"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="6dp"
+                android:text="MENU" />
+
+            <TextView
+                android:id="@+id/nav_modules"
+                android:layout_width="match_parent"
+                android:layout_height="22dp"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="10dp"
+                android:layout_marginBottom="3dp"
+                android:background="@drawable/bg_jme_button_highlighted"
+                android:defaultFocusHighlightEnabled="false"
+                android:drawableStart="@drawable/ic_modules"
+                android:drawablePadding="8dp"
+                android:drawableTint="@color/jme_text_white"
+                android:ellipsize="end"
+                android:gravity="center_vertical"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:singleLine="true"
+                android:text="@string/mod_menu_modules"
+                style="@style/JmeButtonText" />
+
+            <ImageButton
+                android:id="@+id/nav_modules_compact"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center_horizontal"
+                android:background="@drawable/bg_jme_close_button"
+                android:contentDescription="@string/mod_menu_modules"
+                android:defaultFocusHighlightEnabled="false"
+                android:padding="7dp"
+                android:scaleType="center"
+                android:src="@drawable/ic_modules"
+                android:tint="@color/jme_text_white"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/nav_hud_editor"
+                android:layout_width="match_parent"
+                android:layout_height="22dp"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="10dp"
+                android:layout_marginBottom="3dp"
+                android:background="@drawable/bg_jme_button"
+                android:defaultFocusHighlightEnabled="false"
+                android:drawableStart="@drawable/ic_edit"
+                android:drawablePadding="8dp"
+                android:drawableTint="@color/jme_text_grey"
+                android:ellipsize="end"
+                android:gravity="center_vertical"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:singleLine="true"
+                android:text="@string/mod_menu_hud_editor"
+                style="@style/JmeButtonText"
+                android:textColor="@color/jme_text_grey" />
+
+            <ImageButton
+                android:id="@+id/nav_hud_editor_compact"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="3dp"
+                android:background="@drawable/bg_jme_close_button"
+                android:contentDescription="@string/mod_menu_hud_editor"
+                android:defaultFocusHighlightEnabled="false"
+                android:padding="7dp"
+                android:scaleType="center"
+                android:src="@drawable/ic_edit"
+                android:tint="@color/jme_text_grey"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/nav_settings"
+                android:layout_width="match_parent"
+                android:layout_height="22dp"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="10dp"
+                android:layout_marginBottom="3dp"
+                android:background="@drawable/bg_jme_button"
+                android:defaultFocusHighlightEnabled="false"
+                android:drawableStart="@drawable/ic_settings"
+                android:drawablePadding="8dp"
+                android:drawableTint="@color/jme_text_grey"
+                android:ellipsize="end"
+                android:gravity="center_vertical"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:singleLine="true"
+                android:text="@string/settings"
+                style="@style/JmeButtonText"
+                android:textColor="@color/jme_text_grey" />
+
+            <ImageButton
+                android:id="@+id/nav_settings_compact"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="3dp"
+                android:background="@drawable/bg_jme_close_button"
+                android:contentDescription="@string/settings"
+                android:defaultFocusHighlightEnabled="false"
+                android:padding="7dp"
+                android:scaleType="center"
+                android:src="@drawable/ic_settings"
+                android:tint="@color/jme_text_grey"
+                android:visibility="gone" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="12dp"
+                android:background="@color/jme_hairline_bottom" />
+
+            <!-- INFO section (footer text) -->
+            <TextView
+                style="@style/JmeSectionHeader"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="6dp"
+                android:text="INFO" />
+
+            <TextView
+                style="@style/JmeBodyText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="12dp"
+                android:layout_marginBottom="6dp"
+                android:background="@drawable/bg_jme_panel_inset"
+                android:lineSpacingMultiplier="1.2"
+                android:padding="10dp"
+                android:text="V Client · Mod Menu" />
+
+            <Space
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="4dp">
+
+                <View
+                    android:layout_width="6dp"
+                    android:layout_height="6dp"
+                    android:background="@color/jme_accent" />
 
                 <TextView
-                    android:id="@+id/text_hud_button_size"
-                    android:layout_width="90dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/overlay_button_size"
-                    android:textColor="#4CAF50"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:fontFamily="@font/misans" />
-
-                <SeekBar
-                    android:id="@+id/seekbar_hud_button_size"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:max="100"
-                    android:min="20"
-                    android:progress="56"
-                    android:progressTint="#4CAF50"
-                    android:thumbTint="#4CAF50" />
-
+                    android:layout_marginStart="8dp"
+                    android:text="by V Client"
+                    android:textColor="@color/jme_text_dim"
+                    android:textSize="10sp" />
             </LinearLayout>
 
         </LinearLayout>
-    </androidx.cardview.widget.CardView>
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="match_parent"
+            android:background="@color/jme_hairline_bottom" />
+
+        <!-- ============================================================ -->
+        <!-- Main content area (modules / settings / config)             -->
+        <!-- ============================================================ -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@color/jme_panel_inset"
+            android:orientation="vertical">
+
+            <!-- Java-style title bar -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="28dp"
+                android:background="@drawable/bg_jme_title_bar"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="10dp"
+                android:paddingEnd="6dp">
+
+                <TextView
+                    style="@style/JmeTitleText"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/mod_menu_modules" />
+
+                <TextView
+                    android:id="@+id/module_count_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="20dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_jme_button"
+                    android:gravity="center"
+                    android:minWidth="56dp"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:textColor="@color/jme_text_grey"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <ImageButton
+                    android:id="@+id/btn_close_menu"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:background="@drawable/bg_jme_close_button"
+                    android:contentDescription="@string/logcat_close"
+                    android:padding="4dp"
+                    android:src="@drawable/ic_close"
+                    android:tint="@color/jme_text_white" />
+            </LinearLayout>
+
+            <!-- Search bar row -->
+            <LinearLayout
+                android:id="@+id/search_container"
+                android:layout_width="match_parent"
+                android:layout_height="34dp"
+                android:background="@color/jme_panel_top"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="22dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_jme_panel_inset"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="4dp">
+
+                    <ImageView
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:src="@drawable/ic_search"
+                        android:tint="@color/jme_text_dim" />
+
+                    <EditText
+                        android:id="@+id/search_input"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:background="@android:color/transparent"
+                        android:hint="@string/mod_menu_search_hint"
+                        android:imeOptions="actionSearch"
+                        android:inputType="text"
+                        android:singleLine="true"
+                        android:textColor="@color/jme_text_white"
+                        android:textColorHint="@color/jme_text_dim"
+                        android:textSize="11sp"
+                        android:includeFontPadding="false" />
+
+                    <ImageButton
+                        android:id="@+id/btn_clear_search"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:background="@drawable/bg_jme_close_button"
+                        android:padding="3dp"
+                        android:src="@drawable/ic_close"
+                        android:tint="@color/jme_text_dim"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+            </LinearLayout>
+
+            <!-- Config header (shown when a mod is being configured) -->
+            <LinearLayout
+                android:id="@+id/config_header"
+                android:layout_width="match_parent"
+                android:layout_height="34dp"
+                android:background="@color/jme_panel_top"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:visibility="gone">
+
+                <ImageButton
+                    android:id="@+id/btn_back_to_modules"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:background="@drawable/bg_jme_close_button"
+                    android:padding="4dp"
+                    android:src="@drawable/ic_arrow_back"
+                    android:tint="@color/jme_text_white" />
+
+                <TextView
+                    android:id="@+id/config_title"
+                    style="@style/JmeTitleText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp" />
+            </LinearLayout>
+
+            <!-- Filter chips row (Java-style buttons) -->
+            <HorizontalScrollView
+                android:id="@+id/filter_bar"
+                android:layout_width="match_parent"
+                android:layout_height="34dp"
+                android:background="@color/jme_panel_top"
+                android:overScrollMode="never"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp">
+
+                    <TextView
+                        android:id="@+id/filter_all"
+                        android:layout_width="wrap_content"
+                        android:layout_height="20dp"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/bg_jme_chip_selected"
+                        android:defaultFocusHighlightEnabled="false"
+                        android:gravity="center"
+                        android:minWidth="48dp"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:text="@string/filter_all"
+                        android:textColor="@color/jme_text_white"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/filter_favorites"
+                        android:layout_width="wrap_content"
+                        android:layout_height="20dp"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/bg_jme_chip"
+                        android:defaultFocusHighlightEnabled="false"
+                        android:drawableStart="@drawable/ic_star"
+                        android:drawablePadding="4dp"
+                        android:drawableTint="@color/jme_text_yellow"
+                        android:gravity="center"
+                        android:minWidth="64dp"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="10dp"
+                        android:text="@string/mod_menu_favorites"
+                        android:textColor="@color/jme_text_grey"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/filter_enabled"
+                        android:layout_width="wrap_content"
+                        android:layout_height="20dp"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/bg_jme_chip"
+                        android:defaultFocusHighlightEnabled="false"
+                        android:drawableStart="@drawable/ic_check"
+                        android:drawablePadding="4dp"
+                        android:drawableTint="@color/jme_accent"
+                        android:gravity="center"
+                        android:minWidth="64dp"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="10dp"
+                        android:text="@string/mod_menu_filter_enabled"
+                        android:textColor="@color/jme_text_grey"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </HorizontalScrollView>
+
+            <LinearLayout
+                android:id="@+id/compact_filter_bar"
+                android:layout_width="match_parent"
+                android:layout_height="34dp"
+                android:background="@color/jme_panel_top"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/compact_filter_selector"
+                    android:layout_width="wrap_content"
+                    android:layout_height="20dp"
+                    android:background="@drawable/bg_jme_chip_selected"
+                    android:defaultFocusHighlightEnabled="false"
+                    android:drawableEnd="@drawable/ic_arrow_down"
+                    android:drawablePadding="6dp"
+                    android:drawableTint="@color/jme_text_white"
+                    android:gravity="center_vertical"
+                    android:minWidth="80dp"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="8dp"
+                    android:text="@string/filter_all"
+                    android:textColor="@color/jme_text_white"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <Space
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/compact_module_count"
+                    android:layout_width="wrap_content"
+                    android:layout_height="20dp"
+                    android:background="@drawable/bg_jme_chip"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:textColor="@color/jme_text_grey"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Hairline divider between header row and grid -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/jme_hairline_bottom" />
+
+            <!-- ======================================================== -->
+            <!-- Modules grid                                             -->
+            <!-- ======================================================== -->
+            <FrameLayout
+                android:id="@+id/modules_container"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="@color/jme_panel_inset">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/mods_grid_recycler"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipToPadding="false"
+                    android:defaultFocusHighlightEnabled="false"
+                    android:focusable="false"
+                    android:padding="10dp" />
+
+                <LinearLayout
+                    android:id="@+id/empty_state"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <FrameLayout
+                        android:layout_width="56dp"
+                        android:layout_height="56dp"
+                        android:background="@drawable/bg_jme_slot">
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_modules"
+                            android:tint="@color/jme_text_dim" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/empty_state_text"
+                        style="@style/JmeBodyText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="@string/mod_menu_no_mods" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:text="Try a different filter or search"
+                        android:textColor="@color/jme_text_dim"
+                        android:textSize="10sp" />
+                </LinearLayout>
+            </FrameLayout>
+
+            <!-- ======================================================== -->
+            <!-- Settings panel                                           -->
+            <!-- ======================================================== -->
+            <ScrollView
+                android:id="@+id/settings_container"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="@color/jme_panel_inset"
+                android:fillViewport="true"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="10dp">
+
+                    <!-- GENERAL section -->
+                    <TextView
+                        style="@style/JmeSectionHeader"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="2dp"
+                        android:layout_marginBottom="6dp"
+                        android:text="GENERAL" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_jme_panel_inset"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="10dp">
+
+                        <FrameLayout
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:background="@drawable/bg_jme_slot">
+
+                            <ImageView
+                                android:layout_width="14dp"
+                                android:layout_height="14dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_notifications"
+                                android:tint="@color/jme_text_grey" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/JmeButtonText"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/mod_menu_notifications" />
+
+                            <TextView
+                                style="@style/JmeBodyText"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/mod_menu_notifications_desc"
+                                android:textColor="@color/jme_text_dim"
+                                android:textSize="10sp" />
+                        </LinearLayout>
+
+                        <Switch
+                            android:id="@+id/switch_notifications"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:thumbTint="@color/jme_accent"
+                            android:trackTint="#55555555" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_jme_panel_inset"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="10dp">
+
+                        <FrameLayout
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:background="@drawable/bg_jme_slot">
+
+                            <ImageView
+                                android:layout_width="14dp"
+                                android:layout_height="14dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_hud"
+                                android:tint="@color/jme_text_grey" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/JmeButtonText"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/mod_menu_pause_menu_only" />
+
+                            <TextView
+                                style="@style/JmeBodyText"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/mod_menu_pause_menu_only_desc"
+                                android:textColor="@color/jme_text_dim"
+                                android:textSize="10sp" />
+                        </LinearLayout>
+
+                        <Switch
+                            android:id="@+id/switch_pause_menu_only"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:thumbTint="@color/jme_accent"
+                            android:trackTint="#55555555" />
+                    </LinearLayout>
+
+                    <!-- APPEARANCE section -->
+                    <TextView
+                        style="@style/JmeSectionHeader"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="2dp"
+                        android:layout_marginTop="14dp"
+                        android:layout_marginBottom="6dp"
+                        android:text="APPEARANCE" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_jme_panel_inset"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="10dp">
+
+                        <FrameLayout
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:background="@drawable/bg_jme_slot">
+
+                            <ImageView
+                                android:layout_width="14dp"
+                                android:layout_height="14dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_menu"
+                                android:tint="@color/jme_text_grey" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/JmeButtonText"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/mod_menu_compact" />
+
+                            <TextView
+                                style="@style/JmeBodyText"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/mod_menu_compact_desc"
+                                android:textColor="@color/jme_text_dim"
+                                android:textSize="10sp" />
+                        </LinearLayout>
+
+                        <Switch
+                            android:id="@+id/switch_compact_mod_menu"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:thumbTint="@color/jme_accent"
+                            android:trackTint="#55555555" />
+                    </LinearLayout>
+
+                    <!-- Opacity sliders -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_jme_panel_inset"
+                        android:orientation="vertical"
+                        android:padding="10dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                style="@style/JmeButtonText"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/mod_menu_opacity" />
+
+                            <TextView
+                                android:id="@+id/text_mod_menu_opacity"
+                                android:layout_width="wrap_content"
+                                android:layout_height="18dp"
+                                android:background="@drawable/bg_jme_chip_selected"
+                                android:gravity="center"
+                                android:minWidth="40dp"
+                                android:paddingStart="8dp"
+                                android:paddingEnd="8dp"
+                                android:text="@string/mod_menu_default_percent"
+                                android:textColor="@color/jme_text_white"
+                                android:textSize="10sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <SeekBar
+                            android:id="@+id/seekbar_mod_menu_opacity"
+                            style="@style/JmeSeekBar"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:max="100"
+                            android:min="70"
+                            android:progress="100" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_jme_panel_inset"
+                        android:orientation="vertical"
+                        android:padding="10dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                style="@style/JmeButtonText"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/mod_menu_button_opacity" />
+
+                            <TextView
+                                android:id="@+id/text_mod_menu_button_opacity"
+                                android:layout_width="wrap_content"
+                                android:layout_height="18dp"
+                                android:background="@drawable/bg_jme_chip_selected"
+                                android:gravity="center"
+                                android:minWidth="40dp"
+                                android:paddingStart="8dp"
+                                android:paddingEnd="8dp"
+                                android:text="@string/mod_menu_default_percent"
+                                android:textColor="@color/jme_text_white"
+                                android:textSize="10sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <SeekBar
+                            android:id="@+id/seekbar_mod_menu_button_opacity"
+                            style="@style/JmeSeekBar"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:max="100"
+                            android:min="0"
+                            android:progress="100" />
+                    </LinearLayout>
+                </LinearLayout>
+            </ScrollView>
+
+            <!-- ======================================================== -->
+            <!-- Mod config screen                                        -->
+            <!-- ======================================================== -->
+            <FrameLayout
+                android:id="@+id/mod_config_container"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="@color/jme_panel_inset"
+                android:visibility="gone">
+
+                <FrameLayout
+                    android:id="@+id/mod_config_content"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+            </FrameLayout>
+
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- ================================================================ -->
+    <!-- HUD editor tools (Java-style floating action bar)                -->
+    <!-- ================================================================ -->
+    <LinearLayout
+        android:id="@+id/hud_editor_tools"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/bg_jme_panel"
+        android:orientation="vertical"
+        android:paddingStart="6dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="6dp"
+        android:paddingBottom="6dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/hud_editor_drag_handle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_jme_button_highlighted"
+                android:clickable="true"
+                android:contentDescription="@string/hud_editor_drag_description"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="32dp"
+                android:minWidth="140dp"
+                android:orientation="horizontal"
+                android:paddingStart="8dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="4dp">
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:layout_marginEnd="6dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_drag_handle"
+                    android:tint="@color/jme_text_white" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:importantForAccessibility="noHideDescendants"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/JmeButtonText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/mod_menu_hud_editor" />
+
+                    <TextView
+                        style="@style/JmeBodyText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/hud_editor_drag_hint"
+                        android:textColor="@color/jme_text_green"
+                        android:textSize="9sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btn_hud_save"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/bg_jme_button_on"
+                android:contentDescription="@string/save"
+                android:padding="5dp"
+                android:src="@drawable/ic_check"
+                android:tint="@color/jme_text_white" />
+
+            <ImageButton
+                android:id="@+id/btn_hud_reset"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/bg_jme_button"
+                android:contentDescription="@string/reset"
+                android:padding="5dp"
+                android:src="@drawable/ic_delete"
+                android:tint="@color/jme_text_grey" />
+
+            <ImageButton
+                android:id="@+id/btn_hud_cancel"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:background="@drawable/bg_jme_button"
+                android:contentDescription="@string/cancel"
+                android:padding="5dp"
+                android:src="@drawable/ic_close"
+                android:tint="@color/jme_text_grey" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/text_hud_button_size"
+                android:layout_width="76dp"
+                android:layout_height="wrap_content"
+                android:text="@string/overlay_button_size"
+                android:textColor="@color/jme_text_green"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <SeekBar
+                android:id="@+id/seekbar_hud_button_size"
+                style="@style/JmeSeekBar"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:max="100"
+                android:min="20"
+                android:progress="56" />
+        </LinearLayout>
+    </LinearLayout>
 
 </FrameLayout>

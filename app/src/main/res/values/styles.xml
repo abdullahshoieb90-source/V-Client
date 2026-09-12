@@ -25,4 +25,74 @@
         <item name="cornerSize">10dp</item>
     </style>
 
+    <!-- ===== Minecraft Java Edition-style widget styles ===== -->
+
+    <!-- Title text used in panels (uppercase, white, slightly letter-spaced) -->
+    <style name="JmeTitleText">
+        <item name="android:textColor">@color/jme_text_white</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.04</item>
+        <item name="android:shadowColor">@color/jme_title_shadow</item>
+        <item name="android:shadowDx">0</item>
+        <item name="android:shadowDy">2</item>
+        <item name="android:shadowRadius">2</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <!-- Section header text used inside panels (small, grey, letter-spaced) -->
+    <style name="JmeSectionHeader">
+        <item name="android:textColor">@color/jme_text_dim</item>
+        <item name="android:textSize">10sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.15</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <!-- Body text inside panels -->
+    <style name="JmeBodyText">
+        <item name="android:textColor">@color/jme_text_grey</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <!-- Primary button text (white, with shadow) -->
+    <style name="JmeButtonText">
+        <item name="android:textColor">@color/jme_text_white</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:shadowColor">#FF000000</item>
+        <item name="android:shadowDx">0</item>
+        <item name="android:shadowDy">1</item>
+        <item name="android:shadowRadius">0</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <!-- Disabled body / button text -->
+    <style name="JmeDisabledText">
+        <item name="android:textColor">@color/jme_text_dim</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:shadowColor">#FF000000</item>
+        <item name="android:shadowDx">0</item>
+        <item name="android:shadowDy">1</item>
+        <item name="android:shadowRadius">0</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <!-- Tooltip body text -->
+    <style name="JmeTooltipText">
+        <item name="android:textColor">@color/jme_text_white</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <!-- SeekBar styled like a Minecraft slider -->
+    <style name="JmeSeekBar" parent="Widget.AppCompat.SeekBar">
+        <item name="android:progressDrawable">@drawable/seekbar_jme_style</item>
+        <item name="android:thumb">@drawable/thumb_jme_seekbar</item>
+        <item name="android:minHeight">12dp</item>
+        <item name="android:maxHeight">12dp</item>
+    </style>
+
 </resources>
