@@ -29,9 +29,14 @@ V Client enables you to import your official Minecraft APK and run it directly w
 
 - **APK Import & Installation-Free Launching** – Import your official Minecraft APK and run it directly without system installation
 - **SO Module Loading** – Load external native SO modules to extend or enhance Minecraft features and performance
+- **Inbuilt Game Modules** – Hitbox, Crosshair, Inventory HUD, Armor, CommentKey and Command Hotkey ship inside the launcher and appear in the in-game mod menu with their own toggles, keybinds, settings and HUD Editor elements
 - **Multi-Version Management & Version Isolation** – Manage multiple Minecraft versions independently, with separated configurations and data
 - **Multiple Xbox Account Management** – Manage multiple Xbox accounts inside the launcher and switch between them seamlessly
 - **Resource Pack & World Management** – Import, export, and back up your resource packs and worlds with the built-in manager
+
+> **Note:** The inbuilt game modules live in `app/src/main/cpp/vclientmodules` and are
+> ported from BedrockToolsPlus, so that directory is licensed under the GNU GPL-3.0
+> (see its `LICENSE` file) instead of the Apache License 2.0 used by the rest of the app.
 
 ---
 

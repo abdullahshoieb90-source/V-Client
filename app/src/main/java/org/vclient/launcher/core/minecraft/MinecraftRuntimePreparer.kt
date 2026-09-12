@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.os.Build
+import android.util.Log
 import org.vclient.launcher.core.mods.ModManager
+import org.vclient.launcher.core.mods.inbuilt.InbuiltNativeMod
 import org.vclient.launcher.core.versions.GameVersion
 import org.vclient.launcher.preloader.PreloaderInput
 import org.vclient.launcher.preloader.PreloaderSignatureRulesManager
@@ -69,6 +71,18 @@ object MinecraftRuntimePreparer {
         val signatureRulesFile = PreloaderSignatureRulesManager.getRulesFile(context.applicationContext)
         PreloaderInput.configureSignatureRules(signatureRulesFile, version.versionCode)
         trace.mark("Preloader signature rules configured", signatureRulesFile?.absolutePath ?: "<none>")
+
+        // The inbuilt native mod has to be registered with the preloader before Minecraft's own
+        // libraries are loaded: it watches dlopen to know when libminecraftpe.so is in the
+        // process, and only then resolves its signatures and installs its hooks.
+        listener.onProgress(42, "Loading inbuilt game modules")
+        val inbuiltModLoaded = try {
+            InbuiltNativeMod.installAndLoad(context)
+        } catch (throwable: Throwable) {
+            Log.w("MinecraftRuntimePreparer", "Failed to load the inbuilt native mod", throwable)
+            false
+        }
+        trace.mark("Inbuilt native mod load finished", if (inbuiltModLoaded) "loaded" else "skipped")
 
         listener.onLog("Loading native libraries")
         loadMinecraftLibraries(gameManager, version, listener, trace)
