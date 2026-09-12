@@ -649,20 +649,56 @@ public class SettingsActivity extends BaseActivity {
     private void updateBgImageUI() {
         if (bgImageStatus == null) return;
         boolean hasBackgroundImage = personalizationManager.hasBackgroundImage();
+        boolean hasCustom = personalizationManager.hasCustomBackgroundImage();
+        boolean isDefaultAppIcon = personalizationManager.isUsingDefaultAppIconBackground();
+
         View effectControls = findViewById(R.id.bg_image_effect_controls);
         if (effectControls != null) {
             effectControls.setVisibility(hasBackgroundImage ? View.VISIBLE : View.GONE);
         }
 
         if (hasBackgroundImage) {
-            bgImageStatus.setText(R.string.bg_image_selected);
+            if (isDefaultAppIcon) {
+                // Show app icon as default background
+                try {
+                    bgImageStatus.setText(R.string.bg_image_default_app_icon);
+                } catch (Exception e) {
+                    bgImageStatus.setText("App icon as background (default)");
+                }
+            } else if (hasCustom) {
+                bgImageStatus.setText(R.string.bg_image_selected);
+            } else {
+                bgImageStatus.setText(R.string.bg_image_selected);
+            }
+
             if (bgImagePreview != null) {
                 if (personalizationManager.applyBackgroundImageToView(bgImagePreview)) {
                     bgImagePreview.setVisibility(View.VISIBLE);
+                } else {
+                    // Fallback to app icon resource directly if bitmap loading fails
+                    try {
+                        bgImagePreview.setImageResource(R.mipmap.ic_launcher);
+                        bgImagePreview.setVisibility(View.VISIBLE);
+                    } catch (Exception ignored) {
+                        bgImagePreview.setVisibility(View.GONE);
+                    }
                 }
             }
             View btnClear = findViewById(R.id.btn_clear_bg_image);
-            if (btnClear != null) btnClear.setVisibility(View.VISIBLE);
+            if (btnClear != null) {
+                // Only show clear/reset when custom image is set; when default app icon, hide clear or show reset
+                if (hasCustom) {
+                    btnClear.setVisibility(View.VISIBLE);
+                    if (btnClear instanceof Button) {
+                        ((Button) btnClear).setText(R.string.clear);
+                    }
+                } else if (isDefaultAppIcon) {
+                    // Default app icon is active - hide clear button or keep hidden
+                    btnClear.setVisibility(View.GONE);
+                } else {
+                    btnClear.setVisibility(View.VISIBLE);
+                }
+            }
         } else {
             bgImageStatus.setText(R.string.bg_image_none);
             if (bgImagePreview != null) {
