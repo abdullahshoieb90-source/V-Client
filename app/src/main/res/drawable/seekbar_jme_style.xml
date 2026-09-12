@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SeekBar styling that mimics a Minecraft slider:
+    Track: dark groove with thin highlight/shadow lines
+    Progress: solid green
+    Thumb: small grey rectangle with classic border
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape android:shape="rectangle">
+            <solid android:color="#FF1F1F1F" />
+            <stroke android:width="1dp" android:color="#FF8B8B8B" />
+        </shape>
+    </item>
+    <item android:id="@android:id/secondaryProgress">
+        <shape android:shape="rectangle">
+            <solid android:color="#FF1F1F1F" />
+        </shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <clip>
+            <shape android:shape="rectangle">
+                <solid android:color="#FF2E7D32" />
+                <stroke android:width="1dp" android:color="#FF55FF55" />
+            </shape>
+        </clip>
+    </item>
+</layer-list>

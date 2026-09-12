@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Background scrim with the Minecraft pause-menu-like blurred darkness.
+    Two stacked layers: bottom dim, top a subtle vertical gradient.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/jme_scrim" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#33000000"
+                android:endColor="#00000000" />
+        </shape>
+    </item>
+</layer-list>

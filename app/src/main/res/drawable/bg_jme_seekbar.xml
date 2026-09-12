@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Java-style slider track (dark groove with highlight + shadow on each edge) -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:height="6dp" android:gravity="center_vertical">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/jme_btn_bottom" />
+        </shape>
+    </item>
+    <item android:height="1dp" android:gravity="top">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/jme_btn_top" />
+        </shape>
+    </item>
+</layer-list>
