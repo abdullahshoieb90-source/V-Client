@@ -28,6 +28,25 @@ public class AboutActivity extends BaseActivity {
         findViewById(R.id.nav_tab_about).setOnClickListener(v -> {});
     }
 
+    private void setupGitHubLink() {
+        View chip = findViewById(R.id.about_github_chip);
+        if (chip == null) return;
+        // The repository URL lives in the about_footer_github string ("GitHub: <url>").
+        String footer = getString(R.string.about_footer_github);
+        int idx = footer.indexOf("https://");
+        if (idx < 0) {
+            chip.setVisibility(View.GONE);
+            return;
+        }
+        final String repoUrl = footer.substring(idx).trim();
+        chip.setOnClickListener(v -> {
+            try {
+                startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(repoUrl)));
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
     private void showAppVersion() {
         TextView versionView = findViewById(R.id.about_version);
         if (versionView == null) return;
