@@ -18,6 +18,8 @@ namespace bedrocktools::inventoryhud {
 
 using slotdecor::SlotRect;
 
+// The player container starts with the hotbar in slots 0-8; this module draws
+// neither the hotbar nor a hotbar overlay, it just skips that row.
 inline constexpr std::size_t HotbarSlotCount = 9;
 inline constexpr std::size_t FirstGridSlot = HotbarSlotCount; // container slot 9
 inline constexpr std::size_t GridSlotCount = 27;              // container slots 9-35
