@@ -10,5 +10,4 @@ if(ANDROID)
 endif()
 
 add_subdirectory(preloader)
-add_subdirectory(vclientmodules)
 add_subdirectory(libHttpClient/Build/libHttpClient.Android)

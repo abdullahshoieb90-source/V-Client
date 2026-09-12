@@ -284,12 +284,6 @@ public class SettingsActivity extends BaseActivity {
         switchForegroundService.setChecked(fs.isForegroundServiceEnabled());
         switchForegroundService.setOnCheckedChangeListener((btn, checked) -> fs.setForegroundServiceEnabled(checked));
 
-        SwitchMaterial switchInbuiltModules = findViewById(R.id.switch_inbuilt_modules);
-        if (switchInbuiltModules != null) {
-            switchInbuiltModules.setChecked(fs.isInbuiltGameModulesEnabled());
-            switchInbuiltModules.setOnCheckedChangeListener((btn, checked) -> fs.setInbuiltGameModulesEnabled(checked));
-        }
-
         SwitchMaterial switchCrashUpload = findViewById(R.id.switch_crash_upload);
         switchCrashUpload.setChecked(fs.isCrashUploadEnabled());
         switchCrashUpload.setOnCheckedChangeListener((btn, checked) -> {
@@ -503,14 +497,6 @@ public class SettingsActivity extends BaseActivity {
             switchForegroundService.setThumbTintList(new ColorStateList(states, new int[]{accent, 0xFFAAAAAA}));
             int trackChecked = Color.argb(100, Color.red(accent), Color.green(accent), Color.blue(accent));
             switchForegroundService.setTrackTintList(new ColorStateList(states, new int[]{trackChecked, 0xFF555555}));
-        }
-
-        SwitchMaterial switchInbuiltModules = findViewById(R.id.switch_inbuilt_modules);
-        if (switchInbuiltModules != null && accent != 0) {
-            int[][] states = {{android.R.attr.state_checked}, {}};
-            switchInbuiltModules.setThumbTintList(new ColorStateList(states, new int[]{accent, 0xFFAAAAAA}));
-            int trackChecked = Color.argb(100, Color.red(accent), Color.green(accent), Color.blue(accent));
-            switchInbuiltModules.setTrackTintList(new ColorStateList(states, new int[]{trackChecked, 0xFF555555}));
         }
 
         SwitchMaterial switchManagedLogin = findViewById(R.id.switch_managed_login);

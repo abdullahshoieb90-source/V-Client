@@ -659,8 +659,6 @@ Migration must complete before V Client can continue.</string>
     <string name="dialog_message_exit_app">Are you sure you want to exit?</string>
     <string name="dialog_positive_exit">Exit</string>
     <string name="show_logcat_overlay">Logcat overlay</string>
-    <string name="inbuilt_game_modules">Inbuilt game modules</string>
-    <string name="inbuilt_game_modules_desc">Adds the Hitbox, Crosshair, Inventory HUD, Armor, CommentKey and Command Hotkey modules to the mod menu. Turn this off if a module crashes or slows the game down; it takes effect on the next launch.</string>
     <string name="foreground_service">Foreground service</string>
     <string name="foreground_service_desc">Keep Minecraft running when you switch apps by preventing Bedrock from suspending the active session and keeping the process, CPU, and Wi-Fi active.</string>
     <string name="foreground_service_warning">Note: May make your phone heat up faster and increase battery usage.</string>
