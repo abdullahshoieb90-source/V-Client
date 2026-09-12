@@ -244,7 +244,7 @@
                 android:background="@drawable/bg_jme_panel_inset"
                 android:lineSpacingMultiplier="1.2"
                 android:padding="10dp"
-                android:text="V Client · Java-style Mod Menu" />
+                android:text="V Client · Mod Menu" />
 
             <Space
                 android:layout_width="match_parent"
