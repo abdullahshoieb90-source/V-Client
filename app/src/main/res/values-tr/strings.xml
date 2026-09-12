@@ -482,7 +482,7 @@ V Client\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</stri
     <string name="back">Geri</string>
 
     <!-- Splash -->
-    <string name="splash_logo_desc">Yaprak logosu</string>
+    <string name="splash_logo_desc">V Client logosu</string>
     <string name="minecraft_loading_title">Minecraft Başlatılıyor</string>
     <string name="minecraft_loading_subtitle">Oyun dosyaları ve etkin modlar hazırlanıyor</string>
     <string name="minecraft_loading_status_preparing">Oyun hazırlanıyor</string>

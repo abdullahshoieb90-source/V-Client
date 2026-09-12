@@ -5,10 +5,8 @@ import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
-import android.net.Uri;
 import android.os.AsyncTask;
 import android.os.Bundle;
-import android.util.Base64;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -36,7 +34,6 @@ import org.vclient.launcher.preloader.PreloaderSignatureRulesManager;
 import org.vclient.launcher.settings.FeatureSettings;
 import org.vclient.launcher.ui.animation.DynamicAnim;
 import org.vclient.launcher.ui.dialogs.LogcatOverlayManager;
-import org.vclient.launcher.util.GithubReleaseUpdater;
 import org.vclient.launcher.util.LanguageManager;
 import org.vclient.launcher.util.LauncherStorage;
 import org.vclient.launcher.util.PermissionsHandler;
@@ -52,10 +49,6 @@ public class SettingsActivity extends BaseActivity {
     private PermissionsHandler permissionsHandler;
     private ActivityResultLauncher<Intent> permissionResultLauncher;
     private ActivityResultLauncher<Intent> bgImagePickerLauncher;
-    private int updateButtonTapCount = 0;
-    private long lastUpdateButtonTapTime = 0;
-    private static final int EASTER_EGG_TAP_COUNT = 3;
-    private static final long TAP_TIMEOUT_MS = 2000;
 
     private TextView tabBasic;
     private TextView tabPersonalize;
@@ -131,7 +124,6 @@ public class SettingsActivity extends BaseActivity {
         setupPersonalizeSection();
         setupUpdatesSection();
         setupMigrationSection();
-        setupAboutSection();
 
         TextView[] tabs = getSettingsTabs();
         if (selectedTabIndex >= tabs.length) {
@@ -484,12 +476,6 @@ public class SettingsActivity extends BaseActivity {
             btnSelectImage.setTextColor(Color.WHITE);
         }
         
-        Button btnCheckUpdate = findViewById(R.id.btn_check_update);
-        if (btnCheckUpdate != null && accent != 0) {
-            btnCheckUpdate.setBackgroundTintList(ColorStateList.valueOf(accent));
-            btnCheckUpdate.setTextColor(Color.WHITE);
-        }
-
         Button btnUpdatePreloaderSigs = findViewById(R.id.btn_update_preloader_sigs);
         if (btnUpdatePreloaderSigs != null && accent != 0) {
             btnUpdatePreloaderSigs.setBackgroundTintList(ColorStateList.valueOf(accent));
@@ -697,9 +683,6 @@ public class SettingsActivity extends BaseActivity {
         } catch (PackageManager.NameNotFoundException ignored) {
         }
 
-        Button btnCheckUpdate = findViewById(R.id.btn_check_update);
-        btnCheckUpdate.setOnClickListener(v -> handleUpdateButtonClick());
-
         preloaderSigsLastUpdateText = findViewById(R.id.preloader_sigs_last_update);
         preloaderSigsUpdateButton = findViewById(R.id.btn_update_preloader_sigs);
         refreshPreloaderSigsLastUpdateUi();
@@ -842,43 +825,6 @@ public class SettingsActivity extends BaseActivity {
                 }
             });
         });
-    }
-
-    private void setupAboutSection() {
-        findViewById(R.id.settings_btn_github).setOnClickListener(v ->
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/LiteLDev/LeviLaunchroid"))));
-
-        findViewById(R.id.settings_btn_discord).setOnClickListener(v ->
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://discord.gg/jsnzw4ueAt"))));
-    }
-
-    private void handleUpdateButtonClick() {
-        long currentTime = System.currentTimeMillis();
-
-        if (currentTime - lastUpdateButtonTapTime > TAP_TIMEOUT_MS) {
-            updateButtonTapCount = 0;
-        }
-
-        updateButtonTapCount++;
-        lastUpdateButtonTapTime = currentTime;
-
-        if (updateButtonTapCount >= EASTER_EGG_TAP_COUNT) {
-            updateButtonTapCount = 0;
-            triggerEasterEgg();
-        } else {
-            new GithubReleaseUpdater(this, "LiteLDev", "LeviLaunchroid", permissionResultLauncher).checkUpdate();
-        }
-    }
-
-    private void triggerEasterEgg() {
-        try {
-            String encoded = "aHR0cHM6Ly95b3V0dS5iZS9GdHV0TEE2M0NwOD9zaT1CSExEWHZLOTZPZ1A0NUI4";
-            String url = new String(Base64.decode(encoded, Base64.DEFAULT));
-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-            startActivity(intent);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
     }
 
     private void setupNavBar() {

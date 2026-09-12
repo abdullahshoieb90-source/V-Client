@@ -47,7 +47,6 @@ import org.vclient.launcher.ui.dialogs.PlayStoreValidationDialog;
 import org.vclient.launcher.ui.views.MainViewModel;
 import org.vclient.launcher.ui.views.MainViewModelFactory;
 import org.vclient.launcher.util.ApkImportManager;
-import org.vclient.launcher.util.GithubReleaseUpdater;
 import org.vclient.launcher.util.LanguageManager;
 import org.vclient.launcher.util.InstanceShortcutManager;
 import org.vclient.launcher.util.LauncherStorage;
@@ -162,9 +161,6 @@ import okhttp3.OkHttpClient;
         closeLauncherRestartAfterFirstDraw();
         setupNavBar();
         setupManagersAndHandlers();
-        if (!isInstanceShortcutIntent()) {
-            new GithubReleaseUpdater(this, "LiteLDev", "LeviLaunchroid", permissionResultLauncher).checkUpdateOnLaunch();
-        }
         showEulaIfNeeded();
         setupOnBackPressedCallback();
 

@@ -797,26 +797,6 @@
                             android:background="@color/divider"
                             android:alpha="0.3" />
 
-                        <Button
-                            android:id="@+id/btn_check_update"
-                            android:layout_width="wrap_content"
-                            android:layout_height="40dp"
-                            android:text="@string/check_update"
-                            android:fontFamily="@font/misans"
-                            android:textSize="13sp"
-                            android:textColor="@color/on_primary"
-                            android:backgroundTint="@color/primary"
-                            android:paddingHorizontal="20dp"
-                            android:textAllCaps="false" />
-
-                        <View
-                            android:layout_width="match_parent"
-                            android:layout_height="1dp"
-                            android:layout_marginTop="14dp"
-                            android:layout_marginBottom="14dp"
-                            android:background="@color/divider"
-                            android:alpha="0.3" />
-
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
@@ -897,27 +877,6 @@
                                 android:textColor="@color/text_secondary"
                                 android:textSize="12sp" />
                         </LinearLayout>
-
-                        <ImageView
-                            android:id="@+id/settings_btn_github"
-                            android:layout_width="28dp"
-                            android:layout_height="28dp"
-                            android:layout_marginEnd="12dp"
-                            android:src="@drawable/ic_github"
-                            android:contentDescription="@string/github"
-                            android:clickable="true"
-                            android:focusable="true"
-                            app:tint="@color/text_secondary" />
-
-                        <ImageView
-                            android:id="@+id/settings_btn_discord"
-                            android:layout_width="28dp"
-                            android:layout_height="28dp"
-                            android:src="@drawable/ic_discord"
-                            android:contentDescription="@string/discord"
-                            android:clickable="true"
-                            android:focusable="true"
-                            app:tint="@color/text_secondary" />
                     </LinearLayout>
                 </LinearLayout>
 
