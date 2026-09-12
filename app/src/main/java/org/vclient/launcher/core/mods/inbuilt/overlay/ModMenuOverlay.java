@@ -152,7 +152,8 @@ public class ModMenuOverlay {
     }
 
     private int getAccentColor() {
-        return 0xFF35AC69;
+        // Sphynix green theme
+        return 0xFF4CAF50;
     }
     
     public interface ModMenuCallback {
@@ -462,7 +463,8 @@ public class ModMenuOverlay {
         
         adapter = new ModMenuAdapter();
         adapter.setCompactMode(compactMode);
-        modsLayoutManager = new GridLayoutManager(activity, compactMode ? 1 : 4);
+        // Sphynix style: 2 columns for cards, 1 for compact list
+        modsLayoutManager = new GridLayoutManager(activity, compactMode ? 1 : 2);
         modsLayoutManager.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
             @Override
             public int getSpanSize(int position) {
@@ -811,7 +813,7 @@ public class ModMenuOverlay {
     private void setCompactMode(boolean compact) {
         compactMode = compact;
         if (modsLayoutManager != null) {
-            modsLayoutManager.setSpanCount(compact ? 1 : 4);
+            modsLayoutManager.setSpanCount(compact ? 1 : 2);
         }
         if (adapter != null) {
             adapter.setCompactMode(compact);
@@ -854,12 +856,12 @@ public class ModMenuOverlay {
 
         if (modMenuSidebar != null) {
             ViewGroup.LayoutParams params = modMenuSidebar.getLayoutParams();
-            params.width = dp(compact ? 62 : 150);
+            params.width = dp(compact ? 62 : 160);
             modMenuSidebar.setLayoutParams(params);
             if (modMenuSidebar instanceof android.widget.LinearLayout) {
                 ((android.widget.LinearLayout) modMenuSidebar).setGravity(compact ? Gravity.TOP | Gravity.CENTER_HORIZONTAL : Gravity.NO_GRAVITY);
             }
-            modMenuSidebar.setPadding(0, dp(14), 0, dp(14));
+            modMenuSidebar.setPadding(0, dp(16), 0, dp(16));
         }
         if (modMenuLogo != null) modMenuLogo.setVisibility(compact ? View.GONE : View.VISIBLE);
 
@@ -1035,37 +1037,39 @@ public class ModMenuOverlay {
 
     private void updateFilterButton(TextView view, boolean selected) {
         if (view == null) return;
-        view.setTextColor(selected ? getAccentColor() : 0xFFA8B0B8);
-        view.setAlpha(1f);
-        Drawable background = view.getBackground();
-        if (background != null) {
-            background.mutate().setTint(selected ? 0x3335AC69 : 0xFF24282C);
+        // Sphynix style: green when selected, dark when not
+        if (selected) {
+            view.setTextColor(0xFFFFFFFF);
+            view.setBackgroundResource(R.drawable.bg_sphynix_card_enabled);
+        } else {
+            view.setTextColor(0xFF8A949E);
+            view.setBackgroundResource(R.drawable.bg_sphynix_card);
         }
+        view.setAlpha(1f);
     }
 
     private void updateNavigationItem(TextView fullView, ImageButton compactView, boolean selected) {
-        int color = selected ? getAccentColor() : 0xFFA8B0B8;
+        // Sphynix style navigation: green background when selected
         if (fullView != null) {
-            fullView.setTextColor(color);
-            fullView.setAlpha(selected ? 1f : 0.82f);
-            fullView.setCompoundDrawableTintList(ColorStateList.valueOf(color));
-            TypedValue typedValue = new TypedValue();
-            if (activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, typedValue, true)) {
-                fullView.setBackgroundResource(typedValue.resourceId);
+            if (selected) {
+                fullView.setTextColor(0xFFFFFFFF);
+                fullView.setBackgroundResource(R.drawable.bg_sphynix_card_enabled);
+                fullView.setCompoundDrawableTintList(ColorStateList.valueOf(0xFFFFFFFF));
+                fullView.setAlpha(1f);
+            } else {
+                fullView.setTextColor(0xFF8A949E);
+                fullView.setBackgroundResource(R.drawable.bg_sphynix_card);
+                fullView.setCompoundDrawableTintList(ColorStateList.valueOf(0xFF8A949E));
+                fullView.setAlpha(0.9f);
             }
         }
         if (compactView != null) {
             compactView.setAlpha(selected ? 1f : 0.88f);
-            compactView.setImageTintList(ColorStateList.valueOf(color));
+            compactView.setImageTintList(ColorStateList.valueOf(selected ? 0xFFFFFFFF : 0xFF8A949E));
             if (selected) {
-                compactView.setBackgroundResource(R.drawable.bg_mod_menu_nav_compact_selected);
+                compactView.setBackgroundResource(R.drawable.bg_sphynix_card_enabled);
             } else {
-                TypedValue typedValue = new TypedValue();
-                if (activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, typedValue, true)) {
-                    compactView.setBackgroundResource(typedValue.resourceId);
-                } else {
-                    compactView.setBackground(null);
-                }
+                compactView.setBackgroundResource(R.drawable.bg_sphynix_card);
             }
         }
     }

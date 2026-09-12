@@ -2,33 +2,47 @@
 <androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="56dp"
+    android:layout_height="72dp"
     android:layout_marginStart="4dp"
-    android:layout_marginTop="3dp"
+    android:layout_marginTop="4dp"
     android:layout_marginEnd="4dp"
-    android:layout_marginBottom="3dp"
+    android:layout_marginBottom="4dp"
     android:defaultFocusHighlightEnabled="false"
-    app:cardBackgroundColor="#24282C"
-    app:cardCornerRadius="8dp"
-    app:cardElevation="2dp">
+    app:cardBackgroundColor="@android:color/transparent"
+    app:cardCornerRadius="10dp"
+    app:cardElevation="0dp">
 
     <LinearLayout
+        android:id="@+id/mod_card_root"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:background="@drawable/bg_sphynix_card"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="9dp"
-        android:paddingEnd="6dp">
+        android:paddingStart="10dp"
+        android:paddingEnd="8dp">
 
-        <ImageView
-            android:id="@+id/mod_card_icon"
-            android:layout_width="26dp"
-            android:layout_height="26dp" />
+        <FrameLayout
+            android:layout_width="36dp"
+            android:layout_height="36dp">
+
+            <View
+                android:id="@+id/mod_card_icon_bg"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_sphynix_icon" />
+
+            <ImageView
+                android:id="@+id/mod_card_icon"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center" />
+        </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="10dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -39,8 +53,21 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="#F1F4F6"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/misans" />
+
+            <TextView
+                android:id="@+id/mod_card_desc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="#7A858F"
+                android:textSize="10sp"
+                android:fontFamily="@font/misans"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/mod_card_group"
@@ -49,45 +76,47 @@
                 android:layout_marginTop="1dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="#7F8993"
+                android:textColor="#5A656F"
                 android:textSize="9sp"
+                android:fontFamily="@font/misans"
                 android:visibility="gone" />
 
         </LinearLayout>
 
+        <com.google.android.material.switchmaterial.SwitchMaterial
+            android:id="@+id/mod_card_switch"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:thumbTint="@color/primary"
+            android:trackTint="#555555" />
+
         <TextView
             android:id="@+id/mod_card_status"
             android:layout_width="wrap_content"
-            android:layout_height="22dp"
-            android:layout_marginStart="5dp"
-            android:background="@drawable/bg_mod_status_disabled"
-            android:gravity="center"
-            android:minWidth="48dp"
-            android:paddingStart="7dp"
-            android:paddingEnd="7dp"
-            android:textSize="9sp"
-            android:textStyle="bold" />
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
 
         <ImageButton
             android:id="@+id/mod_card_config"
-            android:layout_width="27dp"
-            android:layout_height="27dp"
-            android:layout_marginStart="2dp"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_marginStart="4dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:defaultFocusHighlightEnabled="false"
             android:padding="5dp"
             android:src="@drawable/ic_settings"
-            android:tint="#A8B0B8" />
+            android:tint="#6A7580" />
 
         <ImageButton
             android:id="@+id/mod_card_favorite"
-            android:layout_width="27dp"
-            android:layout_height="27dp"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:defaultFocusHighlightEnabled="false"
             android:padding="5dp"
             android:src="@drawable/ic_star"
-            android:tint="#A8B0B8" />
+            android:tint="#5A656F" />
 
     </LinearLayout>
 

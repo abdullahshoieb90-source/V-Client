@@ -1,6 +1,7 @@
 package org.vclient.launcher.core.mods.inbuilt.overlay;
 
 import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.graphics.Typeface;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -14,6 +15,8 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.switchmaterial.SwitchMaterial;
 
 import org.vclient.launcher.R;
 import org.vclient.launcher.core.mods.inbuilt.UnifiedMod;
@@ -30,6 +33,11 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private static final int VIEW_TYPE_GROUP = 0;
     private static final int VIEW_TYPE_MOD = 1;
     private static final int VIEW_TYPE_MOD_COMPACT = 2;
+
+    // Sphynix green theme
+    private static final int GREEN_ACCENT = 0xFF4CAF50;
+    private static final int GREEN_DARK = 0xFF2E7D32;
+    private static final int GREEN_LIGHT_BG = 0xFF1E2E26;
 
     private final List<MenuItem> items = new ArrayList<>();
     private final Map<String, Boolean> toggleStates = new HashMap<>();
@@ -138,20 +146,25 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     @Override
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         if (viewType == VIEW_TYPE_GROUP) {
+            // Sphynix style group header
             TextView title = new TextView(parent.getContext());
             float density = parent.getResources().getDisplayMetrics().density;
             RecyclerView.LayoutParams params = new RecyclerView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, (int) (34 * density));
-            params.setMargins((int) (8 * density), (int) (6 * density),
-                (int) (8 * density), 0);
+                ViewGroup.LayoutParams.MATCH_PARENT, (int) (38 * density));
+            params.setMargins((int) (8 * density), (int) (12 * density),
+                (int) (8 * density), (int) (4 * density));
             title.setLayoutParams(params);
             title.setGravity(Gravity.CENTER_VERTICAL);
-            title.setPadding((int) (6 * density), 0, (int) (6 * density), 0);
-            title.setTextColor(0xFF35AC69);
-            title.setTextSize(11);
+            title.setPadding((int) (12 * density), 0, (int) (12 * density), 0);
+            title.setTextColor(GREEN_ACCENT);
+            title.setTextSize(12);
             title.setTypeface(null, Typeface.BOLD);
             title.setSingleLine(true);
             title.setEllipsize(TextUtils.TruncateAt.END);
+            title.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_modules, 0, 0, 0);
+            title.setCompoundDrawablePadding((int)(8*density));
+            title.setCompoundDrawableTintList(ColorStateList.valueOf(GREEN_ACCENT));
+            title.setBackgroundResource(R.drawable.bg_sphynix_card);
             return new GroupViewHolder(title);
         }
 
@@ -166,7 +179,8 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
         MenuItem item = items.get(position);
         if (item.isGroup()) {
-            ((GroupViewHolder) holder).title.setText(item.groupName);
+            GroupViewHolder gh = (GroupViewHolder) holder;
+            gh.title.setText(item.groupName != null ? item.groupName.toUpperCase() : "MODULES");
             return;
         }
 
@@ -174,39 +188,85 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         UnifiedMod mod = item.mod;
 
         modHolder.name.setText(mod.getName());
-        if (modHolder.groupText != null) {
-            modHolder.groupText.setVisibility(item.showGroupLabel ? View.VISIBLE : View.GONE);
-            if (item.showGroupLabel) {
-                modHolder.groupText.setText(mod.getGroupName());
+        
+        // Description - Sphynix style shows description
+        if (modHolder.desc != null) {
+            String desc = mod.getDescription();
+            if (desc != null && !desc.trim().isEmpty()) {
+                modHolder.desc.setText(desc);
+                modHolder.desc.setVisibility(View.VISIBLE);
+            } else {
+                modHolder.desc.setText(getDefaultDesc(mod));
+                modHolder.desc.setVisibility(View.VISIBLE);
             }
         }
 
+        if (modHolder.groupText != null) {
+            boolean show = item.showGroupLabel || (!compactMode && mod.getGroupName() != null && !mod.getGroupName().isEmpty());
+            if (show && item.showGroupLabel) {
+                modHolder.groupText.setText(mod.getGroupName());
+                modHolder.groupText.setVisibility(View.VISIBLE);
+            } else if (modHolder.groupText.getId() == R.id.mod_card_group && !compactMode) {
+                // In Sphynix card, show group as subtle label only if needed, otherwise hide
+                modHolder.groupText.setVisibility(View.GONE);
+            } else {
+                modHolder.groupText.setVisibility(item.showGroupLabel ? View.VISIBLE : View.GONE);
+                if (item.showGroupLabel) {
+                    modHolder.groupText.setText(mod.getGroupName());
+                }
+            }
+        }
+
+        // Icon handling - Sphynix style with background tint
         if (mod.getSource() == UnifiedMod.Source.INBUILT) {
             modHolder.icon.setImageResource(ModIconHelper.getModIcon(mod.getId()));
             modHolder.icon.setImageTintList(null);
-            modHolder.icon.setColorFilter(null);
+            modHolder.icon.clearColorFilter();
         } else {
             modHolder.icon.setImageResource(R.drawable.ic_modules);
-            modHolder.icon.setImageTintList(null);
-            modHolder.icon.setColorFilter(null);
+            modHolder.icon.setImageTintList(ColorStateList.valueOf(Color.WHITE));
         }
 
         boolean isEnabled = toggleStates.getOrDefault(mod.getStableKey(), false);
-        updateStatusView(modHolder, isEnabled);
-        updateFavoriteView(modHolder, favoriteStates.getOrDefault(mod.getStableKey(), false));
+        boolean isFavorite = favoriteStates.getOrDefault(mod.getStableKey(), false);
 
+        updateSwitchState(modHolder, isEnabled);
+        updateFavoriteView(modHolder, isFavorite);
+        updateCardState(modHolder, isEnabled);
+
+        // Toggle via switch
+        if (modHolder.toggleSwitch != null) {
+            modHolder.toggleSwitch.setOnCheckedChangeListener(null);
+            modHolder.toggleSwitch.setChecked(isEnabled);
+            modHolder.toggleSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                toggleStates.put(mod.getStableKey(), isChecked);
+                updateCardState(modHolder, isChecked);
+                if (listener != null) {
+                    listener.onToggle(mod, isChecked);
+                }
+            });
+        }
+
+        // Also allow clicking whole card to toggle
         View.OnClickListener toggleClick = v -> {
             boolean newState = !toggleStates.getOrDefault(mod.getStableKey(), false);
             toggleStates.put(mod.getStableKey(), newState);
-            updateStatusView(modHolder, newState);
+            updateSwitchState(modHolder, newState);
+            updateCardState(modHolder, newState);
             if (listener != null) {
                 listener.onToggle(mod, newState);
             }
         };
 
-        modHolder.itemView.setOnClickListener(toggleClick);
-        modHolder.statusText.setOnClickListener(toggleClick);
-        modHolder.icon.setOnClickListener(toggleClick);
+        if (modHolder.root != null) {
+            modHolder.root.setOnClickListener(toggleClick);
+        } else {
+            modHolder.itemView.setOnClickListener(toggleClick);
+        }
+
+        if (modHolder.icon != null) {
+            modHolder.icon.setOnClickListener(toggleClick);
+        }
 
         modHolder.favoriteBtn.setOnClickListener(v -> {
             boolean favorite = !favoriteStates.getOrDefault(mod.getStableKey(), false);
@@ -227,8 +287,27 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         } else {
             modHolder.configBtn.setVisibility(View.GONE);
         }
+    }
 
-        updateCardState(modHolder, isEnabled);
+    private String getDefaultDesc(UnifiedMod mod) {
+        // Provide meaningful default descriptions for inbuilt mods - Sphynix style
+        String id = mod.getId();
+        if (id == null) return "Sphynix module";
+        switch (id) {
+            case "quick_drop": return "Drop items quickly";
+            case "camera": return "Toggle camera perspective";
+            case "hud": return "Hide HUD elements";
+            case "autosprint": return "Automatically sprint";
+            case "zoom": return "Zoom in view";
+            case "fps_display": return "Show FPS counter";
+            case "cps_display": return "Show CPS counter";
+            case "snaplook": return "Quick 180° look";
+            case "virtual_cursor": return "Virtual mouse control";
+            case "gyro": return "Gyroscope camera control";
+            case "more_buttons": return "Custom on-screen buttons";
+            case "hotbar_slot": return "Hotbar slot selector";
+            default: return mod.getSource() == UnifiedMod.Source.INBUILT ? "Inbuilt module" : "External module";
+        }
     }
 
     @Override
@@ -238,51 +317,59 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     }
 
     private void updateFavoriteView(ModViewHolder holder, boolean favorite) {
-        int color = favorite ? 0xFFFFC107 : 0xFFA8B0B8;
+        int color = favorite ? 0xFFFFC107 : 0xFF5A656F;
         holder.favoriteBtn.setImageTintList(ColorStateList.valueOf(color));
-        holder.favoriteBtn.setAlpha(favorite ? 1f : 0.9f);
+        holder.favoriteBtn.setAlpha(favorite ? 1f : 0.7f);
         holder.favoriteBtn.setContentDescription(holder.favoriteBtn.getContext().getString(
             favorite ? R.string.mod_menu_unfavorite : R.string.mod_menu_favorite));
     }
 
-    private void updateStatusView(ModViewHolder holder, boolean enabled) {
-        int accent = 0xFF35AC69;
-
-        if (enabled) {
-            holder.statusText.setText(R.string.mod_status_enabled);
-            holder.statusText.setTextColor(accent);
-            holder.statusText.setBackgroundResource(R.drawable.bg_mod_status_enabled);
-            holder.statusText.getBackground().setTint(android.graphics.Color.argb(40, 
-                android.graphics.Color.red(accent), 
-                android.graphics.Color.green(accent), 
-                android.graphics.Color.blue(accent)));
-        } else {
-            holder.statusText.setText(R.string.mod_status_disabled);
-            holder.statusText.setTextColor(0xFFB4BBC3);
-            holder.statusText.setBackgroundResource(R.drawable.bg_mod_status_disabled);
-            holder.statusText.getBackground().setTintList(null);
+    private void updateSwitchState(ModViewHolder holder, boolean enabled) {
+        if (holder.toggleSwitch != null) {
+            holder.toggleSwitch.setChecked(enabled);
+            // Green theme for switch
+            int[][] states = {{android.R.attr.state_checked}, {}};
+            int thumbColorChecked = GREEN_ACCENT;
+            int thumbColorUnchecked = 0xFF8A949E;
+            int trackColorChecked = Color.argb(80, Color.red(GREEN_ACCENT), Color.green(GREEN_ACCENT), Color.blue(GREEN_ACCENT));
+            int trackColorUnchecked = 0xFF3A444E;
+            holder.toggleSwitch.setThumbTintList(new ColorStateList(states, new int[]{thumbColorChecked, thumbColorUnchecked}));
+            holder.toggleSwitch.setTrackTintList(new ColorStateList(states, new int[]{trackColorChecked, trackColorUnchecked}));
         }
-        updateCardState(holder, enabled);
-    }
-
-    private void updateCardState(ModViewHolder holder, boolean enabled) {
-        holder.itemView.setAlpha(1f);
-        holder.icon.setAlpha(enabled ? 1f : 0.8f);
-        holder.name.setTextColor(enabled ? 0xFFF1F4F6 : 0xFFD6DCE2);
-        
-        if (holder.itemView instanceof androidx.cardview.widget.CardView) {
-            androidx.cardview.widget.CardView cv = (androidx.cardview.widget.CardView) holder.itemView;
-            
-            if (enabled) {
-                cv.setCardBackgroundColor(0xFF28302D);
-                cv.setCardElevation(6f);
-            } else {
-                cv.setCardBackgroundColor(0xFF24282C);
-                cv.setCardElevation(2f);
+        if (holder.statusText != null) {
+            if (holder.statusText.getVisibility() == View.VISIBLE) {
+                holder.statusText.setText(enabled ? R.string.mod_status_enabled : R.string.mod_status_disabled);
+                holder.statusText.setTextColor(enabled ? GREEN_ACCENT : 0xFF7A858F);
             }
         }
     }
 
+    private void updateCardState(ModViewHolder holder, boolean enabled) {
+        holder.itemView.setAlpha(1f);
+        if (holder.icon != null) {
+            holder.icon.setAlpha(enabled ? 1f : 0.6f);
+        }
+        if (holder.name != null) {
+            holder.name.setTextColor(enabled ? 0xFFF1F4F6 : 0xFF9AA5B0);
+        }
+        if (holder.desc != null) {
+            holder.desc.setTextColor(enabled ? 0xFF8A949E : 0xFF6A7580);
+        }
+
+        // Sphynix style: card background changes when enabled
+        if (holder.root != null) {
+            holder.root.setBackgroundResource(enabled ? R.drawable.bg_sphynix_card_enabled : R.drawable.bg_sphynix_card);
+        }
+
+        // Icon background tint
+        if (holder.iconBg != null) {
+            holder.iconBg.setBackgroundResource(enabled ? R.drawable.bg_sphynix_icon_enabled : R.drawable.bg_sphynix_icon);
+        }
+
+        if (holder.icon != null && enabled) {
+            holder.icon.setImageTintList(ColorStateList.valueOf(Color.WHITE));
+        }
+    }
 
     @Override
     public long getItemId(int position) {
@@ -340,21 +427,30 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     }
 
     static class ModViewHolder extends RecyclerView.ViewHolder {
+        View root;
+        View iconBg;
         ImageView icon;
         TextView name;
+        TextView desc;
         TextView statusText;
         TextView groupText;
         ImageButton favoriteBtn;
         ImageButton configBtn;
+        SwitchMaterial toggleSwitch;
 
         ModViewHolder(View itemView) {
             super(itemView);
+            root = itemView.findViewById(R.id.mod_card_root);
+            if (root == null) root = itemView;
+            iconBg = itemView.findViewById(R.id.mod_card_icon_bg);
             icon = itemView.findViewById(R.id.mod_card_icon);
             name = itemView.findViewById(R.id.mod_card_name);
+            desc = itemView.findViewById(R.id.mod_card_desc);
             statusText = itemView.findViewById(R.id.mod_card_status);
             groupText = itemView.findViewById(R.id.mod_card_group);
             favoriteBtn = itemView.findViewById(R.id.mod_card_favorite);
             configBtn = itemView.findViewById(R.id.mod_card_config);
+            toggleSwitch = itemView.findViewById(R.id.mod_card_switch);
         }
     }
 }
