@@ -403,7 +403,7 @@ A migração deve ser concluída antes que o V Client continue.</string>
     <string name="game_version_select_title">Selecione a Versão do Jogo</string>
     <string name="back">Voltar</string>
 
-    <string name="splash_logo_desc">Logo da folha</string>
+    <string name="splash_logo_desc">Logo do V Client</string>
     <string name="minecraft_loading_title">Iniciando Minecraft</string>
     <string name="minecraft_loading_subtitle">Preparando bibliotecas nativas e mods ativados</string>
     <string name="minecraft_loading_status_preparing">Preparando runtime</string>
