@@ -72,6 +72,23 @@ object MinecraftRuntimePreparer {
 
         listener.onLog("Loading native libraries")
         loadMinecraftLibraries(gameManager, version, listener, trace)
+        trace.mark("Minecraft library loading finished")
+
+        // Register the built-in mod AFTER the game libraries are loaded. The
+        // vendored module runtime then finds libminecraftpe.so already loaded
+        // and resolves its signatures immediately, instead of installing a
+        // permanent dlopen hook on the process (which the in-game mod menu
+        // path would otherwise hit). Must run before enableLoadedMods() in
+        // MinecraftActivity.
+        try {
+            if (org.vclient.launcher.core.mods.builtin.BuiltInMod.ensureLoaded(context)) {
+                trace.mark("Built-in mod registered")
+            } else {
+                trace.mark("Built-in mod registration failed")
+            }
+        } catch (throwable: Throwable) {
+            trace.mark("Built-in mod registration skipped", throwable.message ?: "unknown error")
+        }
 
         listener.onProgress(78, "Loading in-game features")
         listener.onLog("Loading in-game features")
