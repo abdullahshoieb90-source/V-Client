@@ -34,7 +34,7 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private static final int VIEW_TYPE_MOD = 1;
     private static final int VIEW_TYPE_MOD_COMPACT = 2;
 
-    // Sphynix green theme
+    // V Client green theme
     private static final int GREEN_ACCENT = 0xFF4CAF50;
     private static final int GREEN_DARK = 0xFF2E7D32;
     private static final int GREEN_LIGHT_BG = 0xFF1E2E26;
@@ -146,7 +146,7 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     @Override
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         if (viewType == VIEW_TYPE_GROUP) {
-            // Sphynix style group header
+            // V Client style group header
             TextView title = new TextView(parent.getContext());
             float density = parent.getResources().getDisplayMetrics().density;
             RecyclerView.LayoutParams params = new RecyclerView.LayoutParams(
@@ -189,7 +189,7 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
         modHolder.name.setText(mod.getName());
         
-        // Description - Sphynix style shows description
+        // Description - shows description
         if (modHolder.desc != null) {
             String desc = mod.getDescription();
             if (desc != null && !desc.trim().isEmpty()) {
@@ -207,7 +207,7 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 modHolder.groupText.setText(mod.getGroupName());
                 modHolder.groupText.setVisibility(View.VISIBLE);
             } else if (modHolder.groupText.getId() == R.id.mod_card_group && !compactMode) {
-                // In Sphynix card, show group as subtle label only if needed, otherwise hide
+                // In V Client card, show group as subtle label only if needed, otherwise hide
                 modHolder.groupText.setVisibility(View.GONE);
             } else {
                 modHolder.groupText.setVisibility(item.showGroupLabel ? View.VISIBLE : View.GONE);
@@ -217,7 +217,7 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             }
         }
 
-        // Icon handling - Sphynix style with background tint
+        // Icon handling - with background tint
         if (mod.getSource() == UnifiedMod.Source.INBUILT) {
             modHolder.icon.setImageResource(ModIconHelper.getModIcon(mod.getId()));
             modHolder.icon.setImageTintList(null);
@@ -290,9 +290,9 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     }
 
     private String getDefaultDesc(UnifiedMod mod) {
-        // Provide meaningful default descriptions for inbuilt mods - Sphynix style
+        // Provide meaningful default descriptions for inbuilt mods
         String id = mod.getId();
-        if (id == null) return "Sphynix module";
+        if (id == null) return "V Client module";
         switch (id) {
             case "quick_drop": return "Drop items quickly";
             case "camera": return "Toggle camera perspective";
@@ -356,7 +356,7 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             holder.desc.setTextColor(enabled ? 0xFF8A949E : 0xFF6A7580);
         }
 
-        // Sphynix style: card background changes when enabled
+        // Card background changes when enabled
         if (holder.root != null) {
             holder.root.setBackgroundResource(enabled ? R.drawable.bg_sphynix_card_enabled : R.drawable.bg_sphynix_card);
         }

@@ -98,21 +98,35 @@ public class ModMenuOverlay {
     
     private void crossfade(View view) {
         view.setAlpha(0f);
-        view.setTranslationX(30f);
+        view.setTranslationX(16f);
         view.animate()
             .alpha(1f)
             .translationX(0f)
-            .setDuration(250)
+            .setDuration(120)
             .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f))
             .start();
     }
 
     private void animateMenuEnter(final View menuContainer) {
         menuContainer.setAlpha(0f);
-        menuContainer.setScaleX(0.85f);
-        menuContainer.setScaleY(0.85f);
+        menuContainer.setScaleX(0.96f);
+        menuContainer.setScaleY(0.96f);
         
         menuContainer.post(() -> {
+            if (menuContainer.getWidth() == 0 || menuContainer.getHeight() == 0) {
+                // Fallback if not measured yet – skip pivot calc
+                int opacity = InbuiltModManager.getInstance(activity).getModMenuOpacity();
+                float targetAlpha = opacity / 100f;
+                menuContainer.animate()
+                    .alpha(targetAlpha)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(120)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.2f))
+                    .withLayer()
+                    .start();
+                return;
+            }
             menuContainer.setPivotX(menuContainer.getWidth() / 2f);
             menuContainer.setPivotY(menuContainer.getHeight() / 2f);
             
@@ -123,8 +137,8 @@ public class ModMenuOverlay {
                 .alpha(targetAlpha)
                 .scaleX(1f)
                 .scaleY(1f)
-                .setDuration(220)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f))
+                .setDuration(140)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.2f))
                 .withLayer()
                 .start();
         });
@@ -136,10 +150,10 @@ public class ModMenuOverlay {
         
         menuContainer.animate()
             .alpha(0f)
-            .scaleX(0.85f)
-            .scaleY(0.85f)
-            .setDuration(180)
-            .setInterpolator(new android.view.animation.AccelerateInterpolator(1.5f))
+            .scaleX(0.96f)
+            .scaleY(0.96f)
+            .setDuration(110)
+            .setInterpolator(new android.view.animation.AccelerateInterpolator(1.2f))
             .withLayer()
             .setListener(new android.animation.AnimatorListenerAdapter() {
                 @Override
@@ -152,7 +166,7 @@ public class ModMenuOverlay {
     }
 
     private int getAccentColor() {
-        // Sphynix green theme
+        // V Client green theme
         return 0xFF4CAF50;
     }
     
@@ -183,6 +197,7 @@ public class ModMenuOverlay {
         if (isShowing || activity.isFinishing() || activity.isDestroyed()) return;
         
         try {
+            long start = System.currentTimeMillis();
             overlayView = LayoutInflater.from(activity).inflate(R.layout.overlay_mod_menu, null);
             
             int uiOptions = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
@@ -202,7 +217,6 @@ public class ModMenuOverlay {
             });
             
             setupViews();
-            loadMods();
             
             wmParams = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
@@ -223,12 +237,15 @@ public class ModMenuOverlay {
             isShowing = true;
             
             overlayView.setAlpha(0f);
-            overlayView.animate().alpha(1f).setDuration(220).start();
+            overlayView.animate().alpha(1f).setDuration(110).start();
             
             View menuContainer = overlayView.findViewById(R.id.mod_menu_container);
             if (menuContainer != null) {
                 animateMenuEnter(menuContainer);
             }
+
+            // Load mods asynchronously to avoid blocking UI open
+            handler.post(this::loadModsAsync);
         } catch (Exception e) {
             showFallback();
         }
@@ -241,7 +258,6 @@ public class ModMenuOverlay {
         
         overlayView = LayoutInflater.from(activity).inflate(R.layout.overlay_mod_menu, null);
         setupViews();
-        loadMods();
         
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
@@ -252,12 +268,14 @@ public class ModMenuOverlay {
         wmParams = null;
         
         overlayView.setAlpha(0f);
-        overlayView.animate().alpha(1f).setDuration(220).start();
+        overlayView.animate().alpha(1f).setDuration(110).start();
         
         View menuContainer = overlayView.findViewById(R.id.mod_menu_container);
         if (menuContainer != null) {
             animateMenuEnter(menuContainer);
         }
+
+        handler.post(this::loadModsAsync);
     }
     
     private void setupViews() {
@@ -463,7 +481,7 @@ public class ModMenuOverlay {
         
         adapter = new ModMenuAdapter();
         adapter.setCompactMode(compactMode);
-        // Sphynix style: 2 columns for cards, 1 for compact list
+        // 2 columns for cards, 1 for compact list - optimized for fast open
         modsLayoutManager = new GridLayoutManager(activity, compactMode ? 1 : 2);
         modsLayoutManager.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
             @Override
@@ -1037,7 +1055,7 @@ public class ModMenuOverlay {
 
     private void updateFilterButton(TextView view, boolean selected) {
         if (view == null) return;
-        // Sphynix style: green when selected, dark when not
+        // Green when selected, dark when not
         if (selected) {
             view.setTextColor(0xFFFFFFFF);
             view.setBackgroundResource(R.drawable.bg_sphynix_card_enabled);
@@ -1049,7 +1067,7 @@ public class ModMenuOverlay {
     }
 
     private void updateNavigationItem(TextView fullView, ImageButton compactView, boolean selected) {
-        // Sphynix style navigation: green background when selected
+        // Navigation: green background when selected
         if (fullView != null) {
             if (selected) {
                 fullView.setTextColor(0xFFFFFFFF);
@@ -1098,6 +1116,35 @@ public class ModMenuOverlay {
 
         applyFilters();
     }
+
+    private void loadModsAsync() {
+        // Run heavy loading off main thread, then apply on main
+        new Thread(() -> {
+            try {
+                InbuiltModManager manager = InbuiltModManager.getInstance(activity);
+                Set<String> favKeys = manager.getFavoriteModKeys();
+                List<UnifiedMod> inbuilt = InbuiltModuleProvider.load(activity);
+                List<UnifiedMod> external = ExternalModuleProvider.load(activity);
+
+                handler.post(() -> {
+                    if (!isShowing || overlayView == null) return;
+                    allMods.clear();
+                    allMods.addAll(inbuilt);
+                    allMods.addAll(external);
+                    favoriteKeys.clear();
+                    favoriteKeys.addAll(favKeys);
+                    applyFilters();
+                });
+            } catch (Exception e) {
+                handler.post(() -> {
+                    if (!isShowing) return;
+                    try {
+                        loadMods();
+                    } catch (Exception ignored) {}
+                });
+            }
+        }).start();
+    }
     
     private void filterMods(String query) {
         applyFilters();
@@ -1120,7 +1167,11 @@ public class ModMenuOverlay {
     }
     
     public void refreshMods() {
-        loadMods();
+        if (isShowing) {
+            loadModsAsync();
+        } else {
+            loadMods();
+        }
     }
 
     private void applyMenuOpacity() {
@@ -1165,7 +1216,7 @@ public class ModMenuOverlay {
         } else {
             performHide.run();
         }
-        overlayView.animate().alpha(0f).setDuration(180).start();
+        overlayView.animate().alpha(0f).setDuration(110).start();
     }
     
     public boolean isShowing() {

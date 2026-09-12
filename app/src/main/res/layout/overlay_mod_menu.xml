@@ -25,7 +25,7 @@
             android:layout_height="match_parent"
             android:orientation="horizontal">
 
-            <!-- Sphynix Sidebar -->
+            <!-- V Client Sidebar -->
             <LinearLayout
                 android:id="@+id/mod_menu_sidebar"
                 android:layout_width="160dp"
@@ -70,7 +70,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="SPHYNIX EDITION"
+                            android:text="MOD MENU"
                             android:textColor="#4CAF50"
                             android:textSize="9sp"
                             android:textStyle="bold"
@@ -235,7 +235,7 @@
                     android:letterSpacing="0.12"
                     android:fontFamily="@font/misans" />
 
-                <!-- Sphynix style info card -->
+                <!-- V Client info card -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -261,7 +261,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
-                            android:text="Sphynix UI"
+                            android:text="V Client"
                             android:textColor="#FFFFFF"
                             android:textSize="11sp"
                             android:textStyle="bold"
@@ -272,7 +272,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="Green theme • Modern cards • Smooth animations"
+                        android:text="Green theme • Modern cards • Fast"
                         android:textColor="#6A7580"
                         android:textSize="9sp"
                         android:fontFamily="@font/misans" />
@@ -316,7 +316,7 @@
                 android:background="#121619"
                 android:orientation="vertical">
 
-                <!-- Sphynix Top Bar -->
+                <!-- V Client Top Bar -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="56dp"
@@ -420,7 +420,7 @@
 
                 </LinearLayout>
 
-                <!-- Sphynix Filter Chips -->
+                <!-- V Client Filter Chips -->
                 <HorizontalScrollView
                     android:id="@+id/filter_bar"
                     android:layout_width="match_parent"
