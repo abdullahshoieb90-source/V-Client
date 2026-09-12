@@ -79,17 +79,7 @@
                         style="@style/JmeTitleText"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="V CLIENT" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="1dp"
-                        android:letterSpacing="0.1"
-                        android:text="MOD MENU"
-                        android:textColor="@color/jme_text_green"
-                        android:textSize="9sp"
-                        android:textStyle="bold" />
+                        android:text="MOD MENU" />
                 </LinearLayout>
             </LinearLayout>
 
