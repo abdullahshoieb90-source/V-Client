@@ -9,9 +9,6 @@ game launch:
 | **Hitbox** | Draws configurable hitboxes around actors (visual only, client-side). |
 | **Inventory HUD** | Shows the 27-slot inventory grid on the HUD without opening the inventory, with stack counts, durability bars and slot backgrounds. |
 | **Armor HUD** | Draws helmet, chestplate, leggings, boots and offhand on the HUD, with durability numbers, slot backgrounds and a horizontal layout option. |
-| **Crosshair** | Replaces the vanilla crosshair with one of 29 customizable shapes (Cross, Dot, Circle, Square, X, Scope, Mil-Dot, …); supports color, scale, thickness, outline, animated RGB and an aim-at-entity hit indicator. |
-| **Command Hotkey** | Binds up to 8 chat commands to keyboard keys or on-screen buttons, so commonly used slash commands can be triggered without opening chat. |
-| **Comment** | Binds up to 8 chat messages to keyboard keys or on-screen buttons for quick chat/taunt messages, with a cooldown to prevent spamming. |
 
 ## Provenance
 
