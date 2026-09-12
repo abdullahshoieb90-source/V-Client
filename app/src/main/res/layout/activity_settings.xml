@@ -627,7 +627,8 @@
                             android:layout_height="120dp"
                             android:layout_marginTop="12dp"
                             android:scaleType="centerCrop"
-                            android:visibility="gone" />
+                            android:src="@mipmap/ic_launcher"
+                            android:visibility="visible" />
 
                         <LinearLayout
                             android:id="@+id/bg_image_effect_controls"
@@ -635,7 +636,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
                             android:orientation="vertical"
-                            android:visibility="gone">
+                            android:visibility="visible">
 
                             <LinearLayout
                                 android:layout_width="match_parent"
@@ -724,7 +725,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="@string/bg_image_none"
+                                android:text="@string/bg_image_default_app_icon"
                                 android:fontFamily="@font/misans"
                                 android:textColor="@color/text_secondary"
                                 android:textSize="12sp" />

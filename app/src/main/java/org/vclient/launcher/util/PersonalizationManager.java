@@ -41,12 +41,15 @@ public class PersonalizationManager {
     private static final String KEY_BG_IMAGE_PATH = "bg_image_path";
     private static final String KEY_BG_IMAGE_BLUR = "bg_image_blur";
     private static final String KEY_BG_IMAGE_BRIGHTNESS = "bg_image_brightness";
+    private static final String KEY_BG_IMAGE_DISABLED = "bg_image_disabled";
 
     public static final int BG_BLUR_MIN = 0;
     public static final int BG_BLUR_MAX = 25;
     public static final int BG_BRIGHTNESS_MIN = 1;
     public static final int BG_BRIGHTNESS_MAX = 150;
     public static final int BG_BRIGHTNESS_DEFAULT = 100;
+
+    public static final int DEFAULT_ACCENT_COLOR = 0xFF4CAF50; // Green theme
 
     private static int sChangeGeneration = 0;
 
@@ -69,7 +72,7 @@ public class PersonalizationManager {
     }
 
     public int getAccentColor() {
-        return prefs.getInt(KEY_ACCENT_COLOR, PRESET_COLORS[0]);
+        return prefs.getInt(KEY_ACCENT_COLOR, DEFAULT_ACCENT_COLOR);
     }
 
     public void setAccentColor(int color) {
@@ -91,9 +94,24 @@ public class PersonalizationManager {
     }
 
     public boolean hasBackgroundImage() {
+        if (prefs.getBoolean(KEY_BG_IMAGE_DISABLED, false)) {
+            return false;
+        }
         String path = getBackgroundImagePath();
-        if (path == null) return false;
-        return new File(path).exists();
+        if (path != null && new File(path).exists()) {
+            return true;
+        }
+        // Default background is app icon
+        return true;
+    }
+
+    public boolean hasCustomBackgroundImage() {
+        String path = getBackgroundImagePath();
+        return path != null && new File(path).exists();
+    }
+
+    public boolean isUsingDefaultAppIconBackground() {
+        return !prefs.getBoolean(KEY_BG_IMAGE_DISABLED, false) && !hasCustomBackgroundImage();
     }
 
     public int getBackgroundImageBlur() {
@@ -147,7 +165,8 @@ public class PersonalizationManager {
             fos.close();
             original.recycle();
 
-            prefs.edit().putString(KEY_BG_IMAGE_PATH, destFile.getAbsolutePath()).apply();
+            prefs.edit().putString(KEY_BG_IMAGE_PATH, destFile.getAbsolutePath())
+                    .putBoolean(KEY_BG_IMAGE_DISABLED, false).apply();
             sChangeGeneration++;
         } catch (Exception e) {
             e.printStackTrace();
@@ -155,22 +174,65 @@ public class PersonalizationManager {
     }
 
     public void clearBackgroundImage() {
+        // Clear custom image and revert to default app icon background
         String path = getBackgroundImagePath();
         if (path != null) {
             File f = new File(path);
             if (f.exists()) f.delete();
         }
-        prefs.edit().remove(KEY_BG_IMAGE_PATH).apply();
+        prefs.edit().remove(KEY_BG_IMAGE_PATH)
+                .putBoolean(KEY_BG_IMAGE_DISABLED, false).apply();
         sChangeGeneration++;
     }
 
-    public Bitmap loadBackgroundBitmap() {
+    public void disableBackgroundImage() {
         String path = getBackgroundImagePath();
-        if (path == null) return null;
-        File f = new File(path);
-        if (!f.exists()) return null;
+        if (path != null) {
+            File f = new File(path);
+            if (f.exists()) f.delete();
+        }
+        prefs.edit().remove(KEY_BG_IMAGE_PATH)
+                .putBoolean(KEY_BG_IMAGE_DISABLED, true).apply();
+        sChangeGeneration++;
+    }
+
+    public void resetBackgroundToDefaultIcon() {
+        String path = getBackgroundImagePath();
+        if (path != null) {
+            File f = new File(path);
+            if (f.exists()) f.delete();
+        }
+        prefs.edit().remove(KEY_BG_IMAGE_PATH)
+                .putBoolean(KEY_BG_IMAGE_DISABLED, false).apply();
+        sChangeGeneration++;
+    }
+
+    public Bitmap loadDefaultAppIconBitmap() {
         try {
-            return BitmapFactory.decodeFile(path);
+            return BitmapFactory.decodeResource(context.getResources(), R.mipmap.ic_launcher);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    public Bitmap loadBackgroundBitmap() {
+        if (prefs.getBoolean(KEY_BG_IMAGE_DISABLED, false)) {
+            return null;
+        }
+        String path = getBackgroundImagePath();
+        if (path != null) {
+            File f = new File(path);
+            if (f.exists()) {
+                try {
+                    Bitmap custom = BitmapFactory.decodeFile(path);
+                    if (custom != null) return custom;
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        // Fallback to app icon as default background
+        try {
+            return BitmapFactory.decodeResource(context.getResources(), R.mipmap.ic_launcher);
         } catch (Exception e) {
             return null;
         }
@@ -701,26 +763,25 @@ public class PersonalizationManager {
     }
 
     public static final int[] PRESET_COLORS = {
+            0xFF4CAF50, 0xFF2E7D32, 0xFF66BB6A,
+            0xFF43A047, 0xFF81C784, 0xFF1B5E20,
+            0xFF388E3C, 0xFFA5D6A7, 0xFF00C853,
             0xFF26A69A, 0xFF42A5F5, 0xFF5C6BC0,
-            0xFFAB47BC, 0xFFEC407A, 0xFFEF5350,
-            0xFFFF7043, 0xFFFFA726, 0xFFFFCA28,
-            0xFF66BB6A, 0xFF26C6DA, 0xFF29B6F6,
-            0xFF7E57C2, 0xFFE91E63, 0xFFF44336
+            0xFFAB47BC, 0xFFEC407A, 0xFFEF5350
     };
 
     public static final int[] MORE_COLORS = {
-            0xFFFF9800, 0xFFF57C00, 0xFFE65100,
-            0xFFFF5722, 0xFFBF360C, 0xFFD32F2F,
-            0xFFC62828, 0xFFAD1457, 0xFF880E4F,
-            0xFFE91E63, 0xFFF06292, 0xFFCE93D8,
-            0xFF9C27B0, 0xFF7B1FA2, 0xFF4A148C,
-            0xFF5C6BC0, 0xFF3F51B5, 0xFF283593,
-            0xFF1A237E, 0xFF1565C0, 0xFF0D47A1,
-            0xFF0277BD, 0xFF00838F, 0xFF006064,
-            0xFF00796B, 0xFF00695C, 0xFF004D40,
             0xFF2E7D32, 0xFF1B5E20, 0xFF33691E,
-            0xFF827717, 0xFF9E9E9E, 0xFF757575,
-            0xFF616161, 0xFF455A64, 0xFF37474F,
-            0xFF4AE0A0, 0xFFCDDC39, 0xFF8BC34A
+            0xFF4CAF50, 0xFF43A047, 0xFF388E3C,
+            0xFF66BB6A, 0xFF81C784, 0xFFA5D6A7,
+            0xFF00C853, 0xFF00E676, 0xFF69F0AE,
+            0xFF2E7D32, 0xFF1B5E20, 0xFF004D40,
+            0xFF00796B, 0xFF00695C, 0xFF26A69A,
+            0xFF8BC34A, 0xFFCDDC39, 0xFF9CCC65,
+            0xFF7CB342, 0xFF558B2F, 0xFF827717,
+            0xFF9E9E9E, 0xFF757575, 0xFF616161,
+            0xFF455A64, 0xFF37474F, 0xFF4AE0A0,
+            0xFF5C6BC0, 0xFF3F51B5, 0xFF42A5F5,
+            0xFFAB47BC, 0xFFEC407A, 0xFFFF7043
     };
 }
