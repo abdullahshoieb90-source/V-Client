@@ -23,6 +23,26 @@
 #include <unordered_map>
 #include <vector>
 
+// ---------------------------------------------------------------------------
+// Diagnostics
+//
+// The launcher's crash reporter does not always leave a tombstone for a fault
+// raised inside the game process, which makes an unexplained crash on enable
+// impossible to place. So the first frames of this module log the stage they
+// reached: the last "CapePhysics" line before the crash is the call that
+// faulted. The budget keeps a long session from spamming the log, and it is
+// refilled every time the module is enabled so each attempt gets a full trace.
+// ---------------------------------------------------------------------------
+#if defined(__ANDROID__)
+#include <android/log.h>
+#define CAPE_LOG(...) __android_log_print(ANDROID_LOG_ERROR, "CapePhysics", __VA_ARGS__)
+#else
+// The host check unity-includes this file; it needs the macro to exist but not
+// to print over the check output.
+inline void capeLogDiscard(const char*, ...) {}
+#define CAPE_LOG(...) capeLogDiscard(__VA_ARGS__)
+#endif
+
 namespace {
 
 using bedrocktools::sdk::Vec2;
@@ -48,6 +68,26 @@ using ActorFetchNearbyFn = ActorVec (*)(void* actor, void* extent, int actorType
 using ActorPredicateFn = bool (*)(void* actor);
 
 CapePhysicsModule* g_module = nullptr;
+
+std::atomic_int s_diagBudget{0};
+
+// Hands out one log line, or nothing once the budget for this enable is spent.
+bool diagAllowed() {
+    int left = s_diagBudget.load(std::memory_order_relaxed);
+    while (left > 0) {
+        if (s_diagBudget.compare_exchange_weak(left, left - 1, std::memory_order_relaxed)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+#define CAPE_DIAG(...)          \
+    do {                        \
+        if (diagAllowed()) {    \
+            CAPE_LOG(__VA_ARGS__); \
+        }                       \
+    } while (false)
 
 overlay::Mesh::BeginFn s_tessBegin = nullptr;
 overlay::Mesh::ColorFn s_tessColor = nullptr;
@@ -459,6 +499,8 @@ void renderLevelHook(void* levelRenderer, void* screenContext, void* view) {
         s_time = 0.0f;
     }
 
+    CAPE_DIAG("frame: levelRenderer=%p screenContext=%p", levelRenderer, screenContext);
+
     const CapePhysicsModule* module = g_module;
     if (!module || !module->enabled) return;
     if (!s_tessBegin || !s_tessColor || !s_tessVertex || !s_renderMesh) return;
@@ -483,6 +525,10 @@ void renderLevelHook(void* levelRenderer, void* screenContext, void* view) {
     if (!(sampleAge >= 0.0f) || sampleAge > kMaxSampleAge) return;
     if (!saneBox(player.aabb)) return;
 
+    CAPE_DIAG("player sample ok: actor=%p age=%.3fs box=(%.2f,%.2f,%.2f)-(%.2f,%.2f,%.2f)", player.actor,
+              sampleAge, player.aabb.min.x, player.aabb.min.y, player.aabb.min.z, player.aabb.max.x,
+              player.aabb.max.y, player.aabb.max.z);
+
     const std::uintptr_t tessellator =
         *reinterpret_cast<std::uintptr_t*>((std::uintptr_t)screenContext +
                                            bedrocktools::sdk::offsets::ScreenContext::mTessellator);
@@ -500,6 +546,10 @@ void renderLevelHook(void* levelRenderer, void* screenContext, void* view) {
                       *reinterpret_cast<float*>(levelRendererPlayer +
                                                 bedrocktools::sdk::offsets::LevelRendererPlayer::mCamPos + 8)};
     if (!std::isfinite(camera.x) || !std::isfinite(camera.y) || !std::isfinite(camera.z)) return;
+
+    CAPE_DIAG("renderer ok: tessellator=%p levelRendererPlayer=%p cam=(%.1f,%.1f,%.1f)",
+              reinterpret_cast<void*>(tessellator), reinterpret_cast<void*>(levelRendererPlayer),
+              camera.x, camera.y, camera.z);
 
     const CapeSettings settings = snapshotSettings(*module);
 
@@ -544,6 +594,8 @@ void renderLevelHook(void* levelRenderer, void* screenContext, void* view) {
         }
     }
 
+    CAPE_DIAG("targets=%zu materialGroup=%p", targets.size(),
+              reinterpret_cast<void*>(s_renderMaterialGroup));
     if (targets.empty()) return;
 
     const std::uintptr_t colorHolderAddress =
@@ -569,6 +621,8 @@ void renderLevelHook(void* levelRenderer, void* screenContext, void* view) {
                                 bedrocktools::sdk::offsets::LevelRendererPlayer::mSelectionOverlayMaterial);
     void* material = s_matFill ? static_cast<void*>(&s_matFill) : overlayMaterial;
 
+    CAPE_DIAG("draw setup ok: material=%p colorHolder=%p", material, colorHolder);
+
     CapeMesh capeMesh;
     for (void* actor : targets) {
         const bedrocktools::sdk::AABB box = actorAABB(actor);
@@ -586,8 +640,12 @@ void renderLevelHook(void* levelRenderer, void* screenContext, void* view) {
         capeMesh.add(it->second.cloth);
     }
 
+    CAPE_DIAG("simulated: capes=%zu cells=%zu -> flush", s_capes.size(), capeMesh.cells);
+
     capeMesh.flush(mesh, screenContext, material, camera, settings.color,
                    clampf(settings.opacity, 0.05f, 1.0f));
+
+    CAPE_DIAG("frame done");
 
     colorHolder[0] = savedColor[0];
     colorHolder[1] = savedColor[1];
@@ -611,9 +669,13 @@ void onLocalPlayerTick(void* player) {
     sample.aabb = box;
     sample.rotation = actorRotation(player);
 
+    const bool sane = saneBox(box);
+    CAPE_DIAG("tick: player=%p saneBox=%d box=(%.2f,%.2f,%.2f)-(%.2f,%.2f,%.2f)", player, (int)sane,
+              box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z);
+
     std::lock_guard<std::mutex> lock(s_stateMutex);
     s_player = sample;
-    s_havePlayer = saneBox(box);
+    s_havePlayer = sane;
     s_lastTickTime = std::chrono::steady_clock::now();
 }
 
@@ -671,17 +733,31 @@ void CapePhysicsModule::onInit() {
     s_actorFetchNearby = reinterpret_cast<ActorFetchNearbyFn>(
         bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::ActorFetchNearbyActorsSorted));
 
+    CAPE_DIAG("onInit: renderLevel=%p tessBegin=%p tessColor=%p tessVertex=%p renderMesh=%p "
+              "materialGroup=%p isPlayer=%p isInvisible=%p fetchNearby=%p",
+              mRenderLevelTarget, reinterpret_cast<void*>(s_tessBegin),
+              reinterpret_cast<void*>(s_tessColor), reinterpret_cast<void*>(s_tessVertex),
+              reinterpret_cast<void*>(s_renderMesh), reinterpret_cast<void*>(s_renderMaterialGroup),
+              reinterpret_cast<void*>(s_actorIsPlayer), reinterpret_cast<void*>(s_actorIsInvisible),
+              reinterpret_cast<void*>(s_actorFetchNearby));
+
     bedrocktools::events::bus().subscribe<bedrocktools::events::LocalPlayerTickEvent>(
         [](auto& event) { onLocalPlayerTick(event.player); });
 }
 
 void CapePhysicsModule::onEnable() {
+    // A fresh trace per attempt: enabling the module is exactly the moment the
+    // user reports a crash, so it is the attempt worth logging.
+    s_diagBudget.store(64, std::memory_order_release);
+    CAPE_DIAG("onEnable: hookInstalled=%d target=%p", (int)mHookInstalled, mRenderLevelTarget);
     if (mHookInstalled || !mRenderLevelTarget) return;
     // LevelRenderer::renderLevel is also detoured by the Hitbox module; the
     // preloader chains detours on one target, so both see every frame.
     mHookInstalled = bedrocktools::hooks::install(mRenderLevelTarget,
                                                   reinterpret_cast<void*>(&renderLevelHook),
                                                   reinterpret_cast<void**>(&s_renderLevelOrig)) != nullptr;
+    CAPE_DIAG("onEnable: hook %s, original=%p", mHookInstalled ? "installed" : "FAILED",
+              reinterpret_cast<void*>(s_renderLevelOrig));
 }
 
 void CapePhysicsModule::onDisable() {

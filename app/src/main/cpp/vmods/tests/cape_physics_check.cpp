@@ -381,6 +381,11 @@ int main() {
                      bedrocktools::sdk::offsets::ActorCategories::IsPlayer);
     s_capes.clear();
     s_time = 0.0f;
+    // The module desyncs each cape's gusts by deriving a phase from the actor
+    // pointer, so on a host run that phase is a different heap address every
+    // time -- which made the fold assertion below pass or fail on ASLR alone.
+    // This check is about shading, so pin the phase instead of inheriting it.
+    s_capes[walker.ptr()].gustPhase = 1.7f;
     for (int i = 1; i <= 120; ++i) {
         bedrocktools::sdk::AABB moved{{-0.3f, 0.0f, -0.3f + 0.08f * i},
                                       {0.3f, 1.8f, 0.3f + 0.08f * i}};
