@@ -89,6 +89,15 @@ android {
                 debugSymbolLevel 'FULL'
             }
             buildConfigField "boolean", "IS_BETA", "false"
+            externalNativeBuild {
+                cmake {
+                    // The debug APK is where Cape Physics is allowed to write the
+                    // game's own cape vertex array, so the behaviour gets verified on
+                    // a device before the flag is set for a build anybody downloads.
+                    // See app/src/main/cpp/vmods/CMakeLists.txt.
+                    arguments "-DVCLIENT_CAPE_PHYSICS_WRITES=ON"
+                }
+            }
         }
         beta {
             initWith release

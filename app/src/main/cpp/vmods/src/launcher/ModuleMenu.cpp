@@ -48,6 +48,48 @@ static const char* explicitParentFor(const std::string& key) {
     return nullptr;
 }
 
+// A few modules need ranges that the name heuristics below cannot infer,
+// because their unit does not show up in their key: "cape wind" is measured in
+// blocks per second, while the "strength" heuristic would offer a 0..1
+// multiplier. An exact key match beats the heuristics. Every module still
+// clamps its own values, so this table decides what a slider offers rather
+// than what is safe.
+struct FixedSliderRange {
+    const char* key;
+    float min;
+    float max;
+};
+
+static const FixedSliderRange kFixedSliderRanges[] = {
+    // Cape Physics: mirrors Params::clampToSafeRanges in cape_cloth.hpp, so the
+    // legacy menu and the schema-driven config screen offer the same limits.
+    {"capegravity", 0.0f, 60.0f},
+    {"capeairflow", 0.0f, 3.0f},
+    {"capeairdensity", 0.0f, 4.0f},
+    {"capemomentum", 0.5f, 1.0f},
+    {"capewind", 0.0f, 20.0f},
+    {"capewinddirection", 0.0f, 360.0f},
+    {"capeturbulence", 0.0f, 2.0f},
+    {"capegustspeed", 0.1f, 5.0f},
+    {"capestiffness", 0.2f, 1.0f},
+    {"capemaxstretch", 1.0f, 3.0f},
+    {"capemaxdeviation", 0.1f, 5.0f},
+    {"capeiterations", 1.0f, 8.0f},
+    {"capesubstephz", 20.0f, 240.0f},
+    {"capevectoroffset", 0.0f, 4096.0f},
+};
+
+static bool fixedSliderRange(const std::string& lowerKey, float& minOut, float& maxOut) {
+    for (const auto& range : kFixedSliderRanges) {
+        if (lowerKey == range.key) {
+            minOut = range.min;
+            maxOut = range.max;
+            return true;
+        }
+    }
+    return false;
+}
+
 static void onModuleToggle(std::string_view module_id, bool enabled) {
     auto* mod = ModuleRegistry::get().find(module_id);
     if (!mod) return;
@@ -208,7 +250,12 @@ void registerModulesWithLauncher() {
                 } else {
                     int minVal = 0;
                     int maxVal = 200;
-                    if (kLower.find("cps") != std::string::npos) {
+                    float fixedMin = 0.0f;
+                    float fixedMax = 0.0f;
+                    if (fixedSliderRange(kLower, fixedMin, fixedMax)) {
+                        minVal = static_cast<int>(fixedMin);
+                        maxVal = static_cast<int>(fixedMax);
+                    } else if (kLower.find("cps") != std::string::npos) {
                         minVal = 1;
                         maxVal = 30;
                     } else if (kLower.find("time") != std::string::npos) {
@@ -234,7 +281,12 @@ void registerModulesWithLauncher() {
                 float minVal = 0.0f;
                 float maxVal = 100.0f;
 
-                if (kLower.find("opacity") != std::string::npos ||
+                float fixedMin = 0.0f;
+                float fixedMax = 0.0f;
+                if (fixedSliderRange(kLower, fixedMin, fixedMax)) {
+                    minVal = fixedMin;
+                    maxVal = fixedMax;
+                } else if (kLower.find("opacity") != std::string::npos ||
                     kLower.find("color") != std::string::npos ||
                     kLower.find("alpha") != std::string::npos) {
                     maxVal = 1.0f;

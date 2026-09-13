@@ -31,6 +31,7 @@ V Client also ships a small set of native modules inside the app itself, vendore
 - **Hitbox** – draws configurable hitboxes around actors.
 - **Inventory HUD** – shows your inventory grid on the HUD without opening the inventory, with stack counts, durability bars and slot backgrounds.
 - **Armor HUD** – shows your armor and offhand on the HUD, with durability numbers and a horizontal layout option.
+- **Cape Physics** – simulates capes as cloth, so they trail behind you when you sprint, lift when you jump, and settle afterwards instead of snapping back. Off by default; the menu exposes gravity, airflow, wind, gusts and the fabric settings.
 
 They are registered with the preloader like any other native mod, so you can toggle and configure each one from the in-game mod menu. Settings persist per version in the built-in mod's `config.json`.
 

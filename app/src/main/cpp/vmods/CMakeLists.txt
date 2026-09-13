@@ -1,4 +1,5 @@
-# V Client built-in native modules (Hitbox, Inventory HUD, Armor HUD).
+# V Client built-in native modules (Hitbox, Inventory HUD, Armor HUD, Cape
+# Physics).
 #
 # Vendored from the BedrockToolsPlus project and built against the in-tree
 # preloader, so the modules ship inside the launcher APK and are loaded by
@@ -27,6 +28,7 @@ set(VMODS_SOURCES
         src/modules/hud/huditems.cpp
         src/modules/hud/inventoryhud.cpp
         src/modules/visual/hitbox.cpp
+        src/modules/visual/capephysics.cpp
 )
 
 add_library(vmods SHARED ${VMODS_SOURCES})
@@ -48,6 +50,21 @@ FetchContent_Declare(
 )
 set(ENTT_BUILD_TESTING OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(entt)
+
+# Cape Physics writes the game's own cape vertex array. Whether that is allowed
+# at all is a build decision rather than a user one: an APK that a player
+# downloads should not contain an unverified writer, while a debug build has to
+# be able to prove the array is found and driven correctly before the flag is
+# flipped for a release. Debug builds get writes; any other build type is opt-in
+# with -DVCLIENT_CAPE_PHYSICS_WRITES=ON.
+option(VCLIENT_CAPE_PHYSICS_WRITES
+        "Let the Cape Physics module write into the game's cape vertex array" OFF)
+if(VCLIENT_CAPE_PHYSICS_WRITES OR CMAKE_BUILD_TYPE STREQUAL "Debug")
+    target_compile_definitions(vmods PRIVATE VCLIENT_CAPE_PHYSICS_WRITES=1)
+    message(STATUS "vmods: Cape Physics vertex writes ENABLED")
+else()
+    message(STATUS "vmods: Cape Physics runs in preview mode (no vertex writes)")
+endif()
 
 target_link_libraries(vmods
         PRIVATE

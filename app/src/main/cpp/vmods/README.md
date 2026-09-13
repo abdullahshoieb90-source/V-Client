@@ -9,6 +9,39 @@ game launch:
 | **Hitbox** | Draws configurable hitboxes around actors (visual only, client-side). |
 | **Inventory HUD** | Shows the 27-slot inventory grid on the HUD without opening the inventory, with stack counts, durability bars and slot backgrounds. |
 | **Armor HUD** | Draws helmet, chestplate, leggings, boots and offhand on the HUD, with durability numbers, slot backgrounds and a horizontal layout option. |
+| **Cape Physics** | Replaces the motion of capes with a Verlet cloth simulation (gravity, drag from your own movement, wind, gusts, body collision), by driving the vertex array the game renders the cape from. |
+
+## Cape Physics and the `VCLIENT_CAPE_PHYSICS_WRITES` gate
+
+Hitbox and the two HUD modules only ever *draw*. Cape Physics additionally
+writes to heap memory the game allocated for itself, so its write path is a
+build decision:
+
+| Build | Behaviour |
+| --- | --- |
+| `Debug` | Writes enabled. The cape moves with the simulation. |
+| anything else | Writes compiled out. The module still runs, still finds the vertex array and still reports what it would have written, but the cape stays vanilla. |
+| any build with `-DVCLIENT_CAPE_PHYSICS_WRITES=ON` | Writes enabled, same as `Debug`. |
+
+The gate exists because the module locates the array at runtime instead of using
+a hardcoded offset, and that behaviour has to be *confirmed on a device* before
+it can be trusted in a build people download. To verify: install a debug APK,
+enable **Cape Physics** in the mod menu, turn on **Debug Overlay**, and press F5
+into third person with a cape on. The overlay must report `locked`, a vertex
+count, a stride, and a non-zero number of written vertices; the logcat tag is
+`VClientCapePhysics`. Once that holds on the target game version, flip the flag
+for release builds in `app/build.gradle` or `CMakeLists.txt`.
+
+Two switches exist for the same verification pass, both under the module's
+**Verification** category: **Vertex Layout** (a {position, previous} array and a
+position-only array cannot always be told apart from one frame of floats, so the
+scan's pick can be overridden) and **Re-Commit Every Frame** (only useful if the
+cape ignores the module entirely, which would mean the game refreshes the array
+during rendering rather than during its tick).
+
+The host test for the parts that do not need a device lives in
+[tests/cape_physics_test.cpp](tests/cape_physics_test.cpp) and runs with a plain
+`g++` invocation (see the comment at the top of the file).
 
 ## Provenance
 
@@ -17,7 +50,7 @@ The sources are vendored from the
 project (commit `97c0d8e0caaf12aaae0a48f9f5c7b9291c8942f6`) and adapted
 minimally:
 
-- `src/modules/ModuleRegistry.cpp` registers only the three bundled modules
+- `src/modules/ModuleRegistry.cpp` registers only the bundled modules
   (upstream registers its full 56-module collection here).
 - `main.cpp` is a new entry point (`VClientBuiltinMods`) that forwards the
   preloader lifecycle to the vendored `bedrocktools::core::Runtime`.
