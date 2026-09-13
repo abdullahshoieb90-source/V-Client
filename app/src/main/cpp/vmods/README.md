@@ -14,6 +14,11 @@ game launch:
 | **Fullbright** | Removes darkness by setting the game's light level to maximum everywhere. |
 | **NoFog** | Pushes the fog start/end far out and zeroes the fog density so the world stays clear. |
 | **Fog Color** | Tints the world fog/clear color, with a solid color picker or an animated rainbow. |
+| **Keystrokes** | Shows W/A/S/D, jump, sneak and LMB/RMB presses (with mouse CPS) on the HUD, with a configurable color, rounded keys and a rainbow option. |
+| **Ping Counter** | Displays the current server ping on the HUD, with an optional background box. |
+| **Arrow Counter** | Shows arrows carried in the main inventory and offhand (no double counting), with configurable colors and background. |
+| **Totem Counter** | Shows totems of undying carried in the main inventory and offhand (no double counting), with configurable colors and background. |
+| **Reach Counter** | Displays the reach distance of your last attack on the HUD. |
 | **AutoSprint** | Holds Minecraft's native sprint input for you, so you keep sprinting without holding the button. |
 
 ## Provenance
@@ -64,6 +69,28 @@ needed, because the SDK wrappers they rely on already exist here:
   `enabled` — their `onDisable()` intentionally leaves the detour installed.
 
 Everything except the Nametag rename is byte-for-byte identical to upstream.
+
+Five more HUD modules were later added from the same
+[BedrockTools](https://github.com/QYCottage/BedrockTools) project (commit
+`76edd443146823113de0029ca60f359034b75913`), again with no adaptation of
+their logic because the SDK wrappers, signatures and events they rely on
+already exist here:
+
+- `src/modules/hud/keystrokes.{hpp,cpp}` reads the player's `MoveInputComponent`
+  raw input state on `LocalPlayerTickEvent`, tracks native builds/attacks/
+  interacts through `GameModeActionEvent` and a `LocalPlayerSwing` detour, and
+  draws the key states plus LMB/RMB CPS with overlay draw commands.
+- `src/modules/hud/pingcounter.{hpp,cpp}` chains a detour onto
+  `SignatureId::RaknetUpdate` and samples
+  `offsets::RakNetConnector::mAvgPing` into the HUD text.
+- `src/modules/hud/arrowcounter.{hpp,cpp}` and
+  `src/modules/hud/totemcounter.{hpp,cpp}` count `arrow`/`totem` items per
+  tick through `bedrocktools::core::InventoryAccess` (main inventory plus
+  offhand, no double counting) and expose display/appearance settings through
+  the V2 config schema.
+- `src/modules/hud/reachcounter.{hpp,cpp}` resolves
+  `SignatureId::LevelGetHitResult` and, on each `AttackEvent`, measures the
+  distance between the hit result's start and hit positions.
 
 `src/modules/player/` is new to this tree (upstream keeps the same layout), and
 all of these files were added to `VMODS_SOURCES` in `CMakeLists.txt`.
