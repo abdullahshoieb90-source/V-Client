@@ -285,23 +285,41 @@
         .chip .star { color: var(--text-yellow); }
         .chip .check { color: var(--accent); }
 
-        /* === Mod card grid === */
-        .grid {
+        /* === Module list (one module per row, stacked) === */
+        .list {
             flex: 1;
             background: var(--panel-inset);
             padding: 10px;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            align-content: start;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
         }
+        .group-header {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            height: 26px;
+            margin: 8px 8px 2px 8px;
+            font-size: 10px;
+            font-weight: bold;
+            letter-spacing: 0.15em;
+            color: var(--accent);
+            text-transform: uppercase;
+        }
+        .group-header:first-child { margin-top: 0; }
+        .group-header .glyph { width: 12px; height: 12px; flex: 0 0 12px; }
         .mod-card {
             background: rgba(26, 26, 26, 0.80);
             border-top: 1px solid #373737;
             border-left: 1px solid #373737;
             border-bottom: 1px solid #101010;
             border-right: 1px solid #101010;
-            padding: 10px;
+            min-height: 42px;
+            padding: 5px 5px 5px 7px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
         .mod-card.enabled {
             background: rgba(36, 63, 36, 0.80);
@@ -310,9 +328,10 @@
             border-bottom-color: var(--accent-outline);
             border-right-color: var(--accent-outline);
         }
-        .mod-row { display: flex; align-items: center; gap: 10px; }
         .mod-icon-slot {
-            width: 36px; height: 36px;
+            width: 28px; height: 28px;
+            flex: 0 0 28px;
+            color: var(--text-grey);
             background: rgba(26, 26, 26, 0.80);
             border-top: 1px solid #373737;
             border-left: 1px solid #373737;
@@ -321,28 +340,33 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            color: var(--text-grey);
-            font-size: 12px;
         }
         .mod-card.enabled .mod-icon-slot {
+            color: var(--text-white);
             background: rgba(36, 63, 36, 0.80);
             border-top-color: var(--accent);
             border-left-color: var(--accent);
             border-bottom-color: var(--accent-outline);
             border-right-color: var(--accent-outline);
         }
-        .mod-info { flex: 1; }
+        .mod-info { flex: 1; min-width: 0; }
         .mod-name {
             font-size: 12px;
             font-weight: bold;
             color: var(--text-grey);
             text-shadow: 0 1px 0 #000;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .mod-card.enabled .mod-name { color: var(--text-white); }
         .mod-desc {
             font-size: 10px;
             color: var(--text-dim);
-            margin-top: 2px;
+            margin-top: 1px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .toggle {
             width: 36px; height: 18px;
@@ -366,15 +390,9 @@
             right: 1px;
         }
 
-        .mod-actions {
-            display: flex; align-items: center; gap: 4px;
-            margin-top: 8px;
-            border-top: 1px solid rgba(255,255,255,0.04);
-            padding-top: 6px;
-        }
-        .mod-actions .filler { flex: 1; }
         .small-btn {
-            width: 22px; height: 22px;
+            width: 24px; height: 24px;
+            flex: 0 0 24px;
             background: var(--btn-face);
             border-top: 1px solid var(--btn-top);
             border-bottom: 1px solid var(--btn-bottom);
@@ -464,69 +482,58 @@
                 <div class="chip"><span class="check">✓</span> Enabled</div>
             </div>
 
-            <div class="grid">
+            <div class="list">
+                <div class="group-header"><svg class="glyph" viewBox="0 0 24 24" fill="currentColor"><path d="M19,5v2h-4V5h4M9,5v6H5V5h4m10,8v6h-4v-6h4M9,17v2H5v-2h4M21,3h-8v6h8V3zM11,3H3v10h8V3zm10,8h-8v10h8V11zm-10,4H3v6h8v-6z"/></svg><span>Built-in modules</span></div>
                 <div class="mod-card enabled">
-                    <div class="mod-row">
-                        <div class="mod-icon-slot">Z</div>
-                        <div class="mod-info">
-                            <div class="mod-name">Zoom</div>
-                            <div class="mod-desc">Zoom in view</div>
-                        </div>
-                        <div class="toggle on"></div>
+                    <div class="mod-icon-slot"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19,5v2h-4V5h4M9,5v6H5V5h4m10,8v6h-4v-6h4M9,17v2H5v-2h4M21,3h-8v6h8V3zM11,3H3v10h8V3zm10,8h-8v10h8V11zm-10,4H3v6h8v-6z"/></svg></div>
+                    <div class="mod-info">
+                        <div class="mod-name">Zoom</div>
+                        <div class="mod-desc">Zoom in view</div>
                     </div>
-                    <div class="mod-actions">
-                        <div class="filler"></div>
-                        <div class="small-btn fav active">★</div>
-                        <div class="small-btn cfg">⚙</div>
-                    </div>
+                    <div class="toggle on"></div>
+                    <div class="small-btn cfg">⚙</div>
+                    <div class="small-btn fav active">★</div>
                 </div>
-
                 <div class="mod-card">
-                    <div class="mod-row">
-                        <div class="mod-icon-slot">F</div>
-                        <div class="mod-info">
-                            <div class="mod-name">FPS Display</div>
-                            <div class="mod-desc">Show FPS counter</div>
-                        </div>
-                        <div class="toggle"></div>
+                    <div class="mod-icon-slot"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19,5v2h-4V5h4M9,5v6H5V5h4m10,8v6h-4v-6h4M9,17v2H5v-2h4M21,3h-8v6h8V3zM11,3H3v10h8V3zm10,8h-8v10h8V11zm-10,4H3v6h8v-6z"/></svg></div>
+                    <div class="mod-info">
+                        <div class="mod-name">FPS Display</div>
+                        <div class="mod-desc">Show FPS counter</div>
                     </div>
-                    <div class="mod-actions">
-                        <div class="filler"></div>
-                        <div class="small-btn fav">★</div>
-                        <div class="small-btn cfg">⚙</div>
-                    </div>
+                    <div class="toggle"></div>
+                    <div class="small-btn cfg">⚙</div>
+                    <div class="small-btn fav">★</div>
                 </div>
-
                 <div class="mod-card enabled">
-                    <div class="mod-row">
-                        <div class="mod-icon-slot">C</div>
-                        <div class="mod-info">
-                            <div class="mod-name">CPS Display</div>
-                            <div class="mod-desc">Show CPS counter</div>
-                        </div>
-                        <div class="toggle on"></div>
+                    <div class="mod-icon-slot"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19,5v2h-4V5h4M9,5v6H5V5h4m10,8v6h-4v-6h4M9,17v2H5v-2h4M21,3h-8v6h8V3zM11,3H3v10h8V3zm10,8h-8v10h8V11zm-10,4H3v6h8v-6z"/></svg></div>
+                    <div class="mod-info">
+                        <div class="mod-name">CPS Display</div>
+                        <div class="mod-desc">Show CPS counter</div>
                     </div>
-                    <div class="mod-actions">
-                        <div class="filler"></div>
-                        <div class="small-btn fav">★</div>
-                        <div class="small-btn cfg">⚙</div>
-                    </div>
+                    <div class="toggle on"></div>
+                    <div class="small-btn cfg">⚙</div>
+                    <div class="small-btn fav active">★</div>
                 </div>
-
+                <div class="group-header"><svg class="glyph" viewBox="0 0 24 24" fill="currentColor"><path d="M19,5v2h-4V5h4M9,5v6H5V5h4m10,8v6h-4v-6h4M9,17v2H5v-2h4M21,3h-8v6h8V3zM11,3H3v10h8V3zm10,8h-8v10h8V11zm-10,4H3v6h8v-6z"/></svg><span>BedrockToolsPlus</span></div>
                 <div class="mod-card">
-                    <div class="mod-row">
-                        <div class="mod-icon-slot">K</div>
-                        <div class="mod-info">
-                            <div class="mod-name">Keystrokes</div>
-                            <div class="mod-desc">Display pressed keys</div>
-                        </div>
-                        <div class="toggle"></div>
+                    <div class="mod-icon-slot"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19,5v2h-4V5h4M9,5v6H5V5h4m10,8v6h-4v-6h4M9,17v2H5v-2h4M21,3h-8v6h8V3zM11,3H3v10h8V3zm10,8h-8v10h8V11zm-10,4H3v6h8v-6z"/></svg></div>
+                    <div class="mod-info">
+                        <div class="mod-name">Keystrokes</div>
+                        <div class="mod-desc">Display pressed keys</div>
                     </div>
-                    <div class="mod-actions">
-                        <div class="filler"></div>
-                        <div class="small-btn fav">★</div>
-                        <div class="small-btn cfg">⚙</div>
+                    <div class="toggle"></div>
+                    <div class="small-btn cfg">⚙</div>
+                    <div class="small-btn fav">★</div>
+                </div>
+                <div class="mod-card enabled">
+                    <div class="mod-icon-slot"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19,5v2h-4V5h4M9,5v6H5V5h4m10,8v6h-4v-6h4M9,17v2H5v-2h4M21,3h-8v6h8V3zM11,3H3v10h8V3zm10,8h-8v10h8V11zm-10,4H3v6h8v-6z"/></svg></div>
+                    <div class="mod-info">
+                        <div class="mod-name">Nametag</div>
+                        <div class="mod-desc">Show player name tags</div>
                     </div>
+                    <div class="toggle on"></div>
+                    <div class="small-btn cfg">⚙</div>
+                    <div class="small-btn fav active">★</div>
                 </div>
             </div>
         </div>
@@ -535,7 +542,9 @@
 </div>
 
 <div class="caption">
-    Classic Java Edition panel: 1px highlight/shadow borders · Minecraft green selection · uppercase title bar · slot-style mod cards.
+    Classic Java Edition panel: 1px highlight/shadow borders · Minecraft green selection · uppercase title bar ·
+    <strong>modules listed one under another</strong> (single column, group headers, untinted module icons),
+    the same list layout the compact mod menu uses.
 </div>
 
 </body>
