@@ -1,8 +1,13 @@
 #include "ModuleRegistry.hpp"
 #include "visual/hitbox.hpp"
+#include "visual/nametag.hpp"
+#include "visual/fullbright.hpp"
+#include "visual/nofog.hpp"
+#include "visual/fogcolor.hpp"
 #include "hud/inventoryhud.hpp"
 #include "hud/armorhud.hpp"
 #include "hud/crosshair.hpp"
+#include "player/autosprint.hpp"
 
 
 ModuleRegistry& ModuleRegistry::get() {
@@ -56,12 +61,18 @@ bool ModuleRegistry::keybindBlocked() const {
 }
 
 // V Client ships a curated subset of the BedrockToolsPlus module collection
-// built directly into the launcher: Hitbox, Inventory HUD and Armor HUD.
+// built directly into the launcher: Hitbox, Nametag, Fullbright, NoFog,
+// Fog Color, Inventory HUD, Armor HUD, Crosshair and AutoSprint.
 void registerAllModules() {
     auto& registry = ModuleRegistry::get();
     if (!registry.modules().empty()) return;
     registry.emplace<HitboxModule>();
+    registry.emplace<NametagModule>();
+    registry.emplace<FullbrightModule>();
+    registry.emplace<NoFogModule>();
+    registry.emplace<FogColorModule>();
     registry.emplace<InventoryHudModule>();
     registry.emplace<ArmorModule>();
     registry.emplace<CrosshairModule>();
+    registry.emplace<AutoSprintModule>();
 }
