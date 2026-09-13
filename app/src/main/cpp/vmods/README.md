@@ -9,6 +9,7 @@ game launch:
 | **Hitbox** | Draws configurable hitboxes around actors (visual only, client-side). |
 | **Inventory HUD** | Shows the 27-slot inventory grid on the HUD without opening the inventory, with stack counts, durability bars and slot backgrounds. |
 | **Armor HUD** | Draws helmet, chestplate, leggings, boots and offhand on the HUD, with durability numbers, slot backgrounds and a horizontal layout option. |
+| **Crosshair** | Replaces the vanilla crosshair with configurable shapes, colors, size, thickness, outline, RGB animation, hit indicator and third-person visibility. |
 
 ## Provenance
 
@@ -17,8 +18,8 @@ The sources are vendored from the
 project (commit `97c0d8e0caaf12aaae0a48f9f5c7b9291c8942f6`) and adapted
 minimally:
 
-- `src/modules/ModuleRegistry.cpp` registers only the three bundled modules
-  (upstream registers its full 56-module collection here).
+- `src/modules/ModuleRegistry.cpp` registers only the four bundled modules
+  (upstream registers its full module collection here).
 - `main.cpp` is a new entry point (`VClientBuiltinMods`) that forwards the
   preloader lifecycle to the vendored `bedrocktools::core::Runtime`.
 - `src/core/Runtime.cpp` recognizes the V Client process names

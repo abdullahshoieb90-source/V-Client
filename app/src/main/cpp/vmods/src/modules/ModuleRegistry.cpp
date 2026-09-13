@@ -2,6 +2,7 @@
 #include "visual/hitbox.hpp"
 #include "hud/inventoryhud.hpp"
 #include "hud/armorhud.hpp"
+#include "hud/crosshair.hpp"
 
 
 ModuleRegistry& ModuleRegistry::get() {
@@ -62,4 +63,5 @@ void registerAllModules() {
     registry.emplace<HitboxModule>();
     registry.emplace<InventoryHudModule>();
     registry.emplace<ArmorModule>();
+    registry.emplace<CrosshairModule>();
 }
