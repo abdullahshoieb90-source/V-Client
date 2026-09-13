@@ -13,7 +13,8 @@ import java.nio.channels.FileChannel;
 
 /**
  * Publishes the native modules bundled with the launcher (Hitbox, Nametag,
- * Fullbright, NoFog, Fog Color, Inventory HUD, Armor HUD, Crosshair and
+ * Fullbright, NoFog, Fog Color, Inventory HUD, Armor HUD, Crosshair,
+ * Keystrokes, Ping Counter, Arrow Counter, Totem Counter, Reach Counter and
  * AutoSprint, vendored from BedrockToolsPlus / BedrockTools) as a regular
  * preloader mod, so they are loaded and managed through exactly the same
  * pipeline as user-installed native mods.
@@ -34,7 +35,7 @@ public final class BuiltInMod {
     private static final String MANIFEST_JSON = "{\n"
             + "  \"type\": \"preload-native\",\n"
             + "  \"name\": \"V Client Mods\",\n"
-            + "  \"description\": \"Built-in modules: Hitbox, Nametag, Fullbright, NoFog, Fog Color, Inventory HUD, Armor HUD, Crosshair and AutoSprint\",\n"
+            + "  \"description\": \"Built-in modules: Hitbox, Nametag, Fullbright, NoFog, Fog Color, Inventory HUD, Armor HUD, Crosshair, Keystrokes, Ping Counter, Arrow Counter, Totem Counter, Reach Counter and AutoSprint\",\n"
             + "  \"author\": \"V Client\",\n"
             + "  \"version\": \"1.0.0\",\n"
             + "  \"entry\": \"" + LIB_FILE_NAME + "\",\n"

@@ -7,6 +7,11 @@
 #include "hud/inventoryhud.hpp"
 #include "hud/armorhud.hpp"
 #include "hud/crosshair.hpp"
+#include "hud/keystrokes.hpp"
+#include "hud/pingcounter.hpp"
+#include "hud/arrowcounter.hpp"
+#include "hud/totemcounter.hpp"
+#include "hud/reachcounter.hpp"
 #include "player/autosprint.hpp"
 
 
@@ -62,7 +67,8 @@ bool ModuleRegistry::keybindBlocked() const {
 
 // V Client ships a curated subset of the BedrockToolsPlus module collection
 // built directly into the launcher: Hitbox, Nametag, Fullbright, NoFog,
-// Fog Color, Inventory HUD, Armor HUD, Crosshair and AutoSprint.
+// Fog Color, Inventory HUD, Armor HUD, Crosshair, Keystrokes, Ping Counter,
+// Arrow Counter, Totem Counter, Reach Counter and AutoSprint.
 void registerAllModules() {
     auto& registry = ModuleRegistry::get();
     if (!registry.modules().empty()) return;
@@ -74,5 +80,10 @@ void registerAllModules() {
     registry.emplace<InventoryHudModule>();
     registry.emplace<ArmorModule>();
     registry.emplace<CrosshairModule>();
+    registry.emplace<KeystrokesModule>();
+    registry.emplace<PingCounterModule>();
+    registry.emplace<ArrowCounterModule>();
+    registry.emplace<TotemCounterModule>();
+    registry.emplace<ReachCounterModule>();
     registry.emplace<AutoSprintModule>();
 }

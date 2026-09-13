@@ -36,6 +36,11 @@ V Client also ships a small set of native modules inside the app itself, vendore
 - **Inventory HUD** – shows your inventory grid on the HUD without opening the inventory, with stack counts, durability bars and slot backgrounds.
 - **Armor HUD** – shows your armor and offhand on the HUD, with durability numbers and a horizontal layout option.
 - **Crosshair** – replaces the vanilla crosshair with configurable shapes, colors, size, outline and a hit indicator.
+- **Keystrokes** – shows your W/A/S/D, jump and sneak presses plus LMB/RMB presses with mouse CPS counters on the HUD, with a configurable color, rounded keys and a rainbow option.
+- **Ping Counter** – displays the current server ping on the HUD, with an optional background box.
+- **Arrow Counter** – shows how many arrows you carry (main inventory plus offhand, without double counting), with configurable colors and background.
+- **Totem Counter** – shows how many totems of undying you carry (main inventory plus offhand, without double counting), with configurable colors and background.
+- **Reach Counter** – displays the reach distance of your last attack on the HUD.
 - **AutoSprint** – holds the native sprint input for you, so you keep sprinting without holding the button.
 
 They are registered with the preloader like any other native mod, so you can toggle and configure each one from the in-game mod menu. Settings persist per version in the built-in mod's `config.json`.
