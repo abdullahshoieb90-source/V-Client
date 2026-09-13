@@ -10,7 +10,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -223,19 +222,8 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             modHolder.groupText.setText(null);
         }
 
-        // Icon handling.
-        //
-        // Both the inbuilt and external module icons are multi-colour art, so
-        // they must be drawn untinted (a WHITE tint flattened the external
-        // "modules" glyph into a solid white block, and the leftover tint from
-        // a recycled row wiped the inbuilt icons out as well).
-        modHolder.icon.setImageTintList(null);
-        modHolder.icon.clearColorFilter();
-        if (mod.getSource() == UnifiedMod.Source.INBUILT) {
-            modHolder.icon.setImageResource(ModIconHelper.getModIcon(mod.getId()));
-        } else {
-            modHolder.icon.setImageResource(R.drawable.ic_modules);
-        }
+        // Module rows are text-only - the group header above them carries the
+        // only icon in the list (see VIEW_TYPE_GROUP in onCreateViewHolder).
 
         boolean isEnabled = toggleStates.getOrDefault(mod.getStableKey(), false);
         boolean isFavorite = favoriteStates.getOrDefault(mod.getStableKey(), false);
@@ -269,7 +257,7 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             modHolder.toggleSwitch.setOnCheckedChangeListener(switchListener);
         }
 
-        // Also allow clicking whole card to toggle. Drive the switch
+        // Also allow clicking the whole row to toggle. Drive the switch
         // programmatically with the listener detached so the toggle fires
         // exactly once (previously the listener plus this click handler both
         // called onToggle, activating the module and showing its toast twice).
@@ -291,10 +279,6 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             modHolder.root.setOnClickListener(toggleClick);
         } else {
             modHolder.itemView.setOnClickListener(toggleClick);
-        }
-
-        if (modHolder.icon != null) {
-            modHolder.icon.setOnClickListener(toggleClick);
         }
 
         modHolder.favoriteBtn.setOnClickListener(v -> {
@@ -369,9 +353,6 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
     private void updateCardState(ModViewHolder holder, boolean enabled) {
         holder.itemView.setAlpha(1f);
-        if (holder.icon != null) {
-            holder.icon.setAlpha(enabled ? 1f : 0.55f);
-        }
         if (holder.name != null) {
             holder.name.setTextColor(enabled ? TEXT_WHITE : TEXT_GREY);
         }
@@ -384,16 +365,6 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             holder.root.setBackgroundResource(enabled ? R.drawable.bg_jme_slot_enabled : R.drawable.bg_jme_slot);
         }
 
-        // Icon background tint
-        if (holder.iconBg != null) {
-            holder.iconBg.setBackgroundResource(enabled ? R.drawable.bg_jme_slot_enabled : R.drawable.bg_jme_slot);
-        }
-        if (holder.icon != null) {
-            // Never tint the module artwork itself - enabled rows simply draw
-            // the icon at full strength, disabled rows dim it.
-            holder.icon.setImageTintList(null);
-            holder.icon.clearColorFilter();
-        }
     }
 
     @Override
@@ -451,8 +422,6 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
     static class ModViewHolder extends RecyclerView.ViewHolder {
         View root;
-        View iconBg;
-        ImageView icon;
         TextView name;
         TextView desc;
         TextView statusText;
@@ -465,8 +434,6 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             super(itemView);
             root = itemView.findViewById(R.id.mod_card_root);
             if (root == null) root = itemView;
-            iconBg = itemView.findViewById(R.id.mod_card_icon_bg);
-            icon = itemView.findViewById(R.id.mod_card_icon);
             name = itemView.findViewById(R.id.mod_card_name);
             desc = itemView.findViewById(R.id.mod_card_desc);
             statusText = itemView.findViewById(R.id.mod_card_status);
