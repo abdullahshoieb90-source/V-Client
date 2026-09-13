@@ -107,6 +107,15 @@
     <color name="jme_card_border">#FF000000</color>
     <color name="jme_card_border_top">#66555555</color>
 
+    <!-- Stacked module/settings list redesign -->
+    <color name="jme_module_bg">#E61A2027</color>
+    <color name="jme_module_bg_enabled">#E625382D</color>
+    <color name="jme_module_stroke">#FF3B4650</color>
+    <color name="jme_module_stroke_enabled">#FF35AC69</color>
+    <color name="jme_settings_bg">#E6161C23</color>
+    <color name="jme_settings_stroke">#FF303A44</color>
+    <color name="jme_section_bg">#661F272E</color>
+
     <!-- Tooltip background -->
     <color name="jme_tooltip_bg">#F0101010</color>
     <color name="jme_tooltip_border">#FF505050</color>

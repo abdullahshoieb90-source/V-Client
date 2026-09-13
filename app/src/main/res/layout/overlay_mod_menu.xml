@@ -284,7 +284,7 @@
             <!-- Java-style title bar -->
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="28dp"
+                android:layout_height="42dp"
                 android:background="@drawable/bg_jme_title_bar"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
@@ -292,11 +292,13 @@
                 android:paddingEnd="6dp">
 
                 <TextView
+                    android:id="@+id/content_title"
                     style="@style/JmeTitleText"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="@string/mod_menu_modules" />
+                    android:text="@string/mod_menu_modules"
+                    android:textSize="15sp" />
 
                 <TextView
                     android:id="@+id/module_count_text"
@@ -327,7 +329,7 @@
             <LinearLayout
                 android:id="@+id/search_container"
                 android:layout_width="match_parent"
-                android:layout_height="34dp"
+                android:layout_height="42dp"
                 android:background="@color/jme_panel_top"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
@@ -336,9 +338,9 @@
 
                 <LinearLayout
                     android:layout_width="0dp"
-                    android:layout_height="22dp"
+                    android:layout_height="30dp"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_jme_panel_inset"
+                    android:background="@drawable/bg_mod_menu_settings_row"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingStart="8dp"
@@ -412,7 +414,7 @@
             <HorizontalScrollView
                 android:id="@+id/filter_bar"
                 android:layout_width="match_parent"
-                android:layout_height="34dp"
+                android:layout_height="40dp"
                 android:background="@color/jme_panel_top"
                 android:overScrollMode="never"
                 android:scrollbars="none">
@@ -484,7 +486,7 @@
             <LinearLayout
                 android:id="@+id/compact_filter_bar"
                 android:layout_width="match_parent"
-                android:layout_height="34dp"
+                android:layout_height="40dp"
                 android:background="@color/jme_panel_top"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
@@ -535,7 +537,7 @@
                 android:background="@color/jme_hairline_bottom" />
 
             <!-- ======================================================== -->
-            <!-- Modules grid                                             -->
+            <!-- Modules: one icon-free module per row                    -->
             <!-- ======================================================== -->
             <FrameLayout
                 android:id="@+id/modules_container"
@@ -609,7 +611,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="10dp">
+                    android:padding="14dp">
 
                     <!-- GENERAL section -->
                     <TextView
@@ -623,28 +625,14 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_jme_panel_inset"
+                        android:background="@drawable/bg_mod_menu_settings_row"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:padding="10dp">
-
-                        <FrameLayout
-                            android:layout_width="22dp"
-                            android:layout_height="22dp"
-                            android:background="@drawable/bg_jme_slot">
-
-                            <ImageView
-                                android:layout_width="14dp"
-                                android:layout_height="14dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_notifications"
-                                android:tint="@color/jme_text_grey" />
-                        </FrameLayout>
+                        android:padding="14dp">
 
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
                             android:layout_weight="1"
                             android:orientation="vertical">
 
@@ -674,29 +662,15 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_jme_panel_inset"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_mod_menu_settings_row"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:padding="10dp">
-
-                        <FrameLayout
-                            android:layout_width="22dp"
-                            android:layout_height="22dp"
-                            android:background="@drawable/bg_jme_slot">
-
-                            <ImageView
-                                android:layout_width="14dp"
-                                android:layout_height="14dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_hud"
-                                android:tint="@color/jme_text_grey" />
-                        </FrameLayout>
+                        android:padding="14dp">
 
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
                             android:layout_weight="1"
                             android:orientation="vertical">
 
@@ -736,28 +710,14 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_jme_panel_inset"
+                        android:background="@drawable/bg_mod_menu_settings_row"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:padding="10dp">
-
-                        <FrameLayout
-                            android:layout_width="22dp"
-                            android:layout_height="22dp"
-                            android:background="@drawable/bg_jme_slot">
-
-                            <ImageView
-                                android:layout_width="14dp"
-                                android:layout_height="14dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_menu"
-                                android:tint="@color/jme_text_grey" />
-                        </FrameLayout>
+                        android:padding="14dp">
 
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
                             android:layout_weight="1"
                             android:orientation="vertical">
 
@@ -788,10 +748,10 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_jme_panel_inset"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_mod_menu_settings_row"
                         android:orientation="vertical"
-                        android:padding="10dp">
+                        android:padding="14dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -835,10 +795,10 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_jme_panel_inset"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_mod_menu_settings_row"
                         android:orientation="vertical"
-                        android:padding="10dp">
+                        android:padding="14dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"

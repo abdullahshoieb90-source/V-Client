@@ -85,6 +85,7 @@ public class ModMenuOverlay {
     private boolean updatingHudButtonSize = false;
     private boolean compactMode = false;
     private GridLayoutManager modsLayoutManager;
+    private TextView contentTitle;
     
     private List<UnifiedMod> allMods = new ArrayList<>();
     private List<UnifiedMod> filteredMods = new ArrayList<>();
@@ -285,6 +286,7 @@ public class ModMenuOverlay {
         compactFilterSelector = overlayView.findViewById(R.id.compact_filter_selector);
         compactModuleCount = overlayView.findViewById(R.id.compact_module_count);
         ImageButton closeBtn = overlayView.findViewById(R.id.btn_close_menu);
+        contentTitle = overlayView.findViewById(R.id.content_title);
         searchInput = overlayView.findViewById(R.id.search_input);
         clearSearchBtn = overlayView.findViewById(R.id.btn_clear_search);
         modsRecycler = overlayView.findViewById(R.id.mods_grid_recycler);
@@ -477,8 +479,10 @@ public class ModMenuOverlay {
         
         adapter = new ModMenuAdapter();
         adapter.setCompactMode(compactMode);
-        // 2 columns for cards, 1 for compact list - optimized for fast open
-        modsLayoutManager = new GridLayoutManager(activity, compactMode ? 1 : 2);
+        // Modules are always a single, full-width vertical list. Compact mode
+        // only tightens the row spacing; it must not bring the old two-column
+        // grid back on larger screens.
+        modsLayoutManager = new GridLayoutManager(activity, 1);
         modsLayoutManager.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
             @Override
             public int getSpanSize(int position) {
@@ -529,6 +533,7 @@ public class ModMenuOverlay {
     }
     
     private void showModulesSection() {
+        if (contentTitle != null) contentTitle.setText(R.string.mod_menu_modules);
         updateNavigationItem(navModules, compactNavModules, true);
         updateNavigationItem(navSettings, compactNavSettings, false);
         updateNavigationItem(navHudEditor, compactNavHudEditor, false);
@@ -551,6 +556,7 @@ public class ModMenuOverlay {
     }
     
     private void showSettingsSection() {
+        if (contentTitle != null) contentTitle.setText(R.string.settings);
         updateNavigationItem(navSettings, compactNavSettings, true);
         updateNavigationItem(navModules, compactNavModules, false);
         updateNavigationItem(navHudEditor, compactNavHudEditor, false);
@@ -566,7 +572,9 @@ public class ModMenuOverlay {
             View searchContainer = overlayView.findViewById(R.id.search_container);
             View configHeader = overlayView.findViewById(R.id.config_header);
             if (modConfigContainer != null) modConfigContainer.setVisibility(View.GONE);
-            if (searchContainer != null) searchContainer.setVisibility(View.VISIBLE);
+            // Settings is a clean control surface; search and module filters
+            // belong only to the module list.
+            if (searchContainer != null) searchContainer.setVisibility(View.GONE);
             if (configHeader != null) configHeader.setVisibility(View.GONE);
             if (filterBar != null) filterBar.setVisibility(View.GONE);
             if (compactFilterBar != null) compactFilterBar.setVisibility(View.GONE);
@@ -578,6 +586,7 @@ public class ModMenuOverlay {
             hide();
             return;
         }
+        if (contentTitle != null) contentTitle.setText(mod.getName());
         updateNavigationItem(navModules, compactNavModules, false);
         updateNavigationItem(navSettings, compactNavSettings, false);
         updateNavigationItem(navHudEditor, compactNavHudEditor, false);
@@ -819,7 +828,8 @@ public class ModMenuOverlay {
     private void setCompactMode(boolean compact) {
         compactMode = compact;
         if (modsLayoutManager != null) {
-            modsLayoutManager.setSpanCount(compact ? 1 : 2);
+            // The module list stays vertical in both display densities.
+            modsLayoutManager.setSpanCount(1);
         }
         if (adapter != null) {
             adapter.setCompactMode(compact);

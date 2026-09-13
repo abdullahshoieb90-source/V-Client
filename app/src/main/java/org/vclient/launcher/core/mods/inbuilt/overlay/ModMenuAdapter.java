@@ -9,7 +9,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -166,10 +165,10 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             title.setSingleLine(true);
             title.setEllipsize(TextUtils.TruncateAt.END);
             title.setIncludeFontPadding(false);
-            title.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_modules, 0, 0, 0);
-            title.setCompoundDrawablePadding((int)(6*density));
-            title.setCompoundDrawableTintList(ColorStateList.valueOf(GREEN_ACCENT));
-            title.setBackgroundResource(0);
+            // Group labels are deliberately text-only. Module rows below them
+            // are also icon-free so the list reads as one clean vertical rail.
+            title.setBackgroundResource(R.drawable.bg_mod_menu_section);
+            title.setPadding((int) (8 * density), 0, (int) (8 * density), 0);
             return new GroupViewHolder(title);
         }
 
@@ -222,16 +221,9 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             }
         }
 
-        // Icon handling - with background tint
-        if (mod.getSource() == UnifiedMod.Source.INBUILT) {
-            modHolder.icon.setImageResource(ModIconHelper.getModIcon(mod.getId()));
-            modHolder.icon.setImageTintList(null);
-            modHolder.icon.clearColorFilter();
-        } else {
-            modHolder.icon.setImageResource(R.drawable.ic_modules);
-            modHolder.icon.setImageTintList(ColorStateList.valueOf(Color.WHITE));
-        }
-
+        // Module rows intentionally have no module icon. The active rail,
+        // status pill and toggle provide the visual state without taking space
+        // away from the module name and description.
         boolean isEnabled = toggleStates.getOrDefault(mod.getStableKey(), false);
         boolean isFavorite = favoriteStates.getOrDefault(mod.getStableKey(), false);
 
@@ -286,10 +278,6 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             modHolder.root.setOnClickListener(toggleClick);
         } else {
             modHolder.itemView.setOnClickListener(toggleClick);
-        }
-
-        if (modHolder.icon != null) {
-            modHolder.icon.setOnClickListener(toggleClick);
         }
 
         modHolder.favoriteBtn.setOnClickListener(v -> {
@@ -356,37 +344,32 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             holder.toggleSwitch.setTrackTintList(new ColorStateList(states, new int[]{trackColorChecked, trackColorUnchecked}));
         }
         if (holder.statusText != null) {
-            if (holder.statusText.getVisibility() == View.VISIBLE) {
-                holder.statusText.setText(enabled ? R.string.mod_status_enabled : R.string.mod_status_disabled);
-                holder.statusText.setTextColor(enabled ? GREEN_ACCENT : TEXT_DIM);
-            }
+            holder.statusText.setVisibility(View.VISIBLE);
+            holder.statusText.setText(enabled ? R.string.mod_status_enabled : R.string.mod_status_disabled);
+            holder.statusText.setTextColor(enabled ? GREEN_ACCENT : TEXT_DIM);
         }
     }
 
     private void updateCardState(ModViewHolder holder, boolean enabled) {
         holder.itemView.setAlpha(1f);
-        if (holder.icon != null) {
-            holder.icon.setAlpha(enabled ? 1f : 0.55f);
-        }
         if (holder.name != null) {
             holder.name.setTextColor(enabled ? TEXT_WHITE : TEXT_GREY);
         }
         if (holder.desc != null) {
             holder.desc.setTextColor(enabled ? TEXT_GREY : TEXT_DIM);
         }
-
-        // Card background changes when enabled - Java Edition slot style
         if (holder.root != null) {
-            holder.root.setBackgroundResource(enabled ? R.drawable.bg_jme_slot_enabled : R.drawable.bg_jme_slot);
+            holder.root.setBackgroundResource(enabled
+                ? R.drawable.bg_mod_module_enabled
+                : R.drawable.bg_mod_module);
         }
-
-        // Icon background tint
-        if (holder.iconBg != null) {
-            holder.iconBg.setBackgroundResource(enabled ? R.drawable.bg_jme_slot_enabled : R.drawable.bg_jme_slot);
+        if (holder.activeBar != null) {
+            holder.activeBar.setVisibility(enabled ? View.VISIBLE : View.GONE);
         }
-
-        if (holder.icon != null && enabled) {
-            holder.icon.setImageTintList(ColorStateList.valueOf(Color.WHITE));
+        if (holder.statusText != null) {
+            holder.statusText.setBackgroundResource(enabled
+                ? R.drawable.bg_mod_status_enabled
+                : R.drawable.bg_mod_status_disabled);
         }
     }
 
@@ -447,8 +430,7 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
     static class ModViewHolder extends RecyclerView.ViewHolder {
         View root;
-        View iconBg;
-        ImageView icon;
+        View activeBar;
         TextView name;
         TextView desc;
         TextView statusText;
@@ -461,8 +443,7 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             super(itemView);
             root = itemView.findViewById(R.id.mod_card_root);
             if (root == null) root = itemView;
-            iconBg = itemView.findViewById(R.id.mod_card_icon_bg);
-            icon = itemView.findViewById(R.id.mod_card_icon);
+            activeBar = itemView.findViewById(R.id.mod_card_active_bar);
             name = itemView.findViewById(R.id.mod_card_name);
             desc = itemView.findViewById(R.id.mod_card_desc);
             statusText = itemView.findViewById(R.id.mod_card_status);
