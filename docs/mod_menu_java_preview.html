@@ -285,103 +285,98 @@
         .chip .star { color: var(--text-yellow); }
         .chip .check { color: var(--accent); }
 
-        /* === Mod card grid === */
+        /* === Stacked, icon-free module list === */
         .grid {
             flex: 1;
             background: var(--panel-inset);
-            padding: 10px;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
             gap: 8px;
             align-content: start;
+            overflow: auto;
         }
         .mod-card {
-            background: rgba(26, 26, 26, 0.80);
-            border-top: 1px solid #373737;
-            border-left: 1px solid #373737;
-            border-bottom: 1px solid #101010;
-            border-right: 1px solid #101010;
-            padding: 10px;
+            position: relative;
+            flex: 0 0 auto;
+            background: rgba(26, 32, 39, 0.94);
+            border: 1px solid #3B4650;
+            border-radius: 12px;
+            padding: 12px 14px;
         }
         .mod-card.enabled {
-            background: rgba(36, 63, 36, 0.80);
-            border-top-color: var(--accent);
-            border-left-color: var(--accent);
-            border-bottom-color: var(--accent-outline);
-            border-right-color: var(--accent-outline);
+            background: rgba(37, 56, 45, 0.96);
+            border-color: #35AC69;
         }
-        .mod-row { display: flex; align-items: center; gap: 10px; }
-        .mod-icon-slot {
-            width: 36px; height: 36px;
-            background: rgba(26, 26, 26, 0.80);
-            border-top: 1px solid #373737;
-            border-left: 1px solid #373737;
-            border-bottom: 1px solid #101010;
-            border-right: 1px solid #101010;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--text-grey);
-            font-size: 12px;
+        .mod-card.enabled::before {
+            content: '';
+            position: absolute;
+            inset: 0 auto 0 0;
+            width: 3px;
+            border-radius: 12px 0 0 12px;
+            background: #35AC69;
         }
-        .mod-card.enabled .mod-icon-slot {
-            background: rgba(36, 63, 36, 0.80);
-            border-top-color: var(--accent);
-            border-left-color: var(--accent);
-            border-bottom-color: var(--accent-outline);
-            border-right-color: var(--accent-outline);
-        }
-        .mod-info { flex: 1; }
+        .mod-row { display: flex; align-items: center; gap: 12px; }
+        .mod-info { flex: 1; min-width: 0; }
         .mod-name {
-            font-size: 12px;
+            font-size: 14px;
             font-weight: bold;
-            color: var(--text-grey);
+            color: var(--text-white);
             text-shadow: 0 1px 0 #000;
         }
-        .mod-card.enabled .mod-name { color: var(--text-white); }
+        .mod-card:not(.enabled) .mod-name { color: var(--text-grey); }
         .mod-desc {
-            font-size: 10px;
-            color: var(--text-dim);
-            margin-top: 2px;
+            font-size: 11px;
+            color: var(--text-grey);
+            margin-top: 4px;
         }
         .toggle {
-            width: 36px; height: 18px;
+            width: 38px; height: 20px;
+            border-radius: 12px;
             background: #222;
             border: 1px solid #000;
             position: relative;
+            flex: 0 0 auto;
         }
         .toggle::before {
             content: '';
             width: 14px; height: 14px;
+            border-radius: 50%;
             background: var(--text-grey);
             position: absolute;
-            top: 1px; left: 1px;
+            top: 2px; left: 2px;
         }
-        .toggle.on {
-            background: rgba(85, 255, 85, 0.3);
-        }
-        .toggle.on::before {
-            background: var(--accent);
-            left: auto;
-            right: 1px;
-        }
-
+        .toggle.on { background: rgba(53, 172, 105, 0.35); border-color: #35AC69; }
+        .toggle.on::before { background: #55FF55; left: auto; right: 2px; }
         .mod-actions {
-            display: flex; align-items: center; gap: 4px;
-            margin-top: 8px;
-            border-top: 1px solid rgba(255,255,255,0.04);
-            padding-top: 6px;
+            display: flex; align-items: center; gap: 5px;
+            margin-top: 10px;
+            padding-top: 9px;
+            border-top: 1px solid rgba(255,255,255,0.07);
         }
+        .status {
+            height: 20px;
+            display: inline-flex;
+            align-items: center;
+            padding: 0 8px;
+            border-radius: 11px;
+            background: #24282C;
+            color: var(--text-dim);
+            font-size: 9px;
+            font-weight: bold;
+        }
+        .mod-card.enabled .status { background: rgba(76,175,80,.18); color: #55FF55; }
         .mod-actions .filler { flex: 1; }
         .small-btn {
-            width: 22px; height: 22px;
+            width: 26px; height: 26px;
+            border-radius: 6px;
             background: var(--btn-face);
             border-top: 1px solid var(--btn-top);
             border-bottom: 1px solid var(--btn-bottom);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 11px;
+            font-size: 12px;
             color: var(--text-dim);
         }
         .small-btn.fav.active { color: var(--text-yellow); }
@@ -467,7 +462,6 @@
             <div class="grid">
                 <div class="mod-card enabled">
                     <div class="mod-row">
-                        <div class="mod-icon-slot">Z</div>
                         <div class="mod-info">
                             <div class="mod-name">Zoom</div>
                             <div class="mod-desc">Zoom in view</div>
@@ -475,6 +469,7 @@
                         <div class="toggle on"></div>
                     </div>
                     <div class="mod-actions">
+                        <div class="status">Enabled</div>
                         <div class="filler"></div>
                         <div class="small-btn fav active">★</div>
                         <div class="small-btn cfg">⚙</div>
@@ -483,7 +478,6 @@
 
                 <div class="mod-card">
                     <div class="mod-row">
-                        <div class="mod-icon-slot">F</div>
                         <div class="mod-info">
                             <div class="mod-name">FPS Display</div>
                             <div class="mod-desc">Show FPS counter</div>
@@ -491,6 +485,7 @@
                         <div class="toggle"></div>
                     </div>
                     <div class="mod-actions">
+                        <div class="status">Disabled</div>
                         <div class="filler"></div>
                         <div class="small-btn fav">★</div>
                         <div class="small-btn cfg">⚙</div>
@@ -499,7 +494,6 @@
 
                 <div class="mod-card enabled">
                     <div class="mod-row">
-                        <div class="mod-icon-slot">C</div>
                         <div class="mod-info">
                             <div class="mod-name">CPS Display</div>
                             <div class="mod-desc">Show CPS counter</div>
@@ -507,6 +501,7 @@
                         <div class="toggle on"></div>
                     </div>
                     <div class="mod-actions">
+                        <div class="status">Enabled</div>
                         <div class="filler"></div>
                         <div class="small-btn fav">★</div>
                         <div class="small-btn cfg">⚙</div>
@@ -515,7 +510,6 @@
 
                 <div class="mod-card">
                     <div class="mod-row">
-                        <div class="mod-icon-slot">K</div>
                         <div class="mod-info">
                             <div class="mod-name">Keystrokes</div>
                             <div class="mod-desc">Display pressed keys</div>
@@ -523,6 +517,7 @@
                         <div class="toggle"></div>
                     </div>
                     <div class="mod-actions">
+                        <div class="status">Disabled</div>
                         <div class="filler"></div>
                         <div class="small-btn fav">★</div>
                         <div class="small-btn cfg">⚙</div>
@@ -535,7 +530,7 @@
 </div>
 
 <div class="caption">
-    Classic Java Edition panel: 1px highlight/shadow borders · Minecraft green selection · uppercase title bar · slot-style mod cards.
+    Stacked icon-free modules: one full-width row per module · active rail · status pill · compact action controls.
 </div>
 
 </body>
