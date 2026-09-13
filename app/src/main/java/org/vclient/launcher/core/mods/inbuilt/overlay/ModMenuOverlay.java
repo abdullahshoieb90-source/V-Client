@@ -24,7 +24,7 @@ import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
 
-import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.vclient.launcher.R;
@@ -84,7 +84,7 @@ public class ModMenuOverlay {
     private TextView hudButtonSizeText;
     private boolean updatingHudButtonSize = false;
     private boolean compactMode = false;
-    private GridLayoutManager modsLayoutManager;
+    private LinearLayoutManager modsLayoutManager;
     
     private List<UnifiedMod> allMods = new ArrayList<>();
     private List<UnifiedMod> filteredMods = new ArrayList<>();
@@ -476,17 +476,10 @@ public class ModMenuOverlay {
         applyMenuOpacity();
         
         adapter = new ModMenuAdapter();
-        adapter.setCompactMode(compactMode);
-        // 2 columns for cards, 1 for compact list - optimized for fast open
-        modsLayoutManager = new GridLayoutManager(activity, compactMode ? 1 : 2);
-        modsLayoutManager.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
-            @Override
-            public int getSpanSize(int position) {
-                return adapter != null && adapter.isGroupHeader(position)
-                    ? modsLayoutManager.getSpanCount()
-                    : 1;
-            }
-        });
+        // Modules are always listed one under another in a single column
+        // (this is the layout the "Compact Mod Menu" option uses), so the
+        // menu never switches to a 2-column grid.
+        modsLayoutManager = new LinearLayoutManager(activity);
         modsRecycler.setLayoutManager(modsLayoutManager);
         modsRecycler.setItemAnimator(null);
         modsRecycler.setHasFixedSize(true);
@@ -818,11 +811,10 @@ public class ModMenuOverlay {
 
     private void setCompactMode(boolean compact) {
         compactMode = compact;
-        if (modsLayoutManager != null) {
-            modsLayoutManager.setSpanCount(compact ? 1 : 2);
-        }
+        // The module list itself is already the stacked one-column list in
+        // both sizes; compact mode only shrinks the menu chrome.
         if (adapter != null) {
-            adapter.setCompactMode(compact);
+            adapter.resetRows();
             adapter.updateMods(filteredMods, favoriteKeys);
         }
         applyCompactModeLayout(compact);
@@ -880,7 +872,9 @@ public class ModMenuOverlay {
         updateNavigationItem(navHudEditor, compactNavHudEditor, false);
 
         if (modsRecycler != null) {
-            int padding = dp(compact ? 4 : 14);
+            // Single-column list in both sizes: keep the same side inset so
+            // the rows line up with the section headers above them.
+            int padding = dp(compact ? 4 : 8);
             modsRecycler.setPadding(padding, padding, padding, padding);
         }
         menuContainer.requestLayout();

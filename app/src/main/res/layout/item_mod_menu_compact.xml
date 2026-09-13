@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Mod list (compact) item - Java Edition-style flat row.
-    Looks like a button row from the in-game options screen.
+    Mod list row - Java Edition-style flat row, one module per line.
+
+    The module list is always a single vertical column (both normal and
+    compact mod menu), so this row is the only row layout used by
+    ModMenuAdapter. Height is wrap_content with a minHeight so longer
+    names/descriptions are never clipped.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -16,34 +20,21 @@
     <LinearLayout
         android:id="@+id/mod_card_root"
         android:layout_width="match_parent"
-        android:layout_height="36dp"
+        android:layout_height="wrap_content"
         android:background="@drawable/bg_jme_slot"
         android:gravity="center_vertical"
+        android:minHeight="42dp"
         android:orientation="horizontal"
-        android:paddingStart="8dp"
-        android:paddingEnd="6dp">
+        android:paddingStart="10dp"
+        android:paddingTop="5dp"
+        android:paddingEnd="5dp"
+        android:paddingBottom="5dp">
 
-        <FrameLayout
-            android:layout_width="26dp"
-            android:layout_height="26dp">
-
-            <View
-                android:id="@+id/mod_card_icon_bg"
-                android:layout_width="26dp"
-                android:layout_height="26dp"
-                android:background="@drawable/bg_jme_slot" />
-
-            <ImageView
-                android:id="@+id/mod_card_icon"
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:layout_gravity="center" />
-        </FrameLayout>
-
+        <!-- No module artwork here on purpose: the module rows are text-only
+             (name + description), only the group header keeps an icon. -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -90,7 +81,7 @@
             android:id="@+id/mod_card_switch"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
+            android:layout_marginStart="6dp"
             android:thumbTint="@color/jme_accent"
             android:trackTint="#55555555" />
 
@@ -102,8 +93,8 @@
 
         <ImageButton
             android:id="@+id/mod_card_config"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
             android:layout_marginStart="4dp"
             android:background="@drawable/bg_jme_close_button"
             android:defaultFocusHighlightEnabled="false"
@@ -113,8 +104,8 @@
 
         <ImageButton
             android:id="@+id/mod_card_favorite"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
             android:layout_marginStart="4dp"
             android:background="@drawable/bg_jme_close_button"
             android:defaultFocusHighlightEnabled="false"
