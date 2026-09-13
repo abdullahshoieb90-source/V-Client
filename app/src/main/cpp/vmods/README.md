@@ -9,13 +9,14 @@ game launch:
 | **Hitbox** | Draws configurable hitboxes around actors (visual only, client-side). |
 | **Inventory HUD** | Shows the 27-slot inventory grid on the HUD without opening the inventory, with stack counts, durability bars and slot backgrounds. |
 | **Armor HUD** | Draws helmet, chestplate, leggings, boots and offhand on the HUD, with durability numbers, slot backgrounds and a horizontal layout option. |
+| **Crosshair** | Replaces the vanilla crosshair with configurable shapes, colors, size, thickness, outline, RGB animation, hit indicator and third-person visibility. |
 | **Cape Physics** | Replaces the motion of capes with a Verlet cloth simulation (gravity, drag from your own movement, wind, gusts, body collision), by driving the vertex array the game renders the cape from. |
 
 ## Cape Physics and the `VCLIENT_CAPE_PHYSICS_WRITES` gate
 
-Hitbox and the two HUD modules only ever *draw*. Cape Physics additionally
-writes to heap memory the game allocated for itself, so its write path is a
-build decision:
+Everything else bundled here only ever *draws*. Cape Physics additionally writes
+to heap memory the game allocated for itself, so its write path is a build
+decision:
 
 | Build | Behaviour |
 | --- | --- |
@@ -51,7 +52,7 @@ project (commit `97c0d8e0caaf12aaae0a48f9f5c7b9291c8942f6`) and adapted
 minimally:
 
 - `src/modules/ModuleRegistry.cpp` registers only the bundled modules
-  (upstream registers its full 56-module collection here).
+  (upstream registers its full module collection here).
 - `main.cpp` is a new entry point (`VClientBuiltinMods`) that forwards the
   preloader lifecycle to the vendored `bedrocktools::core::Runtime`.
 - `src/core/Runtime.cpp` recognizes the V Client process names

@@ -25,10 +25,11 @@ set(VMODS_SOURCES
         src/launcher/ModuleMenu.cpp
         src/modules/ModuleRegistry.cpp
         src/modules/hud/armorhud.cpp
+        src/modules/hud/crosshair.cpp
         src/modules/hud/huditems.cpp
         src/modules/hud/inventoryhud.cpp
-        src/modules/visual/hitbox.cpp
         src/modules/visual/capephysics.cpp
+        src/modules/visual/hitbox.cpp
 )
 
 add_library(vmods SHARED ${VMODS_SOURCES})

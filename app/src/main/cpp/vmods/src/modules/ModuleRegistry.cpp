@@ -3,7 +3,7 @@
 #include "visual/hitbox.hpp"
 #include "hud/inventoryhud.hpp"
 #include "hud/armorhud.hpp"
-
+#include "hud/crosshair.hpp"
 
 ModuleRegistry& ModuleRegistry::get() {
     static ModuleRegistry registry;
@@ -56,13 +56,14 @@ bool ModuleRegistry::keybindBlocked() const {
 }
 
 // V Client ships a curated subset of the BedrockToolsPlus module collection
-// built directly into the launcher: Hitbox, Inventory HUD, Armor HUD and Cape
-// Physics.
+// built directly into the launcher: Hitbox, Inventory HUD, Armor HUD, Crosshair
+// and Cape Physics.
 void registerAllModules() {
     auto& registry = ModuleRegistry::get();
     if (!registry.modules().empty()) return;
     registry.emplace<HitboxModule>();
     registry.emplace<InventoryHudModule>();
     registry.emplace<ArmorModule>();
+    registry.emplace<CrosshairModule>();
     registry.emplace<CapePhysicsModule>();
 }
