@@ -13,9 +13,9 @@ import java.nio.channels.FileChannel;
 
 /**
  * Publishes the native modules bundled with the launcher (Hitbox, Inventory
- * HUD and Armor HUD, vendored from BedrockToolsPlus) as a regular preloader
- * mod, so they are loaded and managed through exactly the same pipeline as
- * user-installed native mods.
+ * HUD and Armor HUD, vendored from BedrockToolsPlus, plus the V Client original
+ * Cape Physics) as a regular preloader mod, so they are loaded and managed
+ * through exactly the same pipeline as user-installed native mods.
  *
  * <p>The prebuilt {@code libvmods.so} ships inside the APK's
  * {@code nativeLibraryDir}. At load time it is published together with its
@@ -33,7 +33,7 @@ public final class BuiltInMod {
     private static final String MANIFEST_JSON = "{\n"
             + "  \"type\": \"preload-native\",\n"
             + "  \"name\": \"V Client Mods\",\n"
-            + "  \"description\": \"Built-in modules: Hitbox, Inventory HUD and Armor HUD\",\n"
+            + "  \"description\": \"Built-in modules: Hitbox, Inventory HUD, Armor HUD and Cape Physics\",\n"
             + "  \"author\": \"V Client\",\n"
             + "  \"version\": \"1.0.0\",\n"
             + "  \"entry\": \"" + LIB_FILE_NAME + "\",\n"

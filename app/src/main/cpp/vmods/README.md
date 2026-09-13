@@ -9,6 +9,34 @@ game launch:
 | **Hitbox** | Draws configurable hitboxes around actors (visual only, client-side). |
 | **Inventory HUD** | Shows the 27-slot inventory grid on the HUD without opening the inventory, with stack counts, durability bars and slot backgrounds. |
 | **Armor HUD** | Draws helmet, chestplate, leggings, boots and offhand on the HUD, with durability numbers, slot backgrounds and a horizontal layout option. |
+| **Cape Physics** | Simulates a cloth cape on the local player and nearby players with a Verlet solver (see below). |
+
+## Cape Physics
+
+Unlike the three modules above, **Cape Physics is original to V Client** and is
+not part of the vendored BedrockToolsPlus tree, so it is not covered by the
+"copy the file back from upstream" rule below. It lives entirely in
+`src/modules/visual/`:
+
+| File | What it is |
+| --- | --- |
+| `cape_cloth.hpp` | The solver: a Verlet particle grid, header-only and free of game or preloader symbols. Positions are stored relative to the collar and the owner's velocity is handed in per frame, which is what keeps the cape attached at sprint and free-fall speeds. |
+| `capephysics.hpp` / `capephysics.cpp` | The module: hooks `LevelRenderer::renderLevel` (chained with the Hitbox module's detour), rebuilds each cape's top edge from the actor's collision box and yaw, steps the cloth and hands the resulting quads to the game's own `Tessellator`. |
+
+Nothing in the game is modified: the vanilla cape and the player model are left
+alone and the cloth is additive geometry, drawn through
+`overlay_mesh.hpp` like the other world-space overlays.
+
+### Host check
+
+`tests/cape_physics_check.cpp` exercises the solver *and* the render path on a
+workstation, with no device and no NDK. It unity-includes `capephysics.cpp`,
+stubs only the signature resolver and the preloader hook entry points, and
+drives the module with fake actors laid out at the offsets from
+`include/bedrocktools/sdk/offsets/` -- so a wrong offset or a solver that
+explodes fails there instead of in game. It is deliberately **not** in
+`VMODS_SOURCES` (it has a `main()`); the file header carries the one-line `g++`
+command that builds and runs it.
 
 ## Provenance
 

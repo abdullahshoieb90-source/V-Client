@@ -26,6 +26,7 @@ set(VMODS_SOURCES
         src/modules/hud/armorhud.cpp
         src/modules/hud/huditems.cpp
         src/modules/hud/inventoryhud.cpp
+        src/modules/visual/capephysics.cpp
         src/modules/visual/hitbox.cpp
 )
 

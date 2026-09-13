@@ -26,6 +26,10 @@ static const ExplicitDependency kExplicitDependencies[] = {
     {"indicatorDefaultColor", "hitboxIndicator"},
     {"indicatorActiveColor", "hitboxIndicator"},
 
+    // Cape Physics: simulating your own cape in first person is meaningless
+    // once the local cape is switched off.
+    {"showFirstPerson", "showLocal"},
+
     // Block Outline: these names do not begin with their owning toggle, and
     // toggle children need an explicit relationship.
     {"lineThickness", "outline"},
@@ -219,6 +223,16 @@ void registerModulesWithLauncher() {
                         // Legacy RGB channel sliders (0-255); modules now use
                         // a single "#RRGGBB" color picker instead.
                         maxVal = 255;
+                    } else if (kLower == "clothdetail") {
+                        // Cape Physics grid resolution across the back; the
+                        // module clamps to the same 2..14 range at run time.
+                        minVal = 2;
+                        maxVal = 14;
+                    } else if (kLower == "simiterations") {
+                        // Constraint passes per cape step (Cape Physics).
+                        // More passes make the cloth stiffer, and costlier.
+                        minVal = 1;
+                        maxVal = 12;
                     }
 
                     entry.min_value = std::to_string(minVal);
@@ -282,6 +296,21 @@ void registerModulesWithLauncher() {
                     maxVal = 179.0f;
                 } else if (kLower.find("intensity") != std::string::npos) {
                     maxVal = 10.0f;
+                } else if (kLower == "airdrag") {
+                    // Cape air drag in 1/s (Cape Physics): how strongly the
+                    // cloth resists moving through still air.
+                    minVal = 0.0f;
+                    maxVal = 5.0f;
+                } else if (kLower == "gravity") {
+                    // Cape cloth gravity in blocks/s^2 (Cape Physics).
+                    minVal = 0.0f;
+                    maxVal = 40.0f;
+                } else if (kLower == "windstrength") {
+                    // Gust acceleration that keeps a standing cape alive
+                    // (Cape Physics). Checked ahead of the generic "strength"
+                    // rule below, which would cap the slider at 1.0.
+                    minVal = 0.0f;
+                    maxVal = 20.0f;
                 } else if (kLower.find("flapspeed") != std::string::npos) {
                     // Wings flap speed multiplier (Wings module).
                     minVal = 0.1f;

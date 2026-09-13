@@ -26,11 +26,12 @@ Native SO modules are supported for users who intentionally install them and for
 
 ### Built-in Modules
 
-V Client also ships a small set of native modules inside the app itself, vendored from [BedrockToolsPlus](https://github.com/abdullahshoieb90-source/BedrockToolsPlus-):
+V Client also ships a small set of native modules inside the app itself. Hitbox, Inventory HUD and Armor HUD are vendored from [BedrockToolsPlus](https://github.com/abdullahshoieb90-source/BedrockToolsPlus-); Cape Physics is original to V Client:
 
 - **Hitbox** – draws configurable hitboxes around actors.
 - **Inventory HUD** – shows your inventory grid on the HUD without opening the inventory, with stack counts, durability bars and slot backgrounds.
 - **Armor HUD** – shows your armor and offhand on the HUD, with durability numbers and a horizontal layout option.
+- **Cape Physics** – simulates a cloth cape on players: it hangs off the shoulders, swings when you run, streams behind a sprint and flies up when you fall. Purely visual and additive, so the vanilla cape and the player model are left untouched.
 
 They are registered with the preloader like any other native mod, so you can toggle and configure each one from the in-game mod menu. Settings persist per version in the built-in mod's `config.json`.
 
