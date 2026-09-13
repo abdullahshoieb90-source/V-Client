@@ -1,5 +1,4 @@
-# V Client built-in native modules (Hitbox, Inventory HUD, Armor HUD,
-# Crosshair, Command Hotkey, Comment).
+# V Client built-in native modules (Hitbox, Inventory HUD, Armor HUD).
 #
 # Vendored from the BedrockToolsPlus project and built against the in-tree
 # preloader, so the modules ship inside the launcher APK and are loaded by
@@ -25,11 +24,8 @@ set(VMODS_SOURCES
         src/launcher/ModuleMenu.cpp
         src/modules/ModuleRegistry.cpp
         src/modules/hud/armorhud.cpp
-        src/modules/hud/crosshair.cpp
         src/modules/hud/huditems.cpp
         src/modules/hud/inventoryhud.cpp
-        src/modules/misc/commandhotkey.cpp
-        src/modules/misc/commentkey.cpp
         src/modules/visual/hitbox.cpp
 )
 
