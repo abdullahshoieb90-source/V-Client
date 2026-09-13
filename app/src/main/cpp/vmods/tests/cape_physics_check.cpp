@@ -286,19 +286,26 @@ int main() {
     // hangs towards -Z).
     FakeActor local(-0.3f, 0.0f, -0.3f, 0.6f, 1.8f, 0.0f,
                     bedrocktools::sdk::offsets::ActorCategories::IsPlayer);
-    g_localPlayer = local.ptr();
     FakeFrame frame(0.0f, 1.6f, 4.0f);
+
+    // The render hook works from the tick thread's sample of the local player
+    // and rejects a sample older than 0.5 s, so every driven frame is preceded
+    // by a tick -- the real game ticks at 20 Hz and renders faster than that.
+    auto renderFrame = [&](FakeFrame& target) {
+        onLocalPlayerTick(local.ptr());
+        renderLevelHook(target.renderer(), target.context(), nullptr);
+    };
 
     // Let the cloth settle first; the counting assertions below describe a
     // single frame, so the recorders are cleared for the last one only. The
     // gusts are off so "flat" really is flat.
     module.windStrength = 0.0f;
-    for (int i = 0; i < 119; ++i) renderLevelHook(frame.renderer(), frame.context(), nullptr);
+    for (int i = 0; i < 119; ++i) renderFrame(frame);
     g_vertices.clear();
     g_declaredVertices = 0;
     g_colors.clear();
     g_flushes = 0;
-    renderLevelHook(frame.renderer(), frame.context(), nullptr);
+    renderFrame(frame);
 
     check(!g_vertices.empty(), "hook emits cape geometry");
     check(g_flushes > 0, "mesh is flushed through MeshHelpers::renderMeshImmediately");
@@ -306,7 +313,7 @@ int main() {
           "vertex count handed to Tessellator::begin matches the vertices emitted");
     check((int)g_vertices.size() % 8 == 0, "vertices come in double-sided quads (8 per cell)");
     check(g_vertices.size() == 5 * 9 * 8, "6x10 grid produces 5x9 cells = 360 vertices");
-    check(g_flushes == 1, "one cape = one mesh flush");
+    check(g_flushes == 1, "the cape layer is one mesh flush");
     check(g_colors.size() >= 1 && g_colors.size() <= (std::size_t)kShadeSteps,
           "cloth is split into at most kShadeSteps brightness groups");
     // A cape that has settled is (almost) a flat sheet, so it needs one or two
@@ -348,19 +355,21 @@ int main() {
 
     g_vertices.clear();
     g_declaredVertices = 0;
-    renderLevelHook(frame.renderer(), frame.context(), nullptr);
+    g_flushes = 0;
+    renderFrame(frame);
     check(g_vertices.size() == 2 * 5 * 9 * 8, "local + one nearby player = two capes drawn");
+    check(g_flushes == 1, "both capes share a single mesh flush");
     s_actorFetchNearby = nullptr;
 
     // First person hides the local cape unless the user asks for it.
     module.showFirstPerson = false;
     FakeFrame firstPerson(0.0f, 1.62f, 0.0f);
     g_vertices.clear();
-    renderLevelHook(firstPerson.renderer(), firstPerson.context(), nullptr);
+    renderFrame(firstPerson);
     check(g_vertices.empty(), "local cape is skipped in first person by default");
     module.showFirstPerson = true;
     g_vertices.clear();
-    renderLevelHook(firstPerson.renderer(), firstPerson.context(), nullptr);
+    renderFrame(firstPerson);
     check(!g_vertices.empty(), "showFirstPerson brings the local cape back");
 
     // A deformed cape has to come out with several brightness groups, or the
@@ -378,7 +387,7 @@ int main() {
         std::memcpy(walker.shape.data() + bedrocktools::sdk::offsets::AABBShapeComponent::mAABB,
                     &moved, sizeof(moved));
         s_time += 1.0f / 60.0f;
-        updateCape(walker.ptr(), module, 1.0f / 60.0f);
+        updateCape(walker.ptr(), snapshotSettings(module), 1.0f / 60.0f);
     }
     {
         const cape::Cloth& cloth = s_capes[walker.ptr()].cloth;
@@ -427,7 +436,7 @@ int main() {
         return cloth.worldAt(midColumn, lastRow);
     };
 
-    for (int i = 0; i < 60; ++i) updateCape(runner.ptr(), module, 1.0f / 60.0f);
+    for (int i = 0; i < 60; ++i) updateCape(runner.ptr(), snapshotSettings(module), 1.0f / 60.0f);
     const bedrocktools::sdk::Vec3 standing = bottomCenter(runner.ptr());
     // The tail rests against the body cylinder (radius kBackOffset) and the
     // flutter biases it a little further out, since the cylinder only ever
@@ -446,7 +455,7 @@ int main() {
                                       {0.3f, 1.8f, 0.3f + 5.0f * (i / 60.0f)}};
         std::memcpy(runner.shape.data() + bedrocktools::sdk::offsets::AABBShapeComponent::mAABB,
                     &moved, sizeof(moved));
-        updateCape(runner.ptr(), module, 1.0f / 60.0f);
+        updateCape(runner.ptr(), snapshotSettings(module), 1.0f / 60.0f);
     }
     const bedrocktools::sdk::Vec3 running = bottomCenter(runner.ptr());
     const float anchorZ = 5.0f - CapePhysicsModule::kBackOffset;
@@ -474,7 +483,7 @@ int main() {
     std::printf("\n-- settings and config --\n");
     module.capeScale = 2.0f;
     s_capes.clear();
-    updateCape(runner.ptr(), module, 1.0f / 60.0f);
+    updateCape(runner.ptr(), snapshotSettings(module), 1.0f / 60.0f);
     const auto& scaled = s_capes[runner.ptr()];
     checkNear(scaled.cloth.worldAt(0, 0).y, 1.8f * CapePhysicsModule::kAttachHeight * 2.0f, 0.02f,
               "capeScale raises the attachment point");
@@ -484,6 +493,7 @@ int main() {
 
     module.capeScale = 1.0f;
     module.capeColor = "#3366FF";
+    module.syncCachedColor();
     module.capeOpacity = 0.4f;
     module.clothDetail = 10;
     module.simIterations = 9;
@@ -571,7 +581,7 @@ int main() {
             speed = std::min(speed + 32.0f / 60.0f, 78.0f);
             y -= speed / 60.0f;
             setBox(stress, 0.0f, y, 0.0f);
-            updateCape(stress.ptr(), module, 1.0f / 60.0f);
+            updateCape(stress.ptr(), snapshotSettings(module), 1.0f / 60.0f);
         }
     }
     scenario("free fall (4 s)", stress, 1.6f);
@@ -580,7 +590,7 @@ int main() {
     s_capes.clear();
     for (int i = 0; i < 180; ++i) {
         setBox(stress, 0.0f, 0.0f, 8.0f * (i / 60.0f));
-        updateCape(stress.ptr(), module, 1.0f / 60.0f);
+        updateCape(stress.ptr(), snapshotSettings(module), 1.0f / 60.0f);
     }
     scenario("sprint 8 m/s (3 s)", stress, 1.6f);
 
@@ -588,13 +598,13 @@ int main() {
     s_capes.clear();
     for (int i = 0; i < 120; ++i) {
         setYaw(stress, 360.0f * (i / 60.0f));
-        updateCape(stress.ptr(), module, 1.0f / 60.0f);
+        updateCape(stress.ptr(), snapshotSettings(module), 1.0f / 60.0f);
     }
     scenario("spin 360 deg/s (2 s)", stress, 2.0f);
 
     // The menu can change the grid resolution while the cape is in flight.
     module.clothDetail = 12;
-    for (int i = 0; i < 60; ++i) updateCape(stress.ptr(), module, 1.0f / 60.0f);
+    for (int i = 0; i < 60; ++i) updateCape(stress.ptr(), snapshotSettings(module), 1.0f / 60.0f);
     scenario("cloth detail 6 -> 12", stress, 2.0f);
     check(s_capes[stress.ptr()].cloth.particleCount() == 12u * 19u,
           "the rebuilt grid is 12x19");
@@ -604,14 +614,93 @@ int main() {
     for (float scale : {0.1f, 5.0f}) {
         module.capeScale = scale;
         s_capes.clear();
-        for (int i = 0; i < 120; ++i) updateCape(stress.ptr(), module, 1.0f / 60.0f);
+        for (int i = 0; i < 120; ++i) updateCape(stress.ptr(), snapshotSettings(module), 1.0f / 60.0f);
         scenario(scale < 1.0f ? "capeScale 0.1 (min)" : "capeScale 5.0 (max)", stress,
                  1.6f * scale + 0.4f);
     }
     module.capeScale = 1.0f;
 
-    module.onDisable();
-    check(s_capes.empty(), "disabling the module drops every simulated cape");
+    // onDisable runs on the menu thread, so it must not free cloth state the
+    // render thread owns: it flags a reset that the next frame performs.
+    // ------------------------------------------------------------------
+    // F. Hostile input: the cases that take the game process down
+    // ------------------------------------------------------------------
+    // Section D constructed two throwaway CapePhysicsModule objects, and the
+    // module publishes itself to the render hook from its constructor -- so
+    // their destructors left the hook with no module at all. Point it back at
+    // the instance under test, exactly as the module registry would.
+    g_module = &module;
+    std::printf("\n-- hostile input --\n");
+    module.setMasterEnabled(true);
+    s_resetRequested.store(false);
+    s_capes.clear();
+
+    auto countFrame = [&](FakeFrame& target) {
+        g_vertices.clear();
+        g_declaredVertices = 0;
+        g_flushes = 0;
+        renderFrame(target);
+        return g_vertices.size();
+    };
+    // Same, but without ticking first -- the only way to prove that an
+    // invalidated sample stays invalid instead of being refreshed on the spot.
+    auto countFrameWithoutTick = [&](FakeFrame& target) {
+        g_vertices.clear();
+        g_declaredVertices = 0;
+        g_flushes = 0;
+        renderLevelHook(target.renderer(), target.context(), nullptr);
+        return g_vertices.size();
+    };
+
+    // A null actor straight from the event bus.
+    onLocalPlayerTick(nullptr);
+    check(!s_havePlayer, "a null player pointer is not accepted as a sample");
+    check(countFrameWithoutTick(frame) == 0, "no geometry is drawn for a null player");
+
+    // An actor whose collision box is NaN -- what a recycled or half-written
+    // actor reads as. It must never reach the solver or the vertex buffer.
+    FakeActor corrupt(-0.3f, 0.0f, -0.3f, 0.6f, 1.8f, 0.0f,
+                      bedrocktools::sdk::offsets::ActorCategories::IsPlayer);
+    {
+        const float nan = std::nanf("");
+        bedrocktools::sdk::AABB bad{{nan, 0.0f, -0.3f}, {0.3f, 1.8f, 0.3f}};
+        std::memcpy(corrupt.shape.data() + bedrocktools::sdk::offsets::AABBShapeComponent::mAABB,
+                    &bad, sizeof(bad));
+    }
+    onLocalPlayerTick(corrupt.ptr());
+    check(!s_havePlayer, "a NaN collision box is rejected at sample time");
+    check(countFrameWithoutTick(frame) == 0, "no geometry is drawn from a NaN collision box");
+
+    // An actor with no state vector component at all.
+    std::vector<std::uint8_t> bare(4096, 0);
+    {
+        std::uint32_t cat = bedrocktools::sdk::offsets::ActorCategories::IsPlayer;
+        std::memcpy(bare.data() + bedrocktools::sdk::offsets::Actor::mCategories, &cat, sizeof(cat));
+    }
+    onLocalPlayerTick((void*)bare.data());
+    check(!s_havePlayer, "an actor without a state vector component is rejected");
+
+    // A valid player, but a sample the world has already outlived.
+    onLocalPlayerTick(local.ptr());
+    check(s_havePlayer, "a healthy player is accepted again");
+    {
+        std::lock_guard<std::mutex> lock(s_stateMutex);
+        s_lastTickTime = std::chrono::steady_clock::now() - std::chrono::seconds(2);
+    }
+    g_vertices.clear();
+    g_flushes = 0;
+    // Deliberately NOT re-ticking: this is the leave-world case, where the tick
+    // stops and the actor pointer goes stale.
+    renderLevelHook(frame.renderer(), frame.context(), nullptr);
+    check(g_vertices.empty(), "a stale player sample is not dereferenced or drawn");
+
+    onLocalPlayerTick(local.ptr());
+    check(countFrame(frame) > 0, "the cape comes back once the player ticks again");
+
+    module.setMasterEnabled(false);
+    check(!s_capes.empty(), "disabling does not free the capes from the menu thread");
+    renderFrame(frame);
+    check(s_capes.empty(), "the next rendered frame drops every simulated cape");
 
     std::printf("\n%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;

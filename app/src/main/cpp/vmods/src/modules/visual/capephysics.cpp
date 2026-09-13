@@ -12,11 +12,13 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <mutex>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -60,18 +62,36 @@ std::uintptr_t s_renderMaterialGroup = 0;
 overlay::MaterialPtr s_matFill;
 
 void (*s_renderLevelOrig)(void*, void*, void*) = nullptr;
-void* g_localPlayer = nullptr;
 
-// Seconds since the cape layer started running. Only used to phase the gusts,
-// so it is clamped rather than accumulated exactly.
-float s_time = 0.0f;
-std::uint64_t s_frame = 0;
-std::chrono::steady_clock::time_point s_lastFrame{};
-bool s_haveLastFrame = false;
+// ---------------------------------------------------------------------------
+// Cross-thread state
+//
+// The local player is sampled on the TICK thread (LocalPlayerTickEvent) and
+// consumed on the RENDER thread (the renderLevel detour), and the module can be
+// switched off from the menu thread at any moment. Everything shared between
+// those threads is either guarded by this mutex or an atomic -- the pattern the
+// Wings module in the upstream tree uses for exactly the same hand-off.
+// ---------------------------------------------------------------------------
+std::mutex s_stateMutex;
 
-// One simulated cape per rendered player, keyed by the Actor pointer. A cape
-// survives as long as its owner is seen, so a player who walks out of the
-// fetch radius and back keeps the swing the cloth already had.
+struct PlayerSample {
+    void* actor = nullptr;
+    bedrocktools::sdk::AABB aabb{{0, 0, 0}, {0, 0, 0}};
+    Vec2 rotation{0.0f, 0.0f};
+};
+
+PlayerSample s_player;
+std::chrono::steady_clock::time_point s_lastTickTime{};
+bool s_havePlayer = false;
+
+// Set by onDisable (menu thread); the render thread drops the simulated capes
+// on the next frame. Clearing the map from the menu thread instead would free
+// cloth state the render thread is iterating.
+std::atomic_bool s_resetRequested{false};
+
+// One simulated cape per rendered player, keyed by the Actor pointer. Touched
+// by the render thread only. A cape survives as long as its owner is seen, so a
+// player who walks out of the fetch radius and back keeps the swing it had.
 struct ActorCape {
     Cloth cloth;
     int columns = 0;
@@ -82,6 +102,12 @@ struct ActorCape {
 };
 
 std::unordered_map<void*, ActorCape> s_capes;
+
+// Seconds since the cape layer started running. Only used to phase the gusts.
+float s_time = 0.0f;
+std::uint64_t s_frame = 0;
+std::chrono::steady_clock::time_point s_lastFrame{};
+bool s_haveLastFrame = false;
 
 // Sun-ish key light, from above and slightly to the right. The cape is drawn
 // double sided, so the dot product is taken with fabs() below.
@@ -106,6 +132,26 @@ constexpr float kTeleportDistance = 3.0f;
 // than as speed (~78 blocks/s is a falling player's terminal velocity).
 constexpr float kMaxAnchorSpeed = 100.0f;
 constexpr std::size_t kMaxTrackedCapes = 64;
+// A tick sample older than this means the world went away (leave world, death
+// screen, disconnect) and the actor pointer must not be dereferenced again.
+constexpr float kMaxSampleAge = 0.5f;
+
+// The module's settings, copied once per frame on the render thread. Reading
+// the module object directly while the menu writes it is fine for scalars but
+// not for capeColor, which is a std::string -- hence the cached integer.
+struct CapeSettings {
+    bool showOnPlayers = true;
+    bool showLocal = true;
+    bool showFirstPerson = false;
+    float opacity = 0.95f;
+    float scale = 1.0f;
+    int detail = 6;
+    float gravity = 14.0f;
+    float drag = 1.6f;
+    float wind = 2.0f;
+    int iterations = 5;
+    std::uint32_t color = 0xFFD23Fu;
+};
 
 float clampf(float value, float low, float high) { return value < low ? low : (value > high ? high : value); }
 
@@ -125,31 +171,71 @@ std::uint32_t parseHexColor(const std::string& text, std::uint32_t fallback) {
     }
 }
 
+CapeSettings snapshotSettings(const CapePhysicsModule& module) {
+    CapeSettings settings;
+    settings.showOnPlayers = module.showOnPlayers;
+    settings.showLocal = module.showLocal;
+    settings.showFirstPerson = module.showFirstPerson;
+    settings.opacity = module.capeOpacity;
+    settings.scale = module.capeScale;
+    settings.detail = module.clothDetail;
+    settings.gravity = module.gravity;
+    settings.drag = module.airDrag;
+    settings.wind = module.windStrength;
+    settings.iterations = module.simIterations;
+    settings.color = module.capeColorRgb.load(std::memory_order_relaxed);
+    return settings;
+}
+
+// A pointer the game handed us is only dereferenced after this. Actor pointers
+// do not survive the world they came from, and a half-written or recycled
+// pointer reads as plausible garbage rather than as null.
+bool usablePointer(const void* pointer) {
+    return pointer != nullptr && reinterpret_cast<std::uintptr_t>(pointer) >= 0x1000;
+}
+
+bool saneBox(const bedrocktools::sdk::AABB& box) {
+    const float width = box.max.x - box.min.x;
+    const float height = box.max.y - box.min.y;
+    const float depth = box.max.z - box.min.z;
+    return std::isfinite(box.min.x) && std::isfinite(box.min.y) && std::isfinite(box.min.z) &&
+           std::isfinite(box.max.x) && std::isfinite(box.max.y) && std::isfinite(box.max.z) &&
+           width > 0.05f && width < 16.0f && height > 0.1f && height < 16.0f && depth > 0.05f &&
+           depth < 16.0f;
+}
+
 Vec2 actorRotation(void* actor) {
     Vec2 rotation{0.0f, 0.0f};
+    if (!usablePointer(actor)) return rotation;
     const std::uintptr_t component =
         *reinterpret_cast<std::uintptr_t*>((std::uintptr_t)actor +
                                            bedrocktools::sdk::offsets::Actor::mActorRotationComponent);
-    if (component) rotation = *reinterpret_cast<const Vec2*>(component);
+    if (usablePointer(reinterpret_cast<void*>(component))) {
+        rotation = *reinterpret_cast<const Vec2*>(component);
+    }
+    if (!std::isfinite(rotation.x) || !std::isfinite(rotation.y)) rotation = Vec2{0.0f, 0.0f};
     return rotation;
 }
 
 bedrocktools::sdk::AABB actorAABB(void* actor) {
     bedrocktools::sdk::AABB aabb{{0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
-    const std::uintptr_t actorAddress = (std::uintptr_t)actor;
+    if (!usablePointer(actor)) return aabb;
     const std::uintptr_t stateVector =
-        *reinterpret_cast<std::uintptr_t*>(actorAddress +
+        *reinterpret_cast<std::uintptr_t*>((std::uintptr_t)actor +
                                            bedrocktools::sdk::offsets::Actor::mStateVectorComponent);
-    if (!stateVector) return aabb;
+    if (!usablePointer(reinterpret_cast<void*>(stateVector))) return aabb;
     const std::uintptr_t shape =
         *reinterpret_cast<std::uintptr_t*>(stateVector +
                                            bedrocktools::sdk::offsets::BuiltInActorComponents::mAABBShapeComponent);
-    if (shape) aabb = *reinterpret_cast<const bedrocktools::sdk::AABB*>(
-                   shape + bedrocktools::sdk::offsets::AABBShapeComponent::mAABB);
+    if (usablePointer(reinterpret_cast<void*>(shape))) {
+        aabb = *reinterpret_cast<const bedrocktools::sdk::AABB*>(
+            shape + bedrocktools::sdk::offsets::AABBShapeComponent::mAABB);
+    }
     return aabb;
 }
 
 bool isPlayerActor(void* actor) {
+    if (!usablePointer(actor)) return false;
     if (s_actorIsPlayer) return s_actorIsPlayer(actor);
     // Fallback for builds where the isPlayer signature did not resolve: the
     // player bit of the actor category flags says the same thing.
@@ -159,21 +245,14 @@ bool isPlayerActor(void* actor) {
     return (categories & bedrocktools::sdk::offsets::ActorCategories::IsPlayer) != 0;
 }
 
+// The materials every other world-space overlay in this tree draws with:
+// "selection_box" is the block-highlight material (position plus vertex color,
+// no texture coordinates) and the LevelRendererPlayer carries an instance of it
+// for exactly this pass. The UI materials are deliberately not used.
 void ensureMaterials() {
     if (!s_renderMaterialGroup) return;
     if (s_matFill) return;
-
-    // A vertex-color fill rather than the translucent block-highlight
-    // material: the cape's alpha comes from the module's own opacity slider,
-    // and a material that already fades would wash the chosen color out.
-    static const char* const kFillNames[] = {
-        "ui_fill_color",
-        "ui_textured_and_glcolor",
-        "debug_filled_box",
-        "selection_box",
-    };
-    s_matFill = overlay::getFirstMaterial(
-        s_renderMaterialGroup, kFillNames, sizeof(kFillNames) / sizeof(kFillNames[0]));
+    s_matFill = overlay::getMaterial(s_renderMaterialGroup, "selection_box");
 }
 
 void pruneStaleCapes() {
@@ -196,73 +275,88 @@ void pruneStaleCapes() {
     }
 }
 
-// Splits the cloth into camera-independent quads bucketed by brightness, then
-// flushes them as one mesh. Bucketing keeps the folds readable -- a flat single
-// color reads as cardboard -- while still costing a single Tessellator pass.
-void drawCloth(overlay::Mesh& mesh, void* screenContext, void* material, const Vec3& camera,
-               const Cloth& cloth, std::uint32_t baseColor, float alpha) {
+// Every cape drawn this frame shares one material, so their cells are collected
+// into one set of brightness buckets and flushed as a single mesh instead of one
+// draw call per player.
+struct CapeMesh {
     std::array<std::vector<overlay::Quad>, kShadeSteps> buckets;
-    std::vector<overlay::Quad> quads;
-    std::vector<overlay::Mesh::QuadGroup> groups;
+    std::size_t cells = 0;
 
-    for (int row = 0; row + 1 < cloth.rows(); ++row) {
-        for (int column = 0; column + 1 < cloth.columns(); ++column) {
-            const Vec3 a = cloth.worldAt(column, row);
-            const Vec3 b = cloth.worldAt(column + 1, row);
-            const Vec3 c = cloth.worldAt(column + 1, row + 1);
-            const Vec3 d = cloth.worldAt(column, row + 1);
+    void add(const Cloth& cloth) {
+        for (int row = 0; row + 1 < cloth.rows(); ++row) {
+            for (int column = 0; column + 1 < cloth.columns(); ++column) {
+                const Vec3 a = cloth.worldAt(column, row);
+                const Vec3 b = cloth.worldAt(column + 1, row);
+                const Vec3 c = cloth.worldAt(column + 1, row + 1);
+                const Vec3 d = cloth.worldAt(column, row + 1);
 
-            const Vec3 normal = cape::cross(cape::sub(b, a), cape::sub(d, a));
-            const float normalLength = cape::length(normal);
-            // Degenerate cell (two corners on top of each other): drawing it
-            // would only produce a sliver, and the normal is undefined.
-            if (normalLength < 1.0e-6f) continue;
+                // A non-finite or degenerate cell would put NaN into the vertex
+                // buffer, which is how a renderer turns a bad frame into a dead
+                // process. Skip it instead.
+                if (!std::isfinite(a.x) || !std::isfinite(a.y) || !std::isfinite(a.z) ||
+                    !std::isfinite(c.x) || !std::isfinite(c.y) || !std::isfinite(c.z)) {
+                    continue;
+                }
 
-            // Quantize the facing term itself rather than the shaded result:
-            // a hanging cape faces sideways, which would compress every cell
-            // into the same two buckets and leave the folds invisible.
-            const float facing =
-                clampf(std::fabs(cape::dot(normal, kLightDir)) / normalLength, 0.0f, 1.0f);
-            const int bucket = std::clamp(
-                static_cast<int>(facing * static_cast<float>(kShadeSteps)), 0, kShadeSteps - 1);
-            buckets[bucket].push_back(overlay::Quad{{a, b, c, d}});
+                const Vec3 normal = cape::cross(cape::sub(b, a), cape::sub(d, a));
+                const float normalLength = cape::length(normal);
+                if (normalLength < 1.0e-6f) continue;
+
+                // Quantize the facing term itself rather than the shaded result:
+                // a hanging cape faces sideways, which would compress every cell
+                // into the same two buckets and leave the folds invisible.
+                const float facing =
+                    clampf(std::fabs(cape::dot(normal, kLightDir)) / normalLength, 0.0f, 1.0f);
+                const int bucket = std::clamp(
+                    static_cast<int>(facing * static_cast<float>(kShadeSteps)), 0, kShadeSteps - 1);
+                buckets[bucket].push_back(overlay::Quad{{a, b, c, d}});
+                ++cells;
+            }
         }
     }
 
-    const float baseR = static_cast<float>((baseColor >> 16) & 0xFF);
-    const float baseG = static_cast<float>((baseColor >> 8) & 0xFF);
-    const float baseB = static_cast<float>(baseColor & 0xFF);
+    void flush(overlay::Mesh& mesh, void* screenContext, void* material, const Vec3& camera,
+               std::uint32_t baseColor, float alpha) const {
+        if (cells == 0) return;
 
-    for (int bucket = 0; bucket < kShadeSteps; ++bucket) {
-        if (buckets[bucket].empty()) continue;
-        const float shade = kShadeSteps > 1
-                                ? kMinShade + (kMaxShade - kMinShade) *
-                                      (static_cast<float>(bucket) / static_cast<float>(kShadeSteps - 1))
-                                : kMaxShade;
-        const std::uint32_t color =
-            (static_cast<std::uint32_t>(baseR * shade) << 16) |
-            (static_cast<std::uint32_t>(baseG * shade) << 8) |
-            static_cast<std::uint32_t>(baseB * shade);
+        std::vector<overlay::Quad> quads;
+        std::vector<overlay::Mesh::QuadGroup> groups;
+        quads.reserve(cells);
 
-        groups.push_back(overlay::Mesh::QuadGroup{
-            color, alpha, quads.size(), quads.size() + buckets[bucket].size()});
-        quads.insert(quads.end(), buckets[bucket].begin(), buckets[bucket].end());
+        const float baseR = static_cast<float>((baseColor >> 16) & 0xFF);
+        const float baseG = static_cast<float>((baseColor >> 8) & 0xFF);
+        const float baseB = static_cast<float>(baseColor & 0xFF);
+
+        for (int bucket = 0; bucket < kShadeSteps; ++bucket) {
+            if (buckets[bucket].empty()) continue;
+            const float shade = kMinShade + (kMaxShade - kMinShade) *
+                                    (static_cast<float>(bucket) / static_cast<float>(kShadeSteps - 1));
+            const std::uint32_t color =
+                (static_cast<std::uint32_t>(baseR * shade) << 16) |
+                (static_cast<std::uint32_t>(baseG * shade) << 8) |
+                static_cast<std::uint32_t>(baseB * shade);
+
+            groups.push_back(overlay::Mesh::QuadGroup{
+                color, alpha, quads.size(), quads.size() + buckets[bucket].size()});
+            quads.insert(quads.end(), buckets[bucket].begin(), buckets[bucket].end());
+        }
+
+        mesh.drawQuadsGrouped(screenContext, material, camera, quads, groups);
     }
-
-    mesh.drawQuadsGrouped(screenContext, material, camera, quads, groups);
-}
+};
 
 // Places the top edge of one player's cape and steps its cloth. Returns false
 // when the actor carries no usable geometry this frame.
-bool updateCape(void* actor, const CapePhysicsModule& settings, float dt) {
+bool updateCape(void* actor, const CapeSettings& settings, float dt) {
     const bedrocktools::sdk::AABB box = actorAABB(actor);
-    const float boxHeight = box.max.y - box.min.y;
-    const float boxWidth = box.max.x - box.min.x;
-    if (boxHeight < 0.1f || boxWidth < 0.01f) return false;
+    // Every value read from the actor is validated before it reaches the solver
+    // or the vertex buffer.
+    if (!saneBox(box)) return false;
 
-    const float scale = clampf(settings.capeScale, 0.1f, 5.0f);
+    const float scale = clampf(settings.scale, 0.1f, 5.0f);
     const float axisX = (box.min.x + box.max.x) * 0.5f;
     const float axisZ = (box.min.z + box.max.z) * 0.5f;
+    const float boxHeight = box.max.y - box.min.y;
     const float attachY = box.min.y + boxHeight * CapePhysicsModule::kAttachHeight * scale;
 
     constexpr float kDegToRad = 3.14159265358979f / 180.0f;
@@ -280,7 +374,7 @@ bool updateCape(void* actor, const CapePhysicsModule& settings, float dt) {
     const Vec3 topLeft = cape::sub(attach, cape::mul(right, halfWidth));
     const Vec3 topRight = cape::add(attach, cape::mul(right, halfWidth));
 
-    const int columns = std::clamp(settings.clothDetail, 2, 14);
+    const int columns = std::clamp(settings.detail, 2, 14);
     // A cape is taller than it is wide (10x16 pixels in vanilla), so the grid
     // gets proportionally more rows than columns.
     const int rows = std::clamp(
@@ -315,7 +409,7 @@ bool updateCape(void* actor, const CapePhysicsModule& settings, float dt) {
         capeState.cloth.pinTopRow(topLeft, topRight);
     }
 
-    const float gustStrength = clampf(settings.windStrength, 0.0f, 20.0f);
+    const float gustStrength = clampf(settings.wind, 0.0f, 20.0f);
     const float phase = s_time * 1.7f + capeState.gustPhase;
     const Vec3 wind = cape::mul(
         cape::add(cape::mul(back, std::sin(phase) * 0.6f),
@@ -336,8 +430,8 @@ bool updateCape(void* actor, const CapePhysicsModule& settings, float dt) {
     frame.flutter = gustStrength * 0.8f;
     frame.flutterDir = back;
     frame.gravity = clampf(settings.gravity, 0.0f, 40.0f);
-    frame.drag = clampf(settings.airDrag, 0.0f, 5.0f);
-    frame.iterations = std::clamp(settings.simIterations, 1, 12);
+    frame.drag = clampf(settings.drag, 0.0f, 5.0f);
+    frame.iterations = std::clamp(settings.iterations, 1, 12);
     // The body is a vertical cylinder rather than a plane: a plane through the
     // shoulders would still let the cape fold through the chest at waist
     // height. It stops just above the feet, where the cape cannot reach anyway.
@@ -355,21 +449,49 @@ bool updateCape(void* actor, const CapePhysicsModule& settings, float dt) {
 void renderLevelHook(void* levelRenderer, void* screenContext, void* view) {
     if (s_renderLevelOrig) s_renderLevelOrig(levelRenderer, screenContext, view);
 
-    const CapePhysicsModule* settings = g_module;
-    if (!settings || !settings->enabled) return;
-    if (!g_localPlayer) return;
+    // Serviced before the enable check on purpose: a disable has to take effect
+    // on the very next frame even though the module no longer draws, or the map
+    // would keep actor pointers from a world that is already gone. The render
+    // thread owns this map, so the menu thread only ever asks for the reset.
+    if (s_resetRequested.exchange(false)) {
+        s_capes.clear();
+        s_haveLastFrame = false;
+        s_time = 0.0f;
+    }
+
+    const CapePhysicsModule* module = g_module;
+    if (!module || !module->enabled) return;
     if (!s_tessBegin || !s_tessColor || !s_tessVertex || !s_renderMesh) return;
-    if (!screenContext || (std::uintptr_t)screenContext < 0x1000) return;
+    if (!usablePointer(screenContext) || !usablePointer(levelRenderer)) return;
+
+    // Take the tick thread's sample of the local player. It is copied out under
+    // the lock and then age-checked, because the actor it points at belongs to a
+    // world that may already be gone.
+    PlayerSample player;
+    bool havePlayer = false;
+    std::chrono::steady_clock::time_point sampleTime{};
+    {
+        std::lock_guard<std::mutex> lock(s_stateMutex);
+        havePlayer = s_havePlayer;
+        player = s_player;
+        sampleTime = s_lastTickTime;
+    }
+    if (!havePlayer || !usablePointer(player.actor)) return;
+
+    const float sampleAge =
+        std::chrono::duration<float>(std::chrono::steady_clock::now() - sampleTime).count();
+    if (!(sampleAge >= 0.0f) || sampleAge > kMaxSampleAge) return;
+    if (!saneBox(player.aabb)) return;
 
     const std::uintptr_t tessellator =
         *reinterpret_cast<std::uintptr_t*>((std::uintptr_t)screenContext +
                                            bedrocktools::sdk::offsets::ScreenContext::mTessellator);
-    if (!tessellator || tessellator < 0x1000) return;
+    if (!usablePointer(reinterpret_cast<void*>(tessellator))) return;
 
     const std::uintptr_t levelRendererPlayer =
         *reinterpret_cast<std::uintptr_t*>((std::uintptr_t)levelRenderer +
                                            bedrocktools::sdk::offsets::LevelRenderer::mLevelRendererPlayer);
-    if (!levelRendererPlayer || levelRendererPlayer < 0x1000) return;
+    if (!usablePointer(reinterpret_cast<void*>(levelRendererPlayer))) return;
 
     const Vec3 camera{*reinterpret_cast<float*>(levelRendererPlayer +
                                                 bedrocktools::sdk::offsets::LevelRendererPlayer::mCamPos),
@@ -377,28 +499,57 @@ void renderLevelHook(void* levelRenderer, void* screenContext, void* view) {
                                                 bedrocktools::sdk::offsets::LevelRendererPlayer::mCamPos + 4),
                       *reinterpret_cast<float*>(levelRendererPlayer +
                                                 bedrocktools::sdk::offsets::LevelRendererPlayer::mCamPos + 8)};
+    if (!std::isfinite(camera.x) || !std::isfinite(camera.y) || !std::isfinite(camera.z)) return;
+
+    const CapeSettings settings = snapshotSettings(*module);
 
     // Frame time from the render loop itself. The cloth is integrated on fixed
     // sub-steps inside, so a variable rate only changes how many of them run.
     const auto now = std::chrono::steady_clock::now();
-    float dt = s_haveLastFrame
-                   ? std::chrono::duration<float>(now - s_lastFrame).count()
-                   : 1.0f / 60.0f;
+    float dt = s_haveLastFrame ? std::chrono::duration<float>(now - s_lastFrame).count() : 1.0f / 60.0f;
     s_lastFrame = now;
     s_haveLastFrame = true;
     dt = clampf(dt, 1.0f / 240.0f, 1.0f / 10.0f);
-    // Wrapped so a session that runs for days does not push the gust phase
-    // into the range where a float can no longer represent the increment.
+    // Wrapped so a session that runs for days does not push the gust phase into
+    // the range where a float can no longer represent the increment.
     s_time = std::fmod(s_time + dt, 1024.0f);
     ++s_frame;
 
     ensureMaterials();
     pruneStaleCapes();
 
+    std::vector<void*> targets;
+
+    // The local player's cape sits behind the camera in first person. Only
+    // simulate it when the camera can actually see it, unless the user asked
+    // for the first-person cape anyway.
+    const bool cameraIsThirdPerson =
+        hitbox::isThirdPersonCamera(camera.x, camera.y, camera.z, player.aabb.min.x,
+                                    player.aabb.min.y, player.aabb.min.z, player.aabb.max.x,
+                                    player.aabb.max.y, player.aabb.max.z);
+    if (settings.showLocal && (settings.showFirstPerson || cameraIsThirdPerson)) {
+        targets.push_back(player.actor);
+    }
+
+    if (settings.showOnPlayers && s_actorFetchNearby) {
+        constexpr float kFetchRadius = 32.0f;
+        Vec3 extent{kFetchRadius, kFetchRadius, kFetchRadius};
+        const ActorVec actors = s_actorFetchNearby(player.actor, &extent, 1);
+        for (DistanceSortedActor* it = actors.begin; it && it < actors.end; ++it) {
+            void* actor = it->mActor;
+            if (!usablePointer(actor) || actor == player.actor) continue;
+            if (!isPlayerActor(actor)) continue;
+            if (s_actorIsInvisible && s_actorIsInvisible(actor)) continue;
+            targets.push_back(actor);
+        }
+    }
+
+    if (targets.empty()) return;
+
     const std::uintptr_t colorHolderAddress =
         *reinterpret_cast<std::uintptr_t*>((std::uintptr_t)screenContext +
                                            bedrocktools::sdk::offsets::ScreenContext::mColorHolder);
-    if (!colorHolderAddress || colorHolderAddress < 0x1000) return;
+    if (!usablePointer(reinterpret_cast<void*>(colorHolderAddress))) return;
     float* colorHolder = reinterpret_cast<float*>(colorHolderAddress);
     const float savedColor[4] = {colorHolder[0], colorHolder[1], colorHolder[2], colorHolder[3]};
     colorHolder[0] = 1.0f;
@@ -418,48 +569,25 @@ void renderLevelHook(void* levelRenderer, void* screenContext, void* view) {
                                 bedrocktools::sdk::offsets::LevelRendererPlayer::mSelectionOverlayMaterial);
     void* material = s_matFill ? static_cast<void*>(&s_matFill) : overlayMaterial;
 
-    const std::uint32_t baseColor = parseHexColor(settings->capeColor, 0xFFD23Fu);
-    const float alpha = clampf(settings->capeOpacity, 0.05f, 1.0f);
-
-    // The local player's cape sits behind the camera in first person. Only
-    // simulate it when the camera can actually see it, unless the user asked
-    // for the first-person cape anyway.
-    const bedrocktools::sdk::AABB localBox = actorAABB(g_localPlayer);
-    const bool cameraIsThirdPerson =
-        hitbox::isThirdPersonCamera(camera.x, camera.y, camera.z, localBox.min.x, localBox.min.y,
-                                    localBox.min.z, localBox.max.x, localBox.max.y, localBox.max.z);
-    const bool drawLocal =
-        settings->showLocal && (settings->showFirstPerson || cameraIsThirdPerson);
-
-    std::vector<void*> targets;
-    if (drawLocal) targets.push_back(g_localPlayer);
-
-    if (settings->showOnPlayers && s_actorFetchNearby) {
-        constexpr float kFetchRadius = 32.0f;
-        Vec3 extent{kFetchRadius, kFetchRadius, kFetchRadius};
-        const ActorVec actors = s_actorFetchNearby(g_localPlayer, &extent, 1);
-        for (DistanceSortedActor* it = actors.begin; it && it < actors.end; ++it) {
-            void* actor = it->mActor;
-            if (!actor || actor == g_localPlayer) continue;
-            if (!isPlayerActor(actor)) continue;
-            if (s_actorIsInvisible && s_actorIsInvisible(actor)) continue;
-            targets.push_back(actor);
-        }
-    }
-
+    CapeMesh capeMesh;
     for (void* actor : targets) {
         const bedrocktools::sdk::AABB box = actorAABB(actor);
+        if (!saneBox(box)) continue;
+        const float centerX = (box.min.x + box.max.x) * 0.5f;
+        const float centerZ = (box.min.z + box.max.z) * 0.5f;
         const float distanceSquared =
-            ((box.min.x + box.max.x) * 0.5f - camera.x) * ((box.min.x + box.max.x) * 0.5f - camera.x) +
-            ((box.min.z + box.max.z) * 0.5f - camera.z) * ((box.min.z + box.max.z) * 0.5f - camera.z);
+            (centerX - camera.x) * (centerX - camera.x) + (centerZ - camera.z) * (centerZ - camera.z);
         if (distanceSquared > kMaxDrawDistance * kMaxDrawDistance) continue;
 
-        if (!updateCape(actor, *settings, dt)) continue;
+        if (!updateCape(actor, settings, dt)) continue;
 
         auto it = s_capes.find(actor);
         if (it == s_capes.end()) continue;
-        drawCloth(mesh, screenContext, material, camera, it->second.cloth, baseColor, alpha);
+        capeMesh.add(it->second.cloth);
     }
+
+    capeMesh.flush(mesh, screenContext, material, camera, settings.color,
+                   clampf(settings.opacity, 0.05f, 1.0f));
 
     colorHolder[0] = savedColor[0];
     colorHolder[1] = savedColor[1];
@@ -467,7 +595,27 @@ void renderLevelHook(void* levelRenderer, void* screenContext, void* view) {
     colorHolder[3] = savedColor[3];
 }
 
-void onLocalPlayerTick(void* player) { g_localPlayer = player; }
+void onLocalPlayerTick(void* player) {
+    if (!usablePointer(player)) {
+        // No local player any more (leave world, respawn). Dropping the sample
+        // here is what stops the render thread from dereferencing an actor that
+        // has already been freed.
+        std::lock_guard<std::mutex> lock(s_stateMutex);
+        s_havePlayer = false;
+        s_player = PlayerSample{};
+        return;
+    }
+    const bedrocktools::sdk::AABB box = actorAABB(player);
+    PlayerSample sample;
+    sample.actor = player;
+    sample.aabb = box;
+    sample.rotation = actorRotation(player);
+
+    std::lock_guard<std::mutex> lock(s_stateMutex);
+    s_player = sample;
+    s_havePlayer = saneBox(box);
+    s_lastTickTime = std::chrono::steady_clock::now();
+}
 
 } // namespace
 
@@ -481,6 +629,8 @@ CapePhysicsModule::CapePhysicsModule()
 CapePhysicsModule::~CapePhysicsModule() {
     if (g_module == this) g_module = nullptr;
 }
+
+void CapePhysicsModule::syncCachedColor() { capeColorRgb.store(parseHexColor(capeColor, 0xFFD23Fu)); }
 
 void CapePhysicsModule::onInit() {
     mRenderLevelTarget =
@@ -527,20 +677,23 @@ void CapePhysicsModule::onInit() {
 
 void CapePhysicsModule::onEnable() {
     if (mHookInstalled || !mRenderLevelTarget) return;
-    // LevelRenderer::renderLevel is already detoured by the Hitbox module; the
-    // preloader chains hooks on one target, so both see every frame.
+    // LevelRenderer::renderLevel is also detoured by the Hitbox module; the
+    // preloader chains detours on one target, so both see every frame.
     mHookInstalled = bedrocktools::hooks::install(mRenderLevelTarget,
                                                   reinterpret_cast<void*>(&renderLevelHook),
                                                   reinterpret_cast<void**>(&s_renderLevelOrig)) != nullptr;
 }
 
 void CapePhysicsModule::onDisable() {
-    // Actor pointers do not survive the world they came from; dropping the
-    // map means the next world starts from a clean slate instead of picking up
-    // a cloth that was mid-swing somewhere else.
-    s_capes.clear();
-    s_haveLastFrame = false;
-    s_time = 0.0f;
+    // Actor pointers do not survive the world they came from. The map is owned
+    // by the render thread, so it is asked to drop the capes rather than having
+    // them freed from here under it.
+    s_resetRequested.store(true);
+    {
+        std::lock_guard<std::mutex> lock(s_stateMutex);
+        s_havePlayer = false;
+        s_player = PlayerSample{};
+    }
 }
 
 void CapePhysicsModule::loadConfig(const nlohmann::json& j) {
@@ -552,6 +705,7 @@ void CapePhysicsModule::loadConfig(const nlohmann::json& j) {
     if (j.contains("capeColor") && j["capeColor"].is_string()) {
         capeColor = j["capeColor"].get<std::string>();
     }
+    syncCachedColor();
 
     auto readFloat = [&](const char* key, float& out, float low, float high) {
         if (!j.contains(key) || !j[key].is_number()) return;
@@ -581,9 +735,8 @@ void CapePhysicsModule::saveConfig(nlohmann::json& j) {
     j["showLocal"] = showLocal;
     j["showFirstPerson"] = showFirstPerson;
 
-    const std::uint32_t color = parseHexColor(capeColor, 0xFFD23Fu);
     char hex[12];
-    std::snprintf(hex, sizeof(hex), "#%06X", color & 0xFFFFFFu);
+    std::snprintf(hex, sizeof(hex), "#%06X", capeColorRgb.load() & 0xFFFFFFu);
     j["capeColor"] = std::string(hex);
 
     j["capeOpacity"] = capeOpacity;

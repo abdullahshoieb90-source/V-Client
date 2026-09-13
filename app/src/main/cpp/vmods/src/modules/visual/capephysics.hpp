@@ -3,6 +3,7 @@
 #include "../Module.hpp"
 #include "cape_cloth.hpp"
 
+#include <atomic>
 #include <cstdint>
 #include <string>
 
@@ -10,8 +11,8 @@
 //
 // The simulation itself lives in cape_cloth.hpp (a Verlet grid, no game
 // symbols). This module owns the game side of it: it hooks LevelRenderer::
-// renderLevel -- the same hook the Hitbox module uses, so the two chain -- and
-// every frame it
+// renderLevel -- the same hook the Hitbox module uses, and the preloader chains
+// detours on one target, so both see every frame -- and per frame it
 //
 //   1. collects the local player plus the nearby players,
 //   2. rebuilds each cape's top edge from that player's feet position and yaw,
@@ -21,8 +22,14 @@
 //      slide off the player it belongs to.
 //
 // Nothing in the game is modified: the vanilla cape is left alone and the cloth
-// is purely additive geometry, which is also why the module survives game
-// updates that touch the player model.
+// is purely additive geometry.
+//
+// The render path deliberately reuses only what the shipped Hitbox module
+// already proves on a device every frame: position-plus-vertex-color vertices
+// with no texture coordinates, drawn through the "selection_box" material (or
+// the LevelRendererPlayer's own overlay material when that name is missing).
+// The UI materials are not used -- they belong to the UI pass and their vertex
+// format is not something this module supplies.
 class CapePhysicsModule final : public Module {
 public:
     CapePhysicsModule();
@@ -52,6 +59,11 @@ public:
     // Cloth tint, "#RRGGBB". Alpha comes from capeOpacity instead, matching how
     // the other modules handle their color pickers.
     std::string capeColor = "#FFD23F";
+    // capeColor parsed, refreshed by loadConfig. The render thread reads only
+    // this: the menu rewrites the std::string on the UI thread while the level
+    // is rendering, and reading that string concurrently would be a data race.
+    std::atomic<std::uint32_t> capeColorRgb{0xFFD23Fu};
+
     float capeOpacity = 0.95f;
     // Uniform size multiplier for width, length and the body radius.
     float capeScale = 1.0f;
@@ -79,6 +91,9 @@ public:
     // on where the back of the body is -- pin the cape closer than the
     // cylinder and the cloth kinks as the solver pushes it back out.
     static constexpr float kBackOffset = 0.26f;
+
+    // Refreshes capeColorRgb from capeColor.
+    void syncCachedColor();
 
 private:
     bool mHookInstalled = false;
