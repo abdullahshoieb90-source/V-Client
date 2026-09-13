@@ -235,28 +235,47 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         boolean isEnabled = toggleStates.getOrDefault(mod.getStableKey(), false);
         boolean isFavorite = favoriteStates.getOrDefault(mod.getStableKey(), false);
 
+        // Detach the listener left over from the previous bind BEFORE any
+        // programmatic setChecked() below. This row may now represent a
+        // different module (RecyclerView recycles rows as you scroll), and
+        // a stale listener would toggle the *previous* module while it is
+        // off-screen - which is why modules showed up "lit up" (enabled)
+        // after scrolling even though they were never touched.
+        if (modHolder.toggleSwitch != null) {
+            modHolder.toggleSwitch.setOnCheckedChangeListener(null);
+        }
+
         updateSwitchState(modHolder, isEnabled);
         updateFavoriteView(modHolder, isFavorite);
         updateCardState(modHolder, isEnabled);
 
-        // Toggle via switch
-        if (modHolder.toggleSwitch != null) {
-            modHolder.toggleSwitch.setOnCheckedChangeListener(null);
-            modHolder.toggleSwitch.setChecked(isEnabled);
-            modHolder.toggleSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+        // Toggle via switch. The listener is (re)attached only after the
+        // programmatic setChecked() calls, so it can fire on real user
+        // input for the module this row currently represents - and only once.
+        final android.widget.CompoundButton.OnCheckedChangeListener switchListener =
+            (buttonView, isChecked) -> {
                 toggleStates.put(mod.getStableKey(), isChecked);
                 updateCardState(modHolder, isChecked);
                 if (listener != null) {
                     listener.onToggle(mod, isChecked);
                 }
-            });
+            };
+        if (modHolder.toggleSwitch != null) {
+            modHolder.toggleSwitch.setOnCheckedChangeListener(switchListener);
         }
 
-        // Also allow clicking whole card to toggle
+        // Also allow clicking whole card to toggle. Drive the switch
+        // programmatically with the listener detached so the toggle fires
+        // exactly once (previously the listener plus this click handler both
+        // called onToggle, activating the module and showing its toast twice).
         View.OnClickListener toggleClick = v -> {
             boolean newState = !toggleStates.getOrDefault(mod.getStableKey(), false);
             toggleStates.put(mod.getStableKey(), newState);
-            updateSwitchState(modHolder, newState);
+            if (modHolder.toggleSwitch != null) {
+                modHolder.toggleSwitch.setOnCheckedChangeListener(null);
+                modHolder.toggleSwitch.setChecked(newState);
+                modHolder.toggleSwitch.setOnCheckedChangeListener(switchListener);
+            }
             updateCardState(modHolder, newState);
             if (listener != null) {
                 listener.onToggle(mod, newState);
