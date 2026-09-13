@@ -10,6 +10,11 @@ game launch:
 | **Inventory HUD** | Shows the 27-slot inventory grid on the HUD without opening the inventory, with stack counts, durability bars and slot backgrounds. |
 | **Armor HUD** | Draws helmet, chestplate, leggings, boots and offhand on the HUD, with durability numbers, slot backgrounds and a horizontal layout option. |
 | **Crosshair** | Replaces the vanilla crosshair with configurable shapes, colors, size, thickness, outline, RGB animation, hit indicator and third-person visibility. |
+| **Nametag** | Shows your own nametag while playing in third-person view. |
+| **Fullbright** | Removes darkness by setting the game's light level to maximum everywhere. |
+| **NoFog** | Pushes the fog start/end far out and zeroes the fog density so the world stays clear. |
+| **Fog Color** | Tints the world fog/clear color, with a solid color picker or an animated rainbow. |
+| **AutoSprint** | Holds Minecraft's native sprint input for you, so you keep sprinting without holding the button. |
 
 ## Provenance
 
@@ -18,7 +23,7 @@ The sources are vendored from the
 project (commit `97c0d8e0caaf12aaae0a48f9f5c7b9291c8942f6`) and adapted
 minimally:
 
-- `src/modules/ModuleRegistry.cpp` registers only the four bundled modules
+- `src/modules/ModuleRegistry.cpp` registers only the six bundled modules
   (upstream registers its full module collection here).
 - `main.cpp` is a new entry point (`VClientBuiltinMods`) that forwards the
   preloader lifecycle to the vendored `bedrocktools::core::Runtime`.
@@ -28,6 +33,40 @@ minimally:
 - Everything else (module code, HUD plumbing, hooks, events, config, SDK
   wrappers) is kept identical to upstream so future upstream fixes can be
   pulled in with a plain file copy.
+
+Five modules were added later from the
+[BedrockTools](https://github.com/QYCottage/BedrockTools) project (commit
+`76edd443146823113de0029ca60f359034b75913`). No adaptation of their logic was
+needed, because the SDK wrappers they rely on already exist here:
+
+- `src/modules/visual/nametag.{hpp,cpp}` resolves
+  `SignatureId::Nametag`, then patches the instruction at
+  `offsets::NameTag::mExtractNameTagsPatchOffset` (`0x1A0`) with an ARM64 `NOP`
+  on enable and restores the original 4 bytes on disable. Upstream calls this
+  module `ThirdPersonNametagModule` in `thirdpersonnametag.{hpp,cpp}` and
+  displays it as "Third Person Nametag"; here it is renamed to
+  `NametagModule` / "Nametag", so its module id is
+  `bedrocktoolsplus.Nametag`. The rename is the only difference from upstream.
+- `src/modules/player/autosprint.{hpp,cpp}` subscribes to
+  `LocalPlayerPreTickEvent` at `EventPriority::First` and sets
+  `MoveInputState::Flag::SprintDown` on the player's `MoveInputComponent` raw
+  input state.
+- `src/modules/visual/fullbright.{hpp,cpp}` resolves `SignatureId::Fullbright`
+  and swaps 12 bytes at that address for a max-light stub on enable, restoring
+  the original bytes on disable.
+- `src/modules/visual/nofog.{hpp,cpp}` and `src/modules/visual/fogcolor.{hpp,cpp}`
+  both chain a detour onto `SignatureId::SetupFogPlayer` via
+  `bedrocktools::hooks::install` and rewrite `LevelRendererPlayer` fog fields
+  after the original runs: NoFog writes `mBaseFogStart`/`mBaseFogEnd` far out
+  and zeroes `mCurrentFogDensityMax`; Fog Color overwrites
+  `mFogColorRed`/`Green`/`Blue`. `pl::memory::hook` maintains a hook chain, so
+  the two modules coexist on the same target, and each guards its writes with
+  `enabled` — their `onDisable()` intentionally leaves the detour installed.
+
+Everything except the Nametag rename is byte-for-byte identical to upstream.
+
+`src/modules/player/` is new to this tree (upstream keeps the same layout), and
+all of these files were added to `VMODS_SOURCES` in `CMakeLists.txt`.
 
 The `bedrocktools` namespace, module ids (`bedrocktoolsplus.<Module Name>`)
 and `config.json` layout are intentionally unchanged, so configurations saved

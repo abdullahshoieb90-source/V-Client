@@ -1,4 +1,5 @@
-# V Client built-in native modules (Hitbox, Inventory HUD, Armor HUD).
+# V Client built-in native modules (Hitbox, Nametag, Fullbright, NoFog,
+# Fog Color, Inventory HUD, Armor HUD, Crosshair, AutoSprint).
 #
 # Vendored from the BedrockToolsPlus project and built against the in-tree
 # preloader, so the modules ship inside the launcher APK and are loaded by
@@ -27,7 +28,12 @@ set(VMODS_SOURCES
         src/modules/hud/crosshair.cpp
         src/modules/hud/huditems.cpp
         src/modules/hud/inventoryhud.cpp
+        src/modules/player/autosprint.cpp
         src/modules/visual/hitbox.cpp
+        src/modules/visual/nametag.cpp
+        src/modules/visual/fullbright.cpp
+        src/modules/visual/nofog.cpp
+        src/modules/visual/fogcolor.cpp
 )
 
 add_library(vmods SHARED ${VMODS_SOURCES})

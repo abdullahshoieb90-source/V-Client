@@ -26,11 +26,17 @@ Native SO modules are supported for users who intentionally install them and for
 
 ### Built-in Modules
 
-V Client also ships a small set of native modules inside the app itself, vendored from [BedrockToolsPlus](https://github.com/abdullahshoieb90-source/BedrockToolsPlus-):
+V Client also ships a small set of native modules inside the app itself, vendored from [BedrockToolsPlus](https://github.com/abdullahshoieb90-source/BedrockToolsPlus-) and [BedrockTools](https://github.com/QYCottage/BedrockTools):
 
 - **Hitbox** – draws configurable hitboxes around actors.
+- **Nametag** – shows your own nametag while playing in third-person view.
+- **Fullbright** – removes darkness by maxing out the game's light level.
+- **NoFog** – removes the world fog for clear long-distance visibility.
+- **Fog Color** – tints the world fog, either a solid color or an animated rainbow.
 - **Inventory HUD** – shows your inventory grid on the HUD without opening the inventory, with stack counts, durability bars and slot backgrounds.
 - **Armor HUD** – shows your armor and offhand on the HUD, with durability numbers and a horizontal layout option.
+- **Crosshair** – replaces the vanilla crosshair with configurable shapes, colors, size, outline and a hit indicator.
+- **AutoSprint** – holds the native sprint input for you, so you keep sprinting without holding the button.
 
 They are registered with the preloader like any other native mod, so you can toggle and configure each one from the in-game mod menu. Settings persist per version in the built-in mod's `config.json`.
 
