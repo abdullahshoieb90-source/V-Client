@@ -34,7 +34,7 @@ public class ModConfigView {
         if (RuntimeConfigView.render(context, container, mod, compact, onConfigChanged)) return;
 
         float density = context.getResources().getDisplayMetrics().density;
-        int accent = 0xFF55FF55;
+        int accent = 0xFF5B9BFF;
         ScrollView scroll = new ScrollView(context);
         scroll.setFillViewport(true);
         LinearLayout content = new LinearLayout(context);
@@ -145,10 +145,10 @@ public class ModConfigView {
                         int optionId = View.generateViewId();
                         rb.setId(optionId);
                         rb.setText(options[i]);
-                        rb.setTextColor(0xFFF1F4F6);
+                        rb.setTextColor(0xFFEAF1FB);
                         rb.setTextSize(14);
                         int[][] states = {{android.R.attr.state_checked}, {}};
-                        rb.setButtonTintList(new ColorStateList(states, new int[]{accent, 0xFFA8B0B8}));
+                        rb.setButtonTintList(new ColorStateList(states, new int[]{accent, 0xFF8CA0BD}));
                         optionIds.put(optionId, i);
 
                         LinearLayout.LayoutParams rbParams = new LinearLayout.LayoutParams(
@@ -198,7 +198,7 @@ public class ModConfigView {
                     android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
                     gd.setColor(initialColor);
                     gd.setCornerRadius(4 * density);
-                    gd.setStroke((int)(1 * density), 0xFF343A40);
+                    gd.setStroke((int)(1 * density), 0xFF223041);
                     colorPreview.setBackground(gd);
                     headerRow.addView(colorPreview, previewParams);
                     container.addView(headerRow);
@@ -261,7 +261,7 @@ public class ModConfigView {
                     TextView label = createLabel(context, cfg.displayName, density);
                     android.widget.EditText editText = new android.widget.EditText(context);
                     editText.setText(cfg.currentValue.isEmpty() ? cfg.defaultValue : cfg.currentValue);
-                    editText.setTextColor(0xFFF1F4F6);
+                    editText.setTextColor(0xFFEAF1FB);
                     editText.setTextSize(14);
                     editText.setBackgroundTintList(ColorStateList.valueOf(accent));
                     editText.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
@@ -282,8 +282,8 @@ public class ModConfigView {
                     LinearLayout row = createRow(context, container, density);
                     Button btn = new Button(context);
                     btn.setText(cfg.displayName);
-                    btn.setBackgroundTintList(ColorStateList.valueOf(0xFF24282C));
-                    btn.setTextColor(accent);
+                    btn.setBackgroundTintList(ColorStateList.valueOf(0xFF2F5FA6));
+                    btn.setTextColor(0xFFFFFFFF);
                     btn.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
                     btn.setOnClickListener(v -> {
                         mod.updateConfig(cfg, "true");
@@ -340,9 +340,9 @@ public class ModConfigView {
         toggle.setChecked(isChecked);
 
         int[][] states = {{android.R.attr.state_checked}, {}};
-        toggle.setThumbTintList(new ColorStateList(states, new int[]{accent, 0xFFA8B0B8}));
+        toggle.setThumbTintList(new ColorStateList(states, new int[]{accent, 0xFF8CA0BD}));
         int trackColor = Color.argb(100, Color.red(accent), Color.green(accent), Color.blue(accent));
-        toggle.setTrackTintList(new ColorStateList(states, new int[]{trackColor, 0xFF343A40}));
+        toggle.setTrackTintList(new ColorStateList(states, new int[]{trackColor, 0xFF223041}));
 
         toggle.setOnCheckedChangeListener((btn, checked) -> listener.onToggleChanged(checked));
 
@@ -356,8 +356,8 @@ public class ModConfigView {
         TextView label = createLabel(context, labelText, density);
         Button btn = new Button(context);
         btn.setText(getKeyName(context, currentKey));
-        btn.setBackgroundTintList(ColorStateList.valueOf(0xFF24282C));
-        btn.setTextColor(accent);
+        btn.setBackgroundTintList(ColorStateList.valueOf(0xFF2F5FA6));
+        btn.setTextColor(0xFFFFFFFF);
 
         btn.setOnClickListener(v -> {
             AlertDialog.Builder builder = new AlertDialog.Builder(context, R.style.Base_Theme_FullScreen); // using this to match theme
@@ -404,7 +404,7 @@ public class ModConfigView {
 
         TextView tv = new TextView(context);
         tv.setText(labelText);
-        tv.setTextColor(0xFFF1F4F6);
+        tv.setTextColor(0xFFEAF1FB);
         tv.setTextSize(12);
         tv.setTypeface(null, android.graphics.Typeface.BOLD);
         tv.setLayoutParams(new LinearLayout.LayoutParams((int)(20 * density), LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -437,7 +437,7 @@ public class ModConfigView {
     private static TextView createLabel(Context context, String text, float density) {
         TextView label = new TextView(context);
         label.setText(text);
-        label.setTextColor(0xFFF1F4F6);
+        label.setTextColor(0xFFEAF1FB);
         label.setTextSize(14);
         label.setTypeface(null, android.graphics.Typeface.BOLD);
         label.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));

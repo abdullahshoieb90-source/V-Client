@@ -110,4 +110,29 @@
     <!-- Tooltip background -->
     <color name="jme_tooltip_bg">#F0101010</color>
     <color name="jme_tooltip_border">#FF505050</color>
+
+    <!-- ============================================================ -->
+    <!-- Settings modules palette - "midnight blue" theme.            -->
+    <!-- Deliberately distinct from the green Java Edition mod menu:  -->
+    <!-- rounded navy panels, soft borders and a blue accent.         -->
+    <!-- ============================================================ -->
+    <color name="settings_panel_bg">#F211161F</color>
+    <color name="settings_card_bg">#FF1C2532</color>
+    <color name="settings_card_bg_selected">#FF243248</color>
+    <color name="settings_card_bg_elevated">#FF24314A</color>
+    <color name="settings_icon_bg">#FF24314A</color>
+
+    <color name="settings_stroke">#FF2B3A4E</color>
+    <color name="settings_stroke_soft">#FF233041</color>
+    <color name="settings_track">#FF223041</color>
+
+    <color name="settings_accent">#FF5B9BFF</color>
+    <color name="settings_accent_dark">#FF2F5FA6</color>
+    <color name="settings_accent_deep">#FF1E3A6B</color>
+    <color name="settings_accent_soft">#335B9BFF</color>
+
+    <color name="settings_text">#FFEAF1FB</color>
+    <color name="settings_text_dim">#FF8CA0BD</color>
+    <color name="settings_text_muted">#FF5C6C85</color>
+    <color name="settings_section">#FF6FB6FF</color>
 </resources>

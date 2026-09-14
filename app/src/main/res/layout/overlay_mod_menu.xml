@@ -594,14 +594,16 @@
             </FrameLayout>
 
             <!-- ======================================================== -->
-            <!-- Settings panel                                           -->
+            <!-- Settings panel (distinct "midnight blue" settings theme) -->
             <!-- ======================================================== -->
             <ScrollView
                 android:id="@+id/settings_container"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
-                android:background="@color/jme_panel_inset"
+                android:layout_margin="8dp"
+                android:background="@drawable/bg_settings_panel"
+                android:clipToPadding="false"
                 android:fillViewport="true"
                 android:visibility="gone">
 
@@ -613,122 +615,120 @@
 
                     <!-- GENERAL section -->
                     <TextView
-                        style="@style/JmeSectionHeader"
+                        style="@style/SettingsSectionHeader"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="2dp"
+                        android:layout_marginStart="4dp"
                         android:layout_marginBottom="6dp"
                         android:text="GENERAL" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_jme_panel_inset"
+                        android:background="@drawable/bg_settings_card"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
                         android:padding="10dp">
 
                         <FrameLayout
-                            android:layout_width="22dp"
-                            android:layout_height="22dp"
-                            android:background="@drawable/bg_jme_slot">
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:background="@drawable/bg_settings_icon">
 
                             <ImageView
-                                android:layout_width="14dp"
-                                android:layout_height="14dp"
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_notifications"
-                                android:tint="@color/jme_text_grey" />
+                                android:tint="@color/settings_accent" />
                         </FrameLayout>
 
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
+                            android:layout_marginStart="12dp"
                             android:layout_weight="1"
                             android:orientation="vertical">
 
                             <TextView
-                                style="@style/JmeButtonText"
+                                style="@style/SettingsLabelText"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/mod_menu_notifications" />
 
                             <TextView
-                                style="@style/JmeBodyText"
+                                style="@style/SettingsBodyText"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="@string/mod_menu_notifications_desc"
-                                android:textColor="@color/jme_text_dim"
-                                android:textSize="10sp" />
+                                android:layout_marginTop="2dp"
+                                android:text="@string/mod_menu_notifications_desc" />
                         </LinearLayout>
 
                         <Switch
                             android:id="@+id/switch_notifications"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:thumbTint="@color/jme_accent"
-                            android:trackTint="#55555555" />
+                            android:thumbTint="@color/settings_accent"
+                            android:trackTint="@color/settings_track" />
                     </LinearLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_jme_panel_inset"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_settings_card"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
                         android:padding="10dp">
 
                         <FrameLayout
-                            android:layout_width="22dp"
-                            android:layout_height="22dp"
-                            android:background="@drawable/bg_jme_slot">
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:background="@drawable/bg_settings_icon">
 
                             <ImageView
-                                android:layout_width="14dp"
-                                android:layout_height="14dp"
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_hud"
-                                android:tint="@color/jme_text_grey" />
+                                android:tint="@color/settings_accent" />
                         </FrameLayout>
 
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
+                            android:layout_marginStart="12dp"
                             android:layout_weight="1"
                             android:orientation="vertical">
 
                             <TextView
-                                style="@style/JmeButtonText"
+                                style="@style/SettingsLabelText"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/mod_menu_pause_menu_only" />
 
                             <TextView
-                                style="@style/JmeBodyText"
+                                style="@style/SettingsBodyText"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="@string/mod_menu_pause_menu_only_desc"
-                                android:textColor="@color/jme_text_dim"
-                                android:textSize="10sp" />
+                                android:layout_marginTop="2dp"
+                                android:text="@string/mod_menu_pause_menu_only_desc" />
                         </LinearLayout>
 
                         <Switch
                             android:id="@+id/switch_pause_menu_only"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:thumbTint="@color/jme_accent"
-                            android:trackTint="#55555555" />
+                            android:thumbTint="@color/settings_accent"
+                            android:trackTint="@color/settings_track" />
                     </LinearLayout>
 
                     <!-- APPEARANCE section -->
                     <TextView
-                        style="@style/JmeSectionHeader"
+                        style="@style/SettingsSectionHeader"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="2dp"
+                        android:layout_marginStart="4dp"
                         android:layout_marginTop="14dp"
                         android:layout_marginBottom="6dp"
                         android:text="APPEARANCE" />
@@ -736,60 +736,59 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_jme_panel_inset"
+                        android:background="@drawable/bg_settings_card"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
                         android:padding="10dp">
 
                         <FrameLayout
-                            android:layout_width="22dp"
-                            android:layout_height="22dp"
-                            android:background="@drawable/bg_jme_slot">
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:background="@drawable/bg_settings_icon">
 
                             <ImageView
-                                android:layout_width="14dp"
-                                android:layout_height="14dp"
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_menu"
-                                android:tint="@color/jme_text_grey" />
+                                android:tint="@color/settings_accent" />
                         </FrameLayout>
 
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
+                            android:layout_marginStart="12dp"
                             android:layout_weight="1"
                             android:orientation="vertical">
 
                             <TextView
-                                style="@style/JmeButtonText"
+                                style="@style/SettingsLabelText"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/mod_menu_compact" />
 
                             <TextView
-                                style="@style/JmeBodyText"
+                                style="@style/SettingsBodyText"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="@string/mod_menu_compact_desc"
-                                android:textColor="@color/jme_text_dim"
-                                android:textSize="10sp" />
+                                android:layout_marginTop="2dp"
+                                android:text="@string/mod_menu_compact_desc" />
                         </LinearLayout>
 
                         <Switch
                             android:id="@+id/switch_compact_mod_menu"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:thumbTint="@color/jme_accent"
-                            android:trackTint="#55555555" />
+                            android:thumbTint="@color/settings_accent"
+                            android:trackTint="@color/settings_track" />
                     </LinearLayout>
 
                     <!-- Opacity sliders -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_jme_panel_inset"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_settings_card"
                         android:orientation="vertical"
                         android:padding="10dp">
 
@@ -800,7 +799,7 @@
                             android:orientation="horizontal">
 
                             <TextView
-                                style="@style/JmeButtonText"
+                                style="@style/SettingsLabelText"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
@@ -810,20 +809,20 @@
                                 android:id="@+id/text_mod_menu_opacity"
                                 android:layout_width="wrap_content"
                                 android:layout_height="18dp"
-                                android:background="@drawable/bg_jme_chip_selected"
+                                android:background="@drawable/bg_settings_chip"
                                 android:gravity="center"
                                 android:minWidth="40dp"
                                 android:paddingStart="8dp"
                                 android:paddingEnd="8dp"
                                 android:text="@string/mod_menu_default_percent"
-                                android:textColor="@color/jme_text_white"
+                                android:textColor="@color/settings_text"
                                 android:textSize="10sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
                         <SeekBar
                             android:id="@+id/seekbar_mod_menu_opacity"
-                            style="@style/JmeSeekBar"
+                            style="@style/SettingsSeekBar"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
@@ -835,8 +834,8 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_jme_panel_inset"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_settings_card"
                         android:orientation="vertical"
                         android:padding="10dp">
 
@@ -847,7 +846,7 @@
                             android:orientation="horizontal">
 
                             <TextView
-                                style="@style/JmeButtonText"
+                                style="@style/SettingsLabelText"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
@@ -857,20 +856,20 @@
                                 android:id="@+id/text_mod_menu_button_opacity"
                                 android:layout_width="wrap_content"
                                 android:layout_height="18dp"
-                                android:background="@drawable/bg_jme_chip_selected"
+                                android:background="@drawable/bg_settings_chip"
                                 android:gravity="center"
                                 android:minWidth="40dp"
                                 android:paddingStart="8dp"
                                 android:paddingEnd="8dp"
                                 android:text="@string/mod_menu_default_percent"
-                                android:textColor="@color/jme_text_white"
+                                android:textColor="@color/settings_text"
                                 android:textSize="10sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
                         <SeekBar
                             android:id="@+id/seekbar_mod_menu_button_opacity"
-                            style="@style/JmeSeekBar"
+                            style="@style/SettingsSeekBar"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
@@ -882,14 +881,15 @@
             </ScrollView>
 
             <!-- ======================================================== -->
-            <!-- Mod config screen                                        -->
+            <!-- Mod config screen (distinct "midnight blue" theme)      -->
             <!-- ======================================================== -->
             <FrameLayout
                 android:id="@+id/mod_config_container"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
-                android:background="@color/jme_panel_inset"
+                android:layout_margin="8dp"
+                android:background="@drawable/bg_settings_panel"
                 android:visibility="gone">
 
                 <FrameLayout

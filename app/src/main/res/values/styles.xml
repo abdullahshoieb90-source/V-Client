@@ -95,4 +95,38 @@
         <item name="android:maxHeight">12dp</item>
     </style>
 
+    <!-- ===== Settings modules - distinct "midnight blue" theme ===== -->
+
+    <!-- Section header (blue, letter-spaced) used by the settings screens -->
+    <style name="SettingsSectionHeader">
+        <item name="android:textColor">@color/settings_section</item>
+        <item name="android:textSize">10sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.18</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <!-- Primary label text inside settings cards -->
+    <style name="SettingsLabelText">
+        <item name="android:textColor">@color/settings_text</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <!-- Secondary description text inside settings cards -->
+    <style name="SettingsBodyText">
+        <item name="android:textColor">@color/settings_text_dim</item>
+        <item name="android:textSize">10sp</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <!-- SeekBar styled like a modern rounded blue slider -->
+    <style name="SettingsSeekBar" parent="Widget.AppCompat.SeekBar">
+        <item name="android:progressDrawable">@drawable/seekbar_settings_style</item>
+        <item name="android:thumb">@drawable/thumb_settings_seekbar</item>
+        <item name="android:minHeight">14dp</item>
+        <item name="android:maxHeight">14dp</item>
+    </style>
+
 </resources>
