@@ -95,9 +95,18 @@
         <item name="android:maxHeight">12dp</item>
     </style>
 
-    <!-- ===== Settings modules - distinct "midnight blue" theme ===== -->
+    <!-- ===== Settings modules - "aurora glass" redesign ===== -->
 
-    <!-- Section header (blue, letter-spaced) used by the settings screens -->
+    <!-- Large white title used in the settings header banner -->
+    <style name="SettingsHeaderText">
+        <item name="android:textColor">@color/settings_text</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.03</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <!-- Section header (light cyan, letter-spaced) with a gradient bar -->
     <style name="SettingsSectionHeader">
         <item name="android:textColor">@color/settings_section</item>
         <item name="android:textSize">10sp</item>
@@ -121,7 +130,7 @@
         <item name="android:includeFontPadding">false</item>
     </style>
 
-    <!-- SeekBar styled like a modern rounded blue slider -->
+    <!-- SeekBar styled like a modern rounded aurora slider -->
     <style name="SettingsSeekBar" parent="Widget.AppCompat.SeekBar">
         <item name="android:progressDrawable">@drawable/seekbar_settings_style</item>
         <item name="android:thumb">@drawable/thumb_settings_seekbar</item>

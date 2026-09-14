@@ -594,7 +594,7 @@
             </FrameLayout>
 
             <!-- ======================================================== -->
-            <!-- Settings panel (distinct "midnight blue" settings theme) -->
+            <!-- Settings panel (aurora glass redesign)                   -->
             <!-- ======================================================== -->
             <ScrollView
                 android:id="@+id/settings_container"
@@ -613,14 +613,72 @@
                     android:orientation="vertical"
                     android:padding="10dp">
 
+                    <!-- Header banner -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_settings_header"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="12dp">
+
+                        <FrameLayout
+                            android:layout_width="30dp"
+                            android:layout_height="30dp"
+                            android:background="@drawable/bg_settings_icon">
+
+                            <ImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_settings"
+                                android:tint="@color/settings_on_accent" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/SettingsHeaderText"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/settings" />
+
+                            <TextView
+                                style="@style/SettingsBodyText"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="V Client · Mod Menu" />
+                        </LinearLayout>
+                    </LinearLayout>
+
                     <!-- GENERAL section -->
-                    <TextView
-                        style="@style/SettingsSectionHeader"
+                    <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
+                        android:layout_marginTop="14dp"
                         android:layout_marginBottom="6dp"
-                        android:text="GENERAL" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <View
+                            android:layout_width="4dp"
+                            android:layout_height="16dp"
+                            android:background="@drawable/bg_settings_section_bar" />
+
+                        <TextView
+                            style="@style/SettingsSectionHeader"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:text="GENERAL" />
+                    </LinearLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -640,7 +698,7 @@
                                 android:layout_height="16dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_notifications"
-                                android:tint="@color/settings_accent" />
+                                android:tint="@color/settings_on_accent" />
                         </FrameLayout>
 
                         <LinearLayout
@@ -691,7 +749,7 @@
                                 android:layout_height="16dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_hud"
-                                android:tint="@color/settings_accent" />
+                                android:tint="@color/settings_on_accent" />
                         </FrameLayout>
 
                         <LinearLayout
@@ -724,14 +782,27 @@
                     </LinearLayout>
 
                     <!-- APPEARANCE section -->
-                    <TextView
-                        style="@style/SettingsSectionHeader"
+                    <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
                         android:layout_marginTop="14dp"
                         android:layout_marginBottom="6dp"
-                        android:text="APPEARANCE" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <View
+                            android:layout_width="4dp"
+                            android:layout_height="16dp"
+                            android:background="@drawable/bg_settings_section_bar" />
+
+                        <TextView
+                            style="@style/SettingsSectionHeader"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:text="APPEARANCE" />
+                    </LinearLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -751,7 +822,7 @@
                                 android:layout_height="16dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_menu"
-                                android:tint="@color/settings_accent" />
+                                android:tint="@color/settings_on_accent" />
                         </FrameLayout>
 
                         <LinearLayout
@@ -815,7 +886,7 @@
                                 android:paddingStart="8dp"
                                 android:paddingEnd="8dp"
                                 android:text="@string/mod_menu_default_percent"
-                                android:textColor="@color/settings_text"
+                                android:textColor="@color/settings_on_accent"
                                 android:textSize="10sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -862,7 +933,7 @@
                                 android:paddingStart="8dp"
                                 android:paddingEnd="8dp"
                                 android:text="@string/mod_menu_default_percent"
-                                android:textColor="@color/settings_text"
+                                android:textColor="@color/settings_on_accent"
                                 android:textSize="10sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -877,11 +948,21 @@
                             android:min="0"
                             android:progress="100" />
                     </LinearLayout>
+
+                    <!-- Footer caption -->
+                    <TextView
+                        style="@style/SettingsBodyText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center"
+                        android:text="Powered by V Client"
+                        android:textColor="@color/settings_text_muted" />
                 </LinearLayout>
             </ScrollView>
 
             <!-- ======================================================== -->
-            <!-- Mod config screen (distinct "midnight blue" theme)      -->
+            <!-- Mod config screen (aurora glass redesign)                -->
             <!-- ======================================================== -->
             <FrameLayout
                 android:id="@+id/mod_config_container"

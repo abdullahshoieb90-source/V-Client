@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Rounded blue slider track for the settings screens.
-    Track: dark navy groove. Progress: deep blue fill.
+    Rounded aurora slider track for the settings screens.
+    Track: dark navy groove. Progress: solid teal fill.
 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@android:id/background">
@@ -19,7 +19,10 @@
     <item android:id="@android:id/progress">
         <clip>
             <shape android:shape="rectangle">
-                <solid android:color="@color/settings_accent_dark" />
+                <gradient
+                    android:angle="0"
+                    android:startColor="@color/settings_accent"
+                    android:endColor="@color/settings_accent_2" />
                 <corners android:radius="7dp" />
             </shape>
         </clip>

@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Settings area panel - rounded "midnight blue" surface with a soft border.
-    Deliberately different from the flat, square Java Edition panels used by
-    the mod menu, so the settings screens read as their own distinct space.
+    Settings area panel - rounded navy surface with a soft border and a
+    thin teal-to-cyan accent line along the top edge.
 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
@@ -12,6 +11,19 @@
             <stroke
                 android:width="1dp"
                 android:color="@color/settings_stroke" />
+        </shape>
+    </item>
+    <item
+        android:height="2dp"
+        android:gravity="top">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="0"
+                android:startColor="@color/settings_accent"
+                android:endColor="@color/settings_accent_2" />
+            <corners
+                android:topLeftRadius="16dp"
+                android:topRightRadius="16dp" />
         </shape>
     </item>
 </layer-list>

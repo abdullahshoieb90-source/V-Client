@@ -112,27 +112,29 @@
     <color name="jme_tooltip_border">#FF505050</color>
 
     <!-- ============================================================ -->
-    <!-- Settings modules palette - "midnight blue" theme.            -->
-    <!-- Deliberately distinct from the green Java Edition mod menu:  -->
-    <!-- rounded navy panels, soft borders and a blue accent.         -->
+    <!-- Settings modules palette - "aurora glass" theme.             -->
+    <!-- A complete redesign: deep navy surfaces + teal-to-cyan       -->
+    <!-- gradient accents, rounded cards with soft strokes.           -->
     <!-- ============================================================ -->
-    <color name="settings_panel_bg">#F211161F</color>
-    <color name="settings_card_bg">#FF1C2532</color>
-    <color name="settings_card_bg_selected">#FF243248</color>
-    <color name="settings_card_bg_elevated">#FF24314A</color>
-    <color name="settings_icon_bg">#FF24314A</color>
+    <color name="settings_panel_bg">#F20B1120</color>
+    <color name="settings_card_bg">#FF141E36</color>
+    <color name="settings_card_bg_selected">#FF1B2E52</color>
+    <color name="settings_card_bg_elevated">#FF1E3052</color>
+    <color name="settings_icon_bg">#FF1E3052</color>
 
-    <color name="settings_stroke">#FF2B3A4E</color>
-    <color name="settings_stroke_soft">#FF233041</color>
-    <color name="settings_track">#FF223041</color>
+    <color name="settings_stroke">#FF2A3A5C</color>
+    <color name="settings_stroke_soft">#FF223049</color>
+    <color name="settings_track">#FF223049</color>
 
-    <color name="settings_accent">#FF5B9BFF</color>
-    <color name="settings_accent_dark">#FF2F5FA6</color>
-    <color name="settings_accent_deep">#FF1E3A6B</color>
-    <color name="settings_accent_soft">#335B9BFF</color>
+    <color name="settings_accent">#FF2DD4BF</color>
+    <color name="settings_accent_dark">#FF0E7490</color>
+    <color name="settings_accent_deep">#FF134E4A</color>
+    <color name="settings_accent_soft">#332DD4BF</color>
+    <color name="settings_accent_2">#FF38BDF8</color>
+    <color name="settings_on_accent">#FF032B2E</color>
 
-    <color name="settings_text">#FFEAF1FB</color>
-    <color name="settings_text_dim">#FF8CA0BD</color>
-    <color name="settings_text_muted">#FF5C6C85</color>
-    <color name="settings_section">#FF6FB6FF</color>
+    <color name="settings_text">#FFEAF2FB</color>
+    <color name="settings_text_dim">#FF93A7C4</color>
+    <color name="settings_text_muted">#FF61718C</color>
+    <color name="settings_section">#FF7DD3FC</color>
 </resources>

@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Rounded value chip (e.g. the "100%" readout next to a slider) -->
+<!-- Rounded aurora value chip (e.g. the "100%" readout next to a slider) -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="@color/settings_accent_dark" />
+    <gradient
+        android:angle="0"
+        android:startColor="@color/settings_accent"
+        android:endColor="@color/settings_accent_2" />
     <corners android:radius="9dp" />
 </shape>
