@@ -52,11 +52,19 @@ import java.util.WeakHashMap;
 
 final class RuntimeConfigView {
     private static final WeakHashMap<ViewGroup, RuntimeConfigView> ACTIVE = new WeakHashMap<>();
-    private static final int ACCENT = 0xFF35AC69;
-    private static final int TEXT_PRIMARY = 0xFFF1F4F6;
-    private static final int TEXT_SECONDARY = 0xFFA8B0B8;
-    private static final int CARD = 0xFF202428;
-    private static final int CARD_SELECTED = 0xFF27312E;
+    private static final int ACCENT = 0xFF2DD4BF;
+    private static final int ACCENT_DARK = 0xFF0E7490;
+    private static final int ACCENT_2 = 0xFF38BDF8;
+    private static final int ON_ACCENT = 0xFF032B2E;
+    private static final int SECTION = 0xFF7DD3FC;
+    private static final int TEXT_PRIMARY = 0xFFEAF2FB;
+    private static final int TEXT_SECONDARY = 0xFF93A7C4;
+    private static final int TEXT_MUTED = 0xFF61718C;
+    private static final int CARD = 0xFF141E36;
+    private static final int CARD_SELECTED = 0xFF1B2E52;
+    private static final int CARD_STROKE = 0xFF2A3A5C;
+    private static final int CARD_UNCHECKED = 0xFF1A2440;
+    private static final int TRACK = 0xFF223049;
 
     private final Context context;
     private final ViewGroup host;
@@ -325,9 +333,9 @@ final class RuntimeConfigView {
             RuntimeConfigSchema.Category category = items.get(position);
             boolean selected = category.id.equals(selectedCategory);
             holder.label.setText(category.title);
-            holder.label.setTextColor(selected ? ACCENT : TEXT_SECONDARY);
+            holder.label.setTextColor(selected ? ON_ACCENT : TEXT_SECONDARY);
             holder.label.setTypeface(null, selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
-            holder.label.setBackground(roundRect(selected ? CARD_SELECTED : Color.TRANSPARENT, 10));
+            holder.label.setBackground(selected ? categoryHighlight() : roundRect(Color.TRANSPARENT, 10));
             holder.label.setOnClickListener(v -> {
                 if (category.id.equals(selectedCategory)) return;
                 selectedCategory = category.id;
@@ -392,11 +400,21 @@ final class RuntimeConfigView {
 
     private View buildNode(RuntimeConfigSchema.Node node) {
         if ("section".equals(node.type)) return buildSection(node);
+        boolean enabled = !node.disabled && matches(node.enabledWhen);
+
+        LinearLayout outer = new LinearLayout(context);
+        outer.setOrientation(LinearLayout.HORIZONTAL);
+        outer.setBackground(roundedCard(CARD, 14, CARD_STROKE));
+
+        View rail = new View(context);
+        rail.setBackground(accentRail());
+        outer.addView(rail, new LinearLayout.LayoutParams(dp(3), ViewGroup.LayoutParams.MATCH_PARENT));
+
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(12), dp(10), dp(12), dp(10));
-        card.setBackground(roundRect(CARD, 12));
-        boolean enabled = !node.disabled && matches(node.enabledWhen);
+        card.setPadding(dp(12), dp(12), dp(12), dp(12));
+        outer.addView(card, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
         addTitle(card, node.title, node.description);
 
         switch (node.type) {
@@ -416,27 +434,45 @@ final class RuntimeConfigView {
             case "info": break;
             default: break;
         }
-        setEnabledRecursive(card, enabled);
-        card.setAlpha(enabled ? 1f : 0.5f);
-        return card;
+        setEnabledRecursive(outer, enabled);
+        outer.setAlpha(enabled ? 1f : 0.5f);
+        return outer;
     }
 
     private View buildSection(RuntimeConfigSchema.Node node) {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.VERTICAL);
-        row.setPadding(dp(4), dp(10), dp(4), dp(5));
+        row.setPadding(dp(4), dp(12), dp(4), dp(6));
+
+        LinearLayout head = new LinearLayout(context);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+
+        View bar = new View(context);
+        bar.setBackground(accentBar());
+        head.addView(bar, new LinearLayout.LayoutParams(dp(4), dp(16)));
+
         TextView title = new TextView(context);
         title.setText(node.title + (node.collapsible ? (collapsedSections.contains(node.id) ? "  ▸" : "  ▾") : ""));
-        title.setTextColor(TEXT_PRIMARY);
+        title.setTextColor(SECTION);
         title.setTextSize(15);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
-        row.addView(title);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        titleParams.setMarginStart(dp(8));
+        head.addView(title, titleParams);
+
+        row.addView(head);
+
         if (!node.description.isEmpty()) {
             TextView desc = new TextView(context);
             desc.setText(node.description);
             desc.setTextColor(TEXT_SECONDARY);
             desc.setTextSize(11);
-            row.addView(desc);
+            LinearLayout.LayoutParams descParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            descParams.setMarginStart(dp(12));
+            row.addView(desc, descParams);
         }
         if (node.collapsible) {
             row.setOnClickListener(v -> {
@@ -551,6 +587,9 @@ final class RuntimeConfigView {
         TextView value = valueText(formatFloat(low, node.unit) + " – " + formatFloat(high, node.unit));
         parent.addView(value, alignEnd());
         RangeSlider slider = new RangeSlider(context);
+        slider.setTrackActiveTintList(ColorStateList.valueOf(ACCENT));
+        slider.setTrackInactiveTintList(ColorStateList.valueOf(TRACK));
+        slider.setThumbTintList(ColorStateList.valueOf(ACCENT));
         slider.setValueFrom(min);
         slider.setValueTo(max);
         slider.setStepSize(step);
@@ -613,6 +652,9 @@ final class RuntimeConfigView {
                 radio.setId(View.generateViewId());
                 radio.setText(option.label);
                 radio.setTextColor(TEXT_PRIMARY);
+                radio.setButtonTintList(new ColorStateList(
+                        new int[][]{{android.R.attr.state_checked}, {}},
+                        new int[]{ACCENT, TEXT_MUTED}));
                 radio.setTag(option.value);
                 radio.setEnabled(!option.disabled);
                 radio.setChecked(option.value.equals(current));
@@ -652,6 +694,9 @@ final class RuntimeConfigView {
                     CheckBox check = new CheckBox(context);
                     check.setText(option.label);
                     check.setTextColor(TEXT_PRIMARY);
+                    check.setButtonTintList(new ColorStateList(
+                            new int[][]{{android.R.attr.state_checked}, {}},
+                            new int[]{ACCENT, TEXT_MUTED}));
                     check.setChecked(selected.contains(option.value));
                     check.setEnabled(!option.disabled);
                     check.setOnCheckedChangeListener((button, checked) -> {
@@ -698,6 +743,9 @@ final class RuntimeConfigView {
                 CheckBox check = new CheckBox(context);
                 check.setText(option.label);
                 check.setTextColor(TEXT_PRIMARY);
+                check.setButtonTintList(new ColorStateList(
+                        new int[][]{{android.R.attr.state_checked}, {}},
+                        new int[]{ACCENT, TEXT_MUTED}));
                 check.setChecked(truthy(mod.getConfigValue(key, "false")));
                 check.setEnabled(!option.disabled);
                 check.setOnCheckedChangeListener((button, checked) -> setValue(key, checked ? "true" : "false"));
@@ -850,6 +898,8 @@ final class RuntimeConfigView {
             Button remove = new Button(context);
             remove.setText("×");
             remove.setTextSize(16);
+            remove.setTextColor(0xFFFFFFFF);
+            remove.setBackgroundTintList(ColorStateList.valueOf(ACCENT_DARK));
             remove.setMinWidth(0);
             remove.setMinimumWidth(0);
             remove.setPadding(dp(8), 0, dp(8), 0);
@@ -887,6 +937,7 @@ final class RuntimeConfigView {
         String current = mod.getConfigValue(node.key, node.defaultValue);
         if (current.isEmpty()) current = "#FFFFFFFF";
         button.setText(current);
+        styleButton(button);
         button.setOnClickListener(v -> showColorDialog(
                 node, mod.getConfigValue(node.key, node.defaultValue), button));
         parent.addView(button, alignEnd());
@@ -942,6 +993,7 @@ final class RuntimeConfigView {
         int current = parseInt(mod.getConfigValue(node.key, node.defaultValue), 0);
         Button button = new Button(context);
         button.setText(keyName(current));
+        styleButton(button);
         button.setOnClickListener(v -> {
             AlertDialog dialog = new AlertDialog.Builder(context)
                     .setTitle(node.title)
@@ -983,7 +1035,7 @@ final class RuntimeConfigView {
     private void buildButton(LinearLayout parent, RuntimeConfigSchema.Node node) {
         Button button = new Button(context);
         button.setText(node.title);
-        button.setTextColor(ACCENT);
+        styleButton(button);
         button.setOnClickListener(v -> setValue(node.key, node.actionValue));
         parent.addView(button, matchWidth());
     }
@@ -996,9 +1048,9 @@ final class RuntimeConfigView {
         chip.setTextColor(TEXT_PRIMARY);
         chip.setChipBackgroundColor(new ColorStateList(
                 new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}},
-                new int[]{CARD_SELECTED, 0xFF2A2E32}));
+                new int[]{CARD_SELECTED, CARD_UNCHECKED}));
         chip.setChipStrokeWidth(1f);
-        chip.setChipStrokeColor(ColorStateList.valueOf(0xFF3C4349));
+        chip.setChipStrokeColor(ColorStateList.valueOf(CARD_STROKE));
         return chip;
     }
 
@@ -1012,8 +1064,11 @@ final class RuntimeConfigView {
     private TextView valueText(String text) {
         TextView view = new TextView(context);
         view.setText(text);
-        view.setTextColor(ACCENT);
-        view.setTextSize(12);
+        view.setTextColor(ON_ACCENT);
+        view.setTextSize(11);
+        view.setTypeface(null, android.graphics.Typeface.BOLD);
+        view.setPadding(dp(8), dp(3), dp(8), dp(3));
+        view.setBackground(valueChip());
         return view;
     }
 
@@ -1029,14 +1084,15 @@ final class RuntimeConfigView {
     }
 
     private void tintSeek(SeekBar seek) {
+        seek.setProgressBackgroundTintList(ColorStateList.valueOf(TRACK));
         seek.setProgressTintList(ColorStateList.valueOf(ACCENT));
         seek.setThumbTintList(ColorStateList.valueOf(ACCENT));
     }
 
     private void tintSwitch(Switch control) {
         int[][] states = {{android.R.attr.state_checked}, {}};
-        control.setThumbTintList(new ColorStateList(states, new int[]{ACCENT, 0xFFA8B0B8}));
-        control.setTrackTintList(new ColorStateList(states, new int[]{0x8835AC69, 0xFF343A40}));
+        control.setThumbTintList(new ColorStateList(states, new int[]{ACCENT, TEXT_MUTED}));
+        control.setTrackTintList(new ColorStateList(states, new int[]{0x882DD4BF, TRACK}));
     }
 
     private void setEnabledRecursive(View view, boolean enabled) {
@@ -1052,6 +1108,51 @@ final class RuntimeConfigView {
         drawable.setColor(color);
         drawable.setCornerRadius(dp(radiusDp));
         return drawable;
+    }
+
+    private GradientDrawable roundedCard(int color, int radiusDp, int strokeColor) {
+        GradientDrawable drawable = roundRect(color, radiusDp);
+        drawable.setStroke(dp(1), strokeColor);
+        return drawable;
+    }
+
+    private GradientDrawable accentRail() {
+        GradientDrawable drawable = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{ACCENT, ACCENT_2});
+        drawable.setCornerRadii(new float[]{dp(14), dp(14), 0, 0, 0, 0, dp(14), dp(14)});
+        return drawable;
+    }
+
+    private GradientDrawable accentBar() {
+        GradientDrawable drawable = new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{ACCENT, ACCENT_2});
+        drawable.setCornerRadius(dp(2));
+        return drawable;
+    }
+
+    private GradientDrawable categoryHighlight() {
+        GradientDrawable drawable = new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{ACCENT, ACCENT_2});
+        drawable.setCornerRadius(dp(10));
+        return drawable;
+    }
+
+    private GradientDrawable valueChip() {
+        GradientDrawable drawable = new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{ACCENT, ACCENT_2});
+        drawable.setCornerRadius(dp(8));
+        return drawable;
+    }
+
+    private void styleButton(Button button) {
+        button.setTextColor(0xFFFFFFFF);
+        button.setTextSize(13);
+        button.setAllCaps(false);
+        button.setBackgroundTintList(ColorStateList.valueOf(ACCENT_DARK));
     }
 
     private int dp(int value) {

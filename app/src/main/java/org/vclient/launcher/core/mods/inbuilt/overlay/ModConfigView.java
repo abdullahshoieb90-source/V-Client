@@ -34,7 +34,7 @@ public class ModConfigView {
         if (RuntimeConfigView.render(context, container, mod, compact, onConfigChanged)) return;
 
         float density = context.getResources().getDisplayMetrics().density;
-        int accent = 0xFF55FF55;
+        int accent = 0xFF2DD4BF;
         ScrollView scroll = new ScrollView(context);
         scroll.setFillViewport(true);
         LinearLayout content = new LinearLayout(context);
@@ -99,18 +99,21 @@ public class ModConfigView {
                     int steps = 100;
                     int curProgress = (int)((fCur - fMin) / (fMax - fMin) * steps);
 
-                    LinearLayout row = createRow(context, container, density);
+                    LinearLayout card = createCard(context, density);
+                    LinearLayout row = createCardRow(context, density);
                     TextView label = createLabel(context, cfg.displayName, density);
                     TextView valText = createValueText(context, String.format("%.2f", fCur), accent, density);
                     row.addView(label);
                     row.addView(valText);
-                    container.addView(row);
+                    card.addView(row);
 
                     SeekBar seekBar = new SeekBar(context);
                     seekBar.setMin(0);
                     seekBar.setMax(steps);
                     seekBar.setProgress(Math.max(0, Math.min(steps, curProgress)));
                     applyAccentToSeekBar(seekBar, accent);
+                    card.addView(seekBar);
+                    container.addView(card);
 
                     seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
                         @Override
@@ -125,13 +128,13 @@ public class ModConfigView {
                         @Override public void onStartTrackingTouch(SeekBar sb) {}
                         @Override public void onStopTrackingTouch(SeekBar sb) {}
                     });
-                    addWithMargin(container, seekBar, density);
                     break;
                 }
                 case RADIO: {
-                    LinearLayout row = createRow(context, container, density);
+                    LinearLayout card = createCard(context, density);
+                    LinearLayout row = createCardRow(context, density);
                     row.addView(createLabel(context, cfg.displayName, density));
-                    container.addView(row);
+                    card.addView(row);
 
                     RadioGroup radioGroup = new RadioGroup(context);
                     radioGroup.setOrientation(LinearLayout.VERTICAL);
@@ -145,10 +148,10 @@ public class ModConfigView {
                         int optionId = View.generateViewId();
                         rb.setId(optionId);
                         rb.setText(options[i]);
-                        rb.setTextColor(0xFFF1F4F6);
+                        rb.setTextColor(0xFFEAF1FB);
                         rb.setTextSize(14);
                         int[][] states = {{android.R.attr.state_checked}, {}};
-                        rb.setButtonTintList(new ColorStateList(states, new int[]{accent, 0xFFA8B0B8}));
+                        rb.setButtonTintList(new ColorStateList(states, new int[]{accent, 0xFF8CA0BD}));
                         optionIds.put(optionId, i);
 
                         LinearLayout.LayoutParams rbParams = new LinearLayout.LayoutParams(
@@ -172,7 +175,8 @@ public class ModConfigView {
                             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
                     rgParams.leftMargin = (int)(4 * density);
                     rgParams.topMargin = (int)(4 * density);
-                    container.addView(radioGroup, rgParams);
+                    card.addView(radioGroup, rgParams);
+                    container.addView(card);
                     break;
                 }
                 case COLOR: {
@@ -183,6 +187,8 @@ public class ModConfigView {
                             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
                     headerParams.topMargin = (int)(12 * density);
                     headerRow.setLayoutParams(headerParams);
+                    headerRow.setPadding((int)(12 * density), (int)(10 * density), (int)(12 * density), (int)(10 * density));
+                    headerRow.setBackground(cardBackground(density));
 
                     TextView label = createLabel(context, cfg.displayName, density);
                     headerRow.addView(label);
@@ -198,7 +204,7 @@ public class ModConfigView {
                     android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
                     gd.setColor(initialColor);
                     gd.setCornerRadius(4 * density);
-                    gd.setStroke((int)(1 * density), 0xFF343A40);
+                    gd.setStroke((int)(1 * density), 0xFF223041);
                     colorPreview.setBackground(gd);
                     headerRow.addView(colorPreview, previewParams);
                     container.addView(headerRow);
@@ -261,7 +267,7 @@ public class ModConfigView {
                     TextView label = createLabel(context, cfg.displayName, density);
                     android.widget.EditText editText = new android.widget.EditText(context);
                     editText.setText(cfg.currentValue.isEmpty() ? cfg.defaultValue : cfg.currentValue);
-                    editText.setTextColor(0xFFF1F4F6);
+                    editText.setTextColor(0xFFEAF1FB);
                     editText.setTextSize(14);
                     editText.setBackgroundTintList(ColorStateList.valueOf(accent));
                     editText.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
@@ -282,8 +288,8 @@ public class ModConfigView {
                     LinearLayout row = createRow(context, container, density);
                     Button btn = new Button(context);
                     btn.setText(cfg.displayName);
-                    btn.setBackgroundTintList(ColorStateList.valueOf(0xFF24282C));
-                    btn.setTextColor(accent);
+                    btn.setBackgroundTintList(ColorStateList.valueOf(0xFF0E7490));
+                    btn.setTextColor(0xFFFFFFFF);
                     btn.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
                     btn.setOnClickListener(v -> {
                         mod.updateConfig(cfg, "true");
@@ -306,18 +312,20 @@ public class ModConfigView {
     }
 
     private static void addSlider(Context context, ViewGroup container, String labelText, int cur, int min, int max, int accent, float density, ValueChangeListener listener) {
-        LinearLayout row = createRow(context, container, density);
+        LinearLayout card = createCard(context, density);
+        LinearLayout row = createCardRow(context, density);
         TextView label = createLabel(context, labelText, density);
         TextView valText = createValueText(context, String.valueOf(cur), accent, density);
         row.addView(label);
         row.addView(valText);
-        container.addView(row);
+        card.addView(row);
 
         SeekBar seekBar = new SeekBar(context);
         seekBar.setMin(min);
         seekBar.setMax(max);
         seekBar.setProgress(cur);
         applyAccentToSeekBar(seekBar, accent);
+        card.addView(seekBar);
 
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
@@ -330,7 +338,7 @@ public class ModConfigView {
             @Override public void onStartTrackingTouch(SeekBar sb) {}
             @Override public void onStopTrackingTouch(SeekBar sb) {}
         });
-        addWithMargin(container, seekBar, density);
+        container.addView(card);
     }
 
     private static void addToggle(Context context, ViewGroup container, String labelText, boolean isChecked, int accent, float density, ToggleChangeListener listener) {
@@ -340,9 +348,9 @@ public class ModConfigView {
         toggle.setChecked(isChecked);
 
         int[][] states = {{android.R.attr.state_checked}, {}};
-        toggle.setThumbTintList(new ColorStateList(states, new int[]{accent, 0xFFA8B0B8}));
+        toggle.setThumbTintList(new ColorStateList(states, new int[]{accent, 0xFF8CA0BD}));
         int trackColor = Color.argb(100, Color.red(accent), Color.green(accent), Color.blue(accent));
-        toggle.setTrackTintList(new ColorStateList(states, new int[]{trackColor, 0xFF343A40}));
+        toggle.setTrackTintList(new ColorStateList(states, new int[]{trackColor, 0xFF223041}));
 
         toggle.setOnCheckedChangeListener((btn, checked) -> listener.onToggleChanged(checked));
 
@@ -356,8 +364,8 @@ public class ModConfigView {
         TextView label = createLabel(context, labelText, density);
         Button btn = new Button(context);
         btn.setText(getKeyName(context, currentKey));
-        btn.setBackgroundTintList(ColorStateList.valueOf(0xFF24282C));
-        btn.setTextColor(accent);
+        btn.setBackgroundTintList(ColorStateList.valueOf(0xFF0E7490));
+        btn.setTextColor(0xFFFFFFFF);
 
         btn.setOnClickListener(v -> {
             AlertDialog.Builder builder = new AlertDialog.Builder(context, R.style.Base_Theme_FullScreen); // using this to match theme
@@ -394,7 +402,36 @@ public class ModConfigView {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         params.topMargin = (int)(12 * density);
         row.setLayoutParams(params);
+        row.setPadding((int)(12 * density), (int)(10 * density), (int)(12 * density), (int)(10 * density));
+        row.setBackground(cardBackground(density));
         return row;
+    }
+
+    private static LinearLayout createCard(Context context, float density) {
+        LinearLayout card = new LinearLayout(context);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding((int)(12 * density), (int)(10 * density), (int)(12 * density), (int)(10 * density));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.topMargin = (int)(12 * density);
+        card.setLayoutParams(params);
+        card.setBackground(cardBackground(density));
+        return card;
+    }
+
+    private static LinearLayout createCardRow(Context context, float density) {
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        return row;
+    }
+
+    private static android.graphics.drawable.GradientDrawable cardBackground(float density) {
+        android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
+        gd.setColor(0xFF141E36);
+        gd.setCornerRadius(14 * density);
+        gd.setStroke((int)(1 * density), 0xFF2A3A5C);
+        return gd;
     }
 
     private static SeekBar addColorSliderInline(Context context, ViewGroup container, String labelText, int value, int tint, float density, ValueChangeListener listener) {
@@ -404,7 +441,7 @@ public class ModConfigView {
 
         TextView tv = new TextView(context);
         tv.setText(labelText);
-        tv.setTextColor(0xFFF1F4F6);
+        tv.setTextColor(0xFFEAF1FB);
         tv.setTextSize(12);
         tv.setTypeface(null, android.graphics.Typeface.BOLD);
         tv.setLayoutParams(new LinearLayout.LayoutParams((int)(20 * density), LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -412,6 +449,7 @@ public class ModConfigView {
         SeekBar sb = new SeekBar(context);
         sb.setMax(255);
         sb.setProgress(value);
+        sb.setProgressBackgroundTintList(ColorStateList.valueOf(0xFF223049));
         sb.setProgressTintList(ColorStateList.valueOf(tint));
         sb.setThumbTintList(ColorStateList.valueOf(tint));
         sb.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
@@ -437,7 +475,7 @@ public class ModConfigView {
     private static TextView createLabel(Context context, String text, float density) {
         TextView label = new TextView(context);
         label.setText(text);
-        label.setTextColor(0xFFF1F4F6);
+        label.setTextColor(0xFFEAF1FB);
         label.setTextSize(14);
         label.setTypeface(null, android.graphics.Typeface.BOLD);
         label.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
@@ -447,22 +485,27 @@ public class ModConfigView {
     private static TextView createValueText(Context context, String text, int accent, float density) {
         TextView val = new TextView(context);
         val.setText(text);
-        val.setTextColor(accent);
-        val.setTextSize(13);
+        val.setTextColor(0xFF032B2E);
+        val.setTextSize(11);
         val.setTypeface(null, android.graphics.Typeface.BOLD);
+        val.setPadding((int)(8 * density), (int)(3 * density), (int)(8 * density), (int)(3 * density));
+        val.setBackground(valueChip(density));
         val.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         return val;
     }
 
-    private static void applyAccentToSeekBar(SeekBar seekBar, int accent) {
-        seekBar.setProgressTintList(ColorStateList.valueOf(accent));
-        seekBar.setThumbTintList(ColorStateList.valueOf(accent));
+    private static android.graphics.drawable.GradientDrawable valueChip(float density) {
+        android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0xFF2DD4BF, 0xFF38BDF8});
+        gd.setCornerRadius(8 * density);
+        return gd;
     }
 
-    private static void addWithMargin(ViewGroup container, View view, float density) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.topMargin = (int)(6 * density);
-        container.addView(view, params);
+    private static void applyAccentToSeekBar(SeekBar seekBar, int accent) {
+        seekBar.setProgressBackgroundTintList(ColorStateList.valueOf(0xFF223049));
+        seekBar.setProgressTintList(ColorStateList.valueOf(accent));
+        seekBar.setThumbTintList(ColorStateList.valueOf(accent));
     }
 
     private static String getKeyName(Context context, int keyCode) {

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Rounded square icon chip used at the start of a settings row.
+    Filled with the aurora gradient so the icon pops against the dark card.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="315"
+        android:startColor="@color/settings_accent"
+        android:endColor="@color/settings_accent_2" />
+    <corners android:radius="9dp" />
+    <stroke
+        android:width="1dp"
+        android:color="@color/settings_accent_2" />
+</shape>
