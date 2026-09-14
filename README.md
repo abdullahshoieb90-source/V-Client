@@ -1,200 +1,230 @@
 <div align="center">
 
-![V Client Logo](https://avatars.githubusercontent.com/u/78095377?s=200&v=4)
+<img src="docs/public/appicon.png" alt="V Client" width="128" />
 
 # V Client
 
-![Banner](https://camo.githubusercontent.com/bd7bd77cb422a267057d9863095b239b096d4f46dc831a37b45867a9acfad697/68747470733a2f2f63617073756c652d72656e6465722e76657263656c2e6170702f6170693f747970653d576176696e6726636f6c6f723d74696d654772616469656e74266865696768743d33303026616e696d6174696f6e3d66616465496e2673656374696f6e3d68656164657226746578743d4c6576694d4326666f6e7453697a653d313230)
+![Banner](https://capsule-render.vercel.app/api?type=Waving&color=timeGradient&height=220&section=header&text=V%20Client&fontSize=88&animation=fadeIn&fontAlignY=38&desc=A%20lightweight%20Android%20launcher%20for%20Minecraft%3A%20Bedrock%20Edition&descAlignY=60)
 
-**A lightweight Android launcher for Minecraft: Bedrock Edition**
+**A lightweight, open-source Android launcher for Minecraft: Bedrock Edition**
 
-[![GitHub Release](https://img.shields.io/github/v/release/LiteLDev/LeviLaunchroid?style=flat-square&color=blue)](https://github.com/LiteLDev/LeviLaunchroid/releases)
-[![License: Apache 2.0](https://img.shields.io/github/license/LiteLDev/LeviLaunchroid)](https://github.com/LiteLDev/LeviLaunchroid/blob/main/LICENSE)
+[![Release](https://img.shields.io/github/v/release/LiteLDev/LeviLaunchroid?style=flat-square&color=blue)](https://github.com/LiteLDev/LeviLaunchroid/releases)
+[![Downloads](https://img.shields.io/github/downloads/LiteLDev/LeviLaunchroid/total.svg?style=flat-square)](https://github.com/LiteLDev/LeviLaunchroid/releases)
+[![License: Apache 2.0](https://img.shields.io/github/license/LiteLDev/LeviLaunchroid?style=flat-square)](LICENSE)
 [![Issues](https://img.shields.io/github/issues/LiteLDev/LeviLaunchroid?style=flat-square&color=red)](https://github.com/LiteLDev/LeviLaunchroid/issues)
-[![Stars](https://img.shields.io/github/stars/LiteLDev/LeviLaunchroid?style=flat-square&color=yellow)](https://github.com/LiteLDev/LeviLaunchroid)
-[![Downloads](https://img.shields.io/github/downloads/LiteLDev/LeviLaunchroid/total.svg)](https://github.com/LiteLDev/LeviLaunchroid/releases)
-[![Android](https://img.shields.io/badge/Android-9.0%2B-green?style=flat-square&logo=android)](https://www.android.com/)
+[![Docs](https://img.shields.io/badge/docs-levilaunchroid.levimc.org-6c5ce7?style=flat-square)](https://levilaunchroid.levimc.org)
+[![Android](https://img.shields.io/badge/Android-9.0%2B%20%2F%20arm64--v8a-green?style=flat-square&logo=android)](#requirements)
 
 </div>
 
 ---
 
-## Introduction
+## What is V Client?
 
-V Client is a lightweight, open-source Android launcher specifically designed for legitimate players of Minecraft: Bedrock Edition (MCBE). It provides a flexible and user-friendly alternative to the standard Google Play installation, allowing you to manage multiple game versions and extend functionality with external modules.
+V Client runs your **official** Minecraft: Bedrock Edition installation without a second install step: import the game APK, keep several versions side by side with fully separated data, switch between Xbox accounts, organize worlds and packs, and launch straight into a server, a Realm or a world.
 
-V Client enables you to import your official Minecraft APK and run it directly without requiring system installation. The launcher supports loading external native modules to enhance gameplay, provides robust multi-version management with complete isolation between installations, and includes built-in tools for managing resource packs and worlds. Whether you're looking to organize different game versions, test modifications, or optimize your gaming experience, V Client offers the flexibility you need.
+It is built for legitimate players. The launcher never ships Minecraft, does not provide a license, and validates that a licensed copy from Google Play is present. Native mods are an optional extension point — most users never touch them.
 
-### Key Features
-
-- **APK Import & Installation-Free Launching** – Import your official Minecraft APK and run it directly without system installation
-- **SO Module Loading** – Load external native SO modules to extend or enhance Minecraft features and performance
-- **Built-in Game Modules** – Hitbox, Nametag, Fullbright, NoFog, Fog Color, Inventory HUD, Armor HUD, Crosshair, Keystrokes, Ping Counter, Arrow Counter, Totem Counter, Reach Counter and AutoSprint ship with the launcher (vendored from BedrockToolsPlus / BedrockTools) and are configurable from the in-game mod menu
-- **Multi-Version Management & Version Isolation** – Manage multiple Minecraft versions independently, with separated configurations and data
-- **Multiple Xbox Account Management** – Manage multiple Xbox accounts inside the launcher and switch between them seamlessly
-- **Resource Pack & World Management** – Import, export, and back up your resource packs and worlds with the built-in manager
+**Not the same thing as a mod loader.** Mods that do run native code are loaded through the in-tree *Preloader*, which is also a public SDK for third-party mod authors (see [Writing native mods](#writing-native-mods)).
 
 ---
 
-## System Requirements
+## Features
 
-Before installing V Client, ensure your device meets the following minimum specifications:
+### Launcher
 
-- **Operating System:** Android 9.0 (API 28) or higher
-- **Device Architecture:** ARM64 (v8a)
-- **RAM:** Minimum 1 GB available RAM (2 GB or more recommended)
-- **Storage:** At least 2 GB of available storage for Minecraft and game data
-- **License Requirement:** You must own a licensed copy of Minecraft Bedrock Edition purchased from Google Play
+| Area | What you get |
+| --- | --- |
+| **Game import** | Import the official Minecraft APK and launch it directly — no reinstall, no duplicate game data. |
+| **Versions & instances** | Keep several Minecraft setups in parallel. Version isolation separates data per instance, so an experiment never touches your main world collection. |
+| **Content management** | Browse, import, export and back up worlds, resource packs and launcher data from one redesigned screen, including a custom flat-world editor. |
+| **Xbox accounts** | Store multiple Microsoft/Xbox accounts and pick the identity the game starts with. |
+| **Quick Launch** | Fire `minecraft:` URI actions to open a game screen, connect to or add a server, join a Realm, load a local world, or run a slash command. |
+| **Background play** | A foreground service keeps the Minecraft runtime at foreground priority while the launcher is backgrounded. |
+| **Catalog & mod scanning** | Download mods from a built-in external catalog, or scan storage and select which detected mods to add. |
+| **News & changelog** | In-app release notes and a news inbox, backed by `resources/launcher/*.json`, with optional push notifications. |
+| **Comfort** | Light and dark themes, personalized layout options, improved gyroscope controls, and a UI translated into 10 languages. |
+| **Diagnostics** | Launch failures surface a readable log, and crashes are reported through Firebase Crashlytics with native symbols. |
 
-> **Note:** For optimal performance and stability, we recommend Android 9.0 or higher with at least 3 GB of available RAM and 5 GB of free storage.
+### Built-in game modules
 
----
+The APK ships a curated set of native modules, registered with the Preloader like any other mod, so every one of them is toggled and configured from the in-game mod menu. Per-version settings persist in the module's `config.json`.
 
-## Installation
+| Module | Behaviour |
+| --- | --- |
+| Hitbox | Configurable actor hitbox rendering (client-side, visual only). |
+| Nametag | Shows your own nametag in third-person view. |
+| Fullbright | Maxes out the light level everywhere. |
+| NoFog | Pushes fog range out and zeroes density for clear long-distance visibility. |
+| Fog Color | Tints world fog — solid color or animated rainbow. |
+| Inventory HUD | 27-slot inventory grid on the HUD with stack counts and durability bars. |
+| Armor HUD | Armor and offhand on the HUD with durability numbers and a horizontal layout. |
+| Crosshair | Custom shapes, colors, size, outline, RGB animation and a hit indicator. |
+| Keystrokes | W/A/S/D, jump, sneak, LMB/RMB state with mouse CPS counters. |
+| Ping Counter | Current server ping, with an optional background box. |
+| Arrow Counter / Totem Counter | Items carried in the main inventory plus offhand, without double counting. |
+| Reach Counter | Reach distance of your last attack. |
+| AutoSprint | Holds the native sprint input for you. |
 
-### Prerequisites
-
-Before proceeding with V Client installation, ensure that you have the official Minecraft Bedrock Edition app installed on your device from Google Play. This is required for V Client to function properly.
-
-### Installation Steps
-
-1. Visit the [Releases Page](https://github.com/LiteLDev/LeviLaunchroid/releases) and download the latest APK build
-2. Open your device Settings and navigate to Security or Applications
-3. Enable "Unknown Sources" or "Allow installation from unknown sources" to permit APK installation
-4. Locate the downloaded APK file using your file manager and tap to install
-5. Grant the necessary permissions when prompted during installation
-6. Once installed, open V Client from your application drawer
-
-> **Important:** V Client requires a legitimate, licensed copy of Minecraft Bedrock Edition. Do not use this launcher with pirated or unauthorized versions of the game. Ensure your Minecraft license is valid and properly linked to your Microsoft account.
-
----
-
-## Development Setup
-
-If you want to build V Client from source or contribute to development, follow these steps to set up your development environment:
-
-### Prerequisites
-
-- Git installed on your system
-- Android Studio (latest version recommended)
-- Java Development Kit (JDK) 21 or higher
-- Android SDK with API level 28 or higher
-
-### Setup Instructions
-
-1. Clone the V Client repository:
-
-   ```bash
-   git clone https://github.com/LiteLDev/LeviLaunchroid.git
-   ```
-
-2. Open the project directory in Android Studio
-
-3. Allow Android Studio to download and install required dependencies and build tools
-
-4. Wait for Gradle to complete the initial sync process
-
-5. Connect your Android device or start an emulator (API 28+)
-
-6. Click the "Run" button in Android Studio to build and deploy to your device
-
-7. The app will launch automatically on successful build completion
-
-> **Build Tip:** For faster builds during development, use `Build > Make Project` to compile incrementally instead of full rebuilds.
+Sources and provenance: [`app/src/main/cpp/vmods/README.md`](app/src/main/cpp/vmods/README.md).
 
 ---
 
-## Contribution Guidelines
+## Requirements
 
-We welcome contributions from the community to improve V Client. To ensure a high-quality codebase and smooth collaboration, please adhere to the following guidelines:
+- **Android:** 9.0 (API 28) or later — target SDK 35, compiled against API 36.
+- **ABI:** `arm64-v8a` only.
+- **RAM / storage:** 1 GB free RAM and 2 GB free storage minimum; 3 GB / 5 GB recommended when several instances and large worlds are involved.
+- **Game:** a licensed Minecraft Bedrock Edition installation from Google Play. Versions older than **1.21.80** are rejected; the runtime adapters currently cover the 1.21.110 → 1.21.130 package layouts.
+- **Network:** required for license checks, Xbox sign-in, catalog downloads and the news feed.
 
-### Code Quality
-
-Write clean, modular code with descriptive variable names and consistent formatting. Follow Kotlin and Java style guidelines established in the project. Ensure your code is readable and well-structured for future maintainers.
-
-### Commit Structure
-
-Use small, focused commits with clear and descriptive messages. Each commit should address a single feature or bug fix. Example: "Fixed memory leak in version manager" or "Added support for ARM32 architecture".
-
-### Documentation
-
-Add comments for complex logic and update relevant documentation in the repository. If you add new features, update the README and any related documentation files.
-
-### Performance
-
-Optimize all additions to maintain low latency and smooth performance. Test your changes thoroughly to ensure they don't introduce lag or performance regressions.
-
-### Testing
-
-Test all changes on multiple devices and Android versions to ensure compatibility and stability.
-
-### Pull Requests
-
-Submit PRs with a detailed description of changes, including the problem solved or feature added. Reference any related issues and provide screenshots or videos if your changes affect the UI.
-
-### Community Standards
-
-Follow our Code of Conduct to maintain a respectful and inclusive environment. Be constructive in feedback, respect others' work, and communicate professionally with all contributors.
-
-**Before Submitting:** Run a full build cycle and test on at least one device to minimize errors. We review all contributions promptly and appreciate your efforts to enhance V Client.
+V Client is not affiliated with Mojang or Microsoft, and it does not replace owning the game.
 
 ---
 
-## Usage Guidelines
+## Install
 
-V Client is designed for legitimate players of Minecraft Bedrock Edition. Please respect the following guidelines and terms of use:
+1. Download the latest APK from the [Releases page](https://github.com/LiteLDev/LeviLaunchroid/releases).
+2. Install the official Minecraft Bedrock Edition app from Google Play first — the launcher needs it as its game source.
+3. Install the V Client APK, allowing "install unknown apps" for the browser or file manager you used.
+4. Open V Client, accept the agreement, and grant the storage permissions it requests.
+5. Pick a version (enable version isolation for imported versions whose data should stay separate) and press **Launch**.
 
-### Permitted Uses
+Prefer a development build? Every push and pull request produces a debug APK in the [Actions runs](https://github.com/LiteLDev/LeviLaunchroid/actions) under the `vclient-apk` artifact (kept for 30 days).
 
-- Modify V Client for personal gameplay and to test new features
-- Create educational content (videos, tutorials, blog posts) showcasing V Client's capabilities
-- Fork the repository for learning purposes or to create derivative projects, provided you comply with the Apache License 2.0
-- Share your modified versions with others as long as you comply with the Apache License 2.0 terms
-
-### Prohibited Uses
-
-- Do not claim V Client as your own without crediting the LeviMC team and its contributors
-- Do not use V Client to violate Mojang or Microsoft's user agreements
-
-> **Disclaimer:** The authors and contributors of V Client are not responsible for bans, damages, or issues arising from the use of this software. Use it at your own risk and in accordance with Minecraft's terms of service.
-
-For full legal details, see the LICENSE and NOTICE files in the repository.
+If the game refuses to start, open the launch log from the failure screen before changing settings, then check [Compatibility and FAQ](https://levilaunchroid.levimc.org/guide/compatibility).
 
 ---
 
-## Credits & Acknowledgements
+## Documentation
 
-V Client would not be possible without the contributions and support of many talented individuals and organizations:
+Published docs live at **[levilaunchroid.levimc.org](https://levilaunchroid.levimc.org)** and in [`docs/`](docs) in this repository (VitePress, English plus 简体中文).
 
-### Special Thanks To
+| Start here | |
+| --- | --- |
+| [Getting Started](docs/guide/getting-started.md) | Install, prepare Minecraft, choose a version, launch. |
+| [Features](docs/guide/features.md) | Isolation, content management, accounts, Quick Launch, native modules. |
+| [Compatibility & FAQ](docs/guide/compatibility.md) | Devices, Minecraft versions, storage migration, module safety. |
+| [Native Mod Quick Start](docs/guide/developer.md) | Package layout, `manifest.json`, lifecycle, Mod Menu, config. |
+| [Build from Source](docs/guide/build.md) | Toolchain and Gradle commands. |
+| [Preloader API reference](docs/api/mod.md) | Mod entry, Mod Menu, config, input, hooks, signatures, patches. |
+| [Privacy policy](docs/privacy-policy.md) | What the app collects and why. |
+| [Release content workflow](docs/RELEASE_CONTENT.md) | Changelog and news JSON, version tags, publishing. |
 
-- **LeviMC Organization** – For maintaining the V Client project and providing infrastructure support
-- **Android Community** – For excellent documentation, libraries, and tools that made this launcher possible
-- **Open Source Community** – For all the libraries, frameworks, and tools that power this project
-- **Contributors** – A heartfelt thank you to all [contributors](https://github.com/LiteLDev/LeviLaunchroid/graphs/contributors) who have continuously improved and maintained V Client through their time and expertise
+---
+
+## Repository layout
+
+```text
+app/                  Launcher module (Kotlin/Java UI + native preloader, vmods, libHttpClient)
+minecraft/            Microsoft/Xbox and PlayFab auth library used for account sign-in
+docs/                 VitePress documentation site (guide, API reference, zh-CN mirror)
+examples/             Reference native mods: full-cpp-mod and mod-menu-api
+resources/            Bundled launcher data: changelog.json, news.json, mod_catalog.json, preloader rules
+scripts/              CI helpers: release-content validation, news publishing, release notes
+.github/workflows/    build.yml — debug APK build on every push, PR and manual run
+```
+
+Gradle root is `VClient` with the `:app` and `:minecraft` modules. `versionName` is declared in `app/build.gradle`, and `versionCode` is generated from the build timestamp.
 
 ---
 
-## Contact & Support
+## Building from source
 
-**Author / Team:** LeviMC Team
+**Toolchain:** Git · Android Studio · JDK 21 · Android SDK platform 36 with build-tools 36.0.0 · NDK `28.2.13676358` · CMake 3.22.1 · Python 3 for the helper scripts.
 
-**Project Repository:** [https://github.com/LiteLDev/LeviLaunchroid](https://github.com/LiteLDev/LeviLaunchroid)
+```bash
+git clone https://github.com/LiteLDev/LeviLaunchroid.git
+cd LeviLaunchroid
+./gradlew assembleDebug          # Windows: .\gradlew.bat assembleDebug
+```
 
-**Report Issues:** [GitHub Issues Page](https://github.com/LiteLDev/LeviLaunchroid/issues)
+The debug APK lands in `app/build/outputs/apk/debug/`. Install it on a device or emulator (API 28+, arm64) that already has Minecraft installed.
 
-**For support and questions:** Please create an issue on the GitHub repository or contact the LeviMC team directly
+### Native dependencies
+
+`app/src/main/cpp/libHttpClient/` vendors libHttpClient without its zlib submodule. Fetch the pinned revision before a local native build (CI does this for you):
+
+```bash
+external_dir="app/src/main/cpp/libHttpClient/External"
+git init -q "$external_dir/zlib"
+git -C "$external_dir/zlib" remote add origin https://github.com/madler/zlib.git
+git -C "$external_dir/zlib" fetch --depth 1 origin 09155eaa2f9270dc4ed1fa13e2b4b2613e6e4851
+git -C "$external_dir/zlib" checkout --detach FETCH_HEAD
+```
+
+### Optional local configuration
+
+Both files are git-ignored:
+
+| Key | Where | Effect |
+| --- | --- | --- |
+| `curseforge.api_key` | `local.properties` (or `-Pcurseforge.api_key=...`) | Enables the in-app CurseForge mod catalog. Without it the catalog stays empty. |
+| `firebase.crashlytics.symbolUpload` | `local.properties` | Set to `false` to skip native symbol uploads. |
+
+`app/google-services.json` is required by the Google Services plugin. If you do not have the project's Firebase config, drop in a placeholder file with the `org.vclient.launcher` package name and disable symbol uploads — the app builds and runs, without analytics or push.
+
+### Variants and checks
+
+- `assembleDebug`, `assembleRelease`, `assembleBeta` — the beta variant uses the "V Client Beta" label and `IS_BETA` build flag.
+- Documentation changes should at least pass the VitePress build from `docs/`.
+- Release content changes must pass `python3 scripts/validate_release_content.py`.
 
 ---
+
+## Writing native mods
+
+Native mods are plain `.so` libraries plus a `manifest.json`, loaded by the Preloader at game start. The public SDK is published in [LiteLDev/preloader-android](https://github.com/LiteLDev/preloader-android); standalone projects should start from the [mod template](https://github.com/QYCottage/levilauncher-android-mod-template).
+
+- **In-repo reference implementation:** [`examples/full-cpp-mod`](examples/full-cpp-mod) — lifecycle registration, typed config, Mod Menu integration, Android packaging and `.levipack` output.
+- **Mod Menu example:** [`examples/mod-menu-api`](examples/mod-menu-api).
+
+```bash
+./examples/full-cpp-mod/build.ps1 -Clean     # Windows
+```
+
+produces `examples/full-cpp-mod/dist/arm64-v8a/full-cpp-mod.levipack`, which you import through the launcher or unpack into the native mod directory.
+
+The directory name is the runtime mod id — keep it stable after release, since paths, Mod Menu ownership and persisted user state are derived from it. API reference: [Mod entry](docs/api/mod.md) · [Mod Menu](docs/api/mod-menu.md) · [Config](docs/api/config.md) · [Input](docs/api/input.md) · [Hook](docs/api/hook.md) · [Signature](docs/api/signature.md) · [Patch](docs/api/patch.md) · [Memory hook macros](docs/api/memory-hook-macros.md) · [Types and macros](docs/api/types-and-macros.md).
+
+---
+
+## Contributing
+
+Contributions are welcome — bug fixes, translations, mod SDK improvements and documentation.
+
+- Keep commits small and focused; one feature or fix per commit, with an imperative subject such as `Fix memory leak in version manager`.
+- Follow the existing Kotlin/Java and C++ style in the touched area; prefer clear, modular code over broad rewrites.
+- Build the app and test the changed flow on a device before opening a pull request. Add a short note for documentation-only changes.
+- Update docs with behavior changes: user-facing flows in `docs/guide/`, new or changed Preloader APIs in `docs/api/` (and their `docs/zh-CN/` counterparts), release notes in `resources/launcher/changelog.json`.
+- New features that affect the UI benefit from a screenshot or a short video in the PR description.
+
+Please keep the tone respectful and constructive; see the Code of Conduct expectations in the org profile.
+
+---
+
+## Terms of use
+
+**Allowed:** personal gameplay and testing, educational content, forks and derivative projects, and redistribution — all provided the Apache License 2.0 terms are met.
+
+**Not allowed:** claiming V Client or the LeviMC work as your own, or using the launcher to violate Mojang or Microsoft user agreements.
+
+> **Disclaimer:** the authors and contributors are not responsible for bans, data loss, or damage arising from use of this software. Native modules execute code inside the game process — install only what you trust, and try it on an isolated version first. Back up worlds outside app storage.
+
+Licensed under **Apache License 2.0** — see [LICENSE](LICENSE). Not affiliated with or endorsed by Mojang Studios or Microsoft. Minecraft is a trademark of Mojang Synergies AB.
+
+---
+
+## Credits & support
+
+- **LeviMC / LiteLDev** — project maintenance and infrastructure.
+- **[BedrockToolsPlus](https://github.com/abdullahshoieb90-source/BedrockToolsPlus-)** and **[BedrockTools](https://github.com/QYCottage/BedrockTools)** — the built-in native modules vendored into `app/src/main/cpp/vmods`.
+- **[libHttpClient](https://github.com/microsoft/libHttpClient)** and **OpenSSL** — native HTTP and TLS stack in `app/src/main/cpp`.
+- **All [contributors](https://github.com/LiteLDev/LeviLaunchroid/graphs/contributors)** who keep improving the launcher.
+
+**Issues:** [GitHub Issues](https://github.com/LiteLDev/LeviLaunchroid/issues) · **Docs:** [levilaunchroid.levimc.org](https://levilaunchroid.levimc.org) · **Contact:** contact@levimc.org
 
 <div align="center">
-
-[![GitHub Release](https://img.shields.io/github/v/release/LiteLDev/LeviLaunchroid?style=flat-square&color=blue)](https://github.com/LiteLDev/LeviLaunchroid/releases)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg?style=flat-square)](https://www.apache.org/licenses/LICENSE-2.0)
-[![Issues](https://img.shields.io/github/issues/LiteLDev/LeviLaunchroid?style=flat-square&color=red)](https://github.com/LiteLDev/LeviLaunchroid/issues)
-[![Stars](https://img.shields.io/github/stars/LiteLDev/LeviLaunchroid?style=flat-square&color=yellow)](https://github.com/LiteLDev/LeviLaunchroid)
-[![Downloads](https://img.shields.io/github/downloads/LiteLDev/LeviLaunchroid/total.svg)](https://github.com/LiteLDev/LeviLaunchroid/releases)
-[![Android](https://img.shields.io/badge/Android-9.0%2B-green?style=flat-square&logo=android)](https://www.android.com/)
 
 **Made with ❤️ by the LeviMC Community**
 
