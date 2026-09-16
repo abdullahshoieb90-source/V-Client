@@ -278,6 +278,29 @@ bool isStorageBlock(bedrocktools::sdk::Actor* player, const BlockPos& position) 
     return storageBlockAt(player, position, slots);
 }
 
+// How many slots does an open container screen bind? If the screen belongs
+// to a block interaction that was armed and verified in the local world, the
+// count comes from that block. On dedicated servers (such as CubeCraft) where
+// chests open without a local UseItemOn event, or where server-side plugins
+// serve virtual/custom container screens, scan the bound container collection
+// up to MaxContainerSlots to detect the accessible range.
+int detectContainerSlots(const ContainerScreenController& controller) {
+    const std::string& collection = containerCollection();
+    int lastOccupied = -1;
+    for (int slot = 0; slot < ContainerScreenController::MaxContainerSlots; ++slot) {
+        if (!controller.stack(collection, slot).empty()) {
+            lastOccupied = slot;
+        }
+    }
+    // If items were found, choose the smallest standard container size that covers them.
+    if (lastOccupied >= 27) return 54;
+    if (lastOccupied >= 9) return 27;
+    if (lastOccupied >= 5) return 9;
+    if (lastOccupied >= 0) return 5;
+    // Empty container: fall back to a single chest size (27 slots).
+    return 27;
+}
+
 // What one look at the container's collection found: which slots hold an item
 // matching the enabled item types and how much is in them.
 struct ContainerSnapshot {
@@ -449,21 +472,31 @@ void ChestStealerModule::onScreenState(const bedrocktools::events::ScreenStateEv
         m_armed = false;
         return;
     }
-    if (!m_armed || Clock::now() - m_armedAt > kArmWindow) {
-        m_armed = false;
-        return;
-    }
+    if (!event.controller) return;
+
+    // Determine the slot count:
+    // 1. If armed by a local UseItemOn on a storage block within the arm window,
+    //    read the storage block definition directly.
+    // 2. Otherwise (e.g. on dedicated servers like CubeCraft where chests are
+    //    opened by server packets, latency exceeds kArmWindow, or custom virtual
+    //    containers are shown), accept the container screen directly and detect
+    //    the slot count from the screen controller.
+    int slots = 0;
+    const bool armedValid = m_armed && (Clock::now() - m_armedAt <= kArmWindow);
     m_armed = false;
 
-    // The screen has to belong to the storage block the player just used: a
-    // chest that was broken or replaced in between opens nothing. The block is
-    // read again instead of trusting the arming, so the slots the module walks
-    // are the ones this screen binds (a chest next to another one became a
-    // double chest in the meantime, or stopped being one).
-    auto* player = reinterpret_cast<bedrocktools::sdk::Actor*>(localPlayer());
-    if (!player || !event.controller) return;
-    int slots = 0;
-    if (!storageBlockAt(player, m_armedPosition, slots)) return;
+    if (armedValid) {
+        auto* player = reinterpret_cast<bedrocktools::sdk::Actor*>(localPlayer());
+        if (player) {
+            storageBlockAt(player, m_armedPosition, slots);
+        }
+    }
+
+    if (slots <= 0) {
+        const ContainerScreenController controller(event.controller);
+        slots = detectContainerSlots(controller);
+    }
+    if (slots <= 0) return;
 
     m_controller = event.controller;
     m_active = true;
