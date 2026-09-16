@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # needed by "Publish APK to the rolling CI release"
   actions: write # needed by "Clean previous APK artifacts"
 
 jobs:
@@ -203,3 +203,20 @@ jobs:
         if: steps.upload.outcome == 'failure'
         run: |
           echo "::warning::The APK was built successfully, but the artifact upload was rejected (artifact storage quota). Uploads are accepted again automatically once GitHub recalculates storage usage (every 6-12 hours); the Clean previous APK artifacts step keeps the quota in check from now on."
+
+      # Releases are not subject to the Actions artifact storage quota, so the
+      # APK stays downloadable from the "ci" release even while that quota
+      # gate is closed. Every green push replaces the previous APK.
+      - name: Publish APK to the rolling CI release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh release view ci --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release create ci --repo "${{ github.repository }}" \
+              --target "${{ github.sha }}" \
+              --title "CI builds" \
+              --notes "Latest green CI build (debug APK). This asset is replaced by every successful run."
+          fi
+          gh release upload ci --repo "${{ github.repository }}" --clobber dist/*.apk
