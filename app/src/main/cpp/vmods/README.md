@@ -20,6 +20,7 @@ game launch:
 | **Totem Counter** | Shows totems of undying carried in the main inventory and offhand (no double counting), with configurable colors and background. |
 | **Reach Counter** | Displays the reach distance of your last attack on the HUD. |
 | **AutoSprint** | Holds Minecraft's native sprint input for you, so you keep sprinting without holding the button. |
+| **ChestStealer** | Empties the storage container you open into your inventory (chest, barrel, shulker box, hopper, dispenser, dropper), with **Auto Close** and a move **Delay**. |
 
 ## Provenance
 
@@ -91,6 +92,34 @@ already exist here:
 - `src/modules/hud/reachcounter.{hpp,cpp}` resolves
   `SignatureId::LevelGetHitResult` and, on each `AttackEvent`, measures the
   distance between the hit result's start and hit positions.
+
+- `src/modules/player/cheststealer.{hpp,cpp}` is ported from the ChestStealer
+  module of the [LuminaClient](https://github.com/TheProjectLumina/LuminaClient)
+  project (`ChestStealerElement.kt`), which drives the move through the
+  protocol. Running inside the game, this port uses the game's own quick-move
+  instead: `ContainerScreenController::_handleAutoPlace(amount, "container_items",
+  slot)`, the same call a shift-click makes, so the stack is merged onto
+  matching inventory stacks, the destination slot is picked by the game and the
+  matching inventory transaction is sent to the server - nothing is built by
+  hand. The two settings are the original's two settings, Auto Close and Delay
+  (1-1000 ms, 50 by default), and the loop stops on the same conditions (the
+  container is empty, the inventory cannot take more, or the module is turned
+  off). A session only starts when the player uses a storage block and the
+  container screen that follows belongs to it, so the player's own inventory
+  screen, a crafting table or a villager trade screen is never probed; entity
+  containers (chest boats, minecart chests) do not go through a block
+  interaction and are left alone. The call is resolved from the same signature
+  table the launcher's own container hooks use
+  (`ContainerScreenControllerGetItemStack`,
+  `ContainerScreenControllerHandleAutoPlace`); when a build does not expose
+  them the module does nothing at all.
+- `src/launcher/KeyInjection.{hpp,cpp}` is the bridge the module closes a
+  container with: it calls the launcher's own key-injection entry point
+  (`MoreButtonsMod.sendKey`, the one the on-screen buttons use) with Escape,
+  after attaching the game thread to the JVM.
+- `include/bedrocktools/sdk/client/ContainerScreenController.hpp` wraps the two
+  screen-controller members the module needs, next to the launcher's other SDK
+  wrappers.
 
 `src/modules/player/` is new to this tree (upstream keeps the same layout), and
 all of these files were added to `VMODS_SOURCES` in `CMakeLists.txt`.

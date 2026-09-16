@@ -87,9 +87,10 @@ public:
         --gameModeActionDepth;
     }
 
-    void publish(GameModeAction action, bool hasResult = false, bool result = false) const {
+    void publish(GameModeAction action, bool hasResult = false, bool result = false,
+                 const void* blockPosition = nullptr) const {
         if (!mOuter) return;
-        GameModeActionEvent event{mModeKind, action, mGameMode, hasResult, result};
+        GameModeActionEvent event{mModeKind, action, mGameMode, hasResult, result, blockPosition};
         bus().publish(event);
     }
 
@@ -206,14 +207,14 @@ bool survivalModeUseItemAsAttackDetour(void* gameMode, void* item, const void* d
 InteractionResultValue gameModeUseItemOnDetour(void* gameMode, void* item, const void* position, std::uint8_t face, const void* hit, const void* block, bool firstEvent) {
     GameModeActionScope scope{GameModeType::GameMode, gameMode};
     const auto result = gameModeUseItemOnOriginal ? gameModeUseItemOnOriginal(gameMode, item, position, face, hit, block, firstEvent) : InteractionResultValue{};
-    if (firstEvent && (interactionSucceeded(result) || (interactionSwings(result) && itemStackHasItem(item)))) scope.publish(GameModeAction::UseItemOn);
+    if (firstEvent && (interactionSucceeded(result) || (interactionSwings(result) && itemStackHasItem(item)))) scope.publish(GameModeAction::UseItemOn, false, false, position);
     return result;
 }
 
 InteractionResultValue survivalModeUseItemOnDetour(void* gameMode, void* item, const void* position, std::uint8_t face, const void* hit, const void* block, bool firstEvent) {
     GameModeActionScope scope{GameModeType::SurvivalMode, gameMode};
     const auto result = survivalModeUseItemOnOriginal ? survivalModeUseItemOnOriginal(gameMode, item, position, face, hit, block, firstEvent) : InteractionResultValue{};
-    if (firstEvent && (interactionSucceeded(result) || (interactionSwings(result) && itemStackHasItem(item)))) scope.publish(GameModeAction::UseItemOn);
+    if (firstEvent && (interactionSucceeded(result) || (interactionSwings(result) && itemStackHasItem(item)))) scope.publish(GameModeAction::UseItemOn, false, false, position);
     return result;
 }
 
