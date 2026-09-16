@@ -13,6 +13,7 @@
 #include "hud/totemcounter.hpp"
 #include "hud/reachcounter.hpp"
 #include "player/autosprint.hpp"
+#include "player/autoarmor.hpp"
 #include "player/cheststealer.hpp"
 
 

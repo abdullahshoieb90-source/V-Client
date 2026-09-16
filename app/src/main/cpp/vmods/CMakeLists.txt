@@ -1,6 +1,7 @@
 # V Client built-in native modules (Hitbox, Nametag, Fullbright, NoFog,
 # Fog Color, Inventory HUD, Armor HUD, Crosshair, Keystrokes, Ping Counter,
-# Arrow Counter, Totem Counter, Reach Counter, AutoSprint, ChestStealer).
+# Arrow Counter, Totem Counter, Reach Counter, AutoSprint, AutoArmor,
+# ChestStealer).
 #
 # Vendored from the BedrockToolsPlus project and built against the in-tree
 # preloader, so the modules ship inside the launcher APK and are loaded by
@@ -36,6 +37,7 @@ set(VMODS_SOURCES
         src/modules/hud/totemcounter.cpp
         src/modules/hud/reachcounter.cpp
         src/modules/player/autosprint.cpp
+        src/modules/player/autoarmor.cpp
         src/modules/player/cheststealer.cpp
         src/modules/visual/hitbox.cpp
         src/modules/visual/nametag.cpp
