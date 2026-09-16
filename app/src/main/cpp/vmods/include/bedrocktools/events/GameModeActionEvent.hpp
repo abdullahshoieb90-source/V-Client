@@ -24,14 +24,20 @@ enum class GameModeAction : std::uint8_t {
 struct GameModeActionEvent {
     static constexpr EventType type = EventType::GameModeAction;
 
-    GameModeActionEvent(GameModeType modeType, GameModeAction actionType, void* mode, bool hasResult = false, bool result = false)
-        : modeKind(modeType), action(actionType), gameMode(mode), hasNativeResult(hasResult), nativeResult(result) {}
+    GameModeActionEvent(GameModeType modeType, GameModeAction actionType, void* mode, bool hasResult = false, bool result = false,
+                        const void* targetPosition = nullptr)
+        : modeKind(modeType), action(actionType), gameMode(mode), hasNativeResult(hasResult), nativeResult(result),
+          blockPosition(targetPosition) {}
 
     GameModeType modeKind;
     GameModeAction action;
     void* gameMode;
     bool hasNativeResult;
     bool nativeResult;
+
+    // For block actions (UseItemOn) the position the action was sent for, as
+    // the game's own call carries it. Only valid while the event is delivered.
+    const void* blockPosition = nullptr;
 };
 
 }

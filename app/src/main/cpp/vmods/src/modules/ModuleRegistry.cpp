@@ -13,6 +13,7 @@
 #include "hud/totemcounter.hpp"
 #include "hud/reachcounter.hpp"
 #include "player/autosprint.hpp"
+#include "player/cheststealer.hpp"
 
 
 ModuleRegistry& ModuleRegistry::get() {
@@ -68,7 +69,7 @@ bool ModuleRegistry::keybindBlocked() const {
 // V Client ships a curated subset of the BedrockToolsPlus module collection
 // built directly into the launcher: Hitbox, Nametag, Fullbright, NoFog,
 // Fog Color, Inventory HUD, Armor HUD, Crosshair, Keystrokes, Ping Counter,
-// Arrow Counter, Totem Counter, Reach Counter and AutoSprint.
+// Arrow Counter, Totem Counter, Reach Counter, AutoSprint and ChestStealer.
 void registerAllModules() {
     auto& registry = ModuleRegistry::get();
     if (!registry.modules().empty()) return;
@@ -86,4 +87,5 @@ void registerAllModules() {
     registry.emplace<TotemCounterModule>();
     registry.emplace<ReachCounterModule>();
     registry.emplace<AutoSprintModule>();
+    registry.emplace<ChestStealerModule>();
 }

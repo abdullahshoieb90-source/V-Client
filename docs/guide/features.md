@@ -42,6 +42,7 @@ V Client also ships a small set of native modules inside the app itself, vendore
 - **Totem Counter** – shows how many totems of undying you carry (main inventory plus offhand, without double counting), with configurable colors and background.
 - **Reach Counter** – displays the reach distance of your last attack on the HUD.
 - **AutoSprint** – holds the native sprint input for you, so you keep sprinting without holding the button.
+- **ChestStealer** – empties the storage container you open into your inventory with the game's own quick-move, and closes the container once it is empty (ported from [LuminaClient](https://github.com/TheProjectLumina/LuminaClient)).
 
 They are registered with the preloader like any other native mod, so you can toggle and configure each one from the in-game mod menu. Settings persist per version in the built-in mod's `config.json`.
 

@@ -213,6 +213,11 @@ void registerModulesWithLauncher() {
                         maxVal = 30;
                     } else if (kLower.find("time") != std::string::npos) {
                         maxVal = 24000;
+                    } else if (kLower.find("delay") != std::string::npos) {
+                        // Milliseconds between two automated actions
+                        // (ChestStealer); the module clamps to the same range.
+                        minVal = 1;
+                        maxVal = 1000;
                     } else if (kLower.find("red") != std::string::npos ||
                                kLower.find("green") != std::string::npos ||
                                kLower.find("blue") != std::string::npos) {
