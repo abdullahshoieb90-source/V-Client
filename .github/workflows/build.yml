@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  actions: write # needed by "Clean previous APK artifacts"
 
 jobs:
   build:
