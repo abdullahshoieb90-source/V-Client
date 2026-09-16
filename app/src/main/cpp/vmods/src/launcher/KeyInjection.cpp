@@ -10,12 +10,14 @@
 namespace bedrocktools::launcher {
 namespace {
 
-// The launcher's bridge. The class lives in the same APK and the same process
-// as the game (the launcher hosts Minecraft in its own activity), so a plain
-// JNI lookup finds it; the static entry point creates the native side of the
-// bridge on first use and reports whether the injection is available at all.
+// The launcher's bridge. The class lives in the same APK and process as the
+// game (the launcher hosts Minecraft in its own activity). Application-class
+// lookup needs the Android class-loader fallback below when this is called from
+// a native-attached game thread.
 constexpr const char* kBridgeClass =
     "org/vclient/launcher/core/mods/inbuilt/nativemod/MoreButtonsMod";
+constexpr const char* kBridgeClassBinary =
+    "org.vclient.launcher.core.mods.inbuilt.nativemod.MoreButtonsMod";
 
 #if defined(__ANDROID__)
 
@@ -23,12 +25,67 @@ void clearJavaException(JNIEnv* env) {
     if (env && env->ExceptionCheck()) env->ExceptionClear();
 }
 
-bool callBridgeSendKey(JNIEnv* env, int keyCode, bool down) {
+// FindClass cannot resolve application classes reliably when the game thread
+// was attached to the VM from native code. Fall back to that thread's Android
+// context ClassLoader so Auto Close works from the ClientInstance update hook.
+jclass findBridgeClass(JNIEnv* env) {
     jclass bridgeClass = env->FindClass(kBridgeClass);
-    if (!bridgeClass) {
+    if (bridgeClass && !env->ExceptionCheck()) return bridgeClass;
+    if (bridgeClass) env->DeleteLocalRef(bridgeClass);
+    clearJavaException(env);
+
+    jclass threadClass = env->FindClass("java/lang/Thread");
+    jclass loaderClass = env->FindClass("java/lang/ClassLoader");
+    if (!threadClass || !loaderClass || env->ExceptionCheck()) {
         clearJavaException(env);
-        return false;
+        if (loaderClass) env->DeleteLocalRef(loaderClass);
+        if (threadClass) env->DeleteLocalRef(threadClass);
+        return nullptr;
     }
+
+    const jmethodID currentThread = env->GetStaticMethodID(
+        threadClass, "currentThread", "()Ljava/lang/Thread;");
+    const jmethodID getContextClassLoader = env->GetMethodID(
+        threadClass, "getContextClassLoader", "()Ljava/lang/ClassLoader;");
+    const jmethodID getSystemClassLoader = env->GetStaticMethodID(
+        loaderClass, "getSystemClassLoader", "()Ljava/lang/ClassLoader;");
+    const jmethodID loadClass = env->GetMethodID(
+        loaderClass, "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;");
+    if (!currentThread || !getContextClassLoader || !getSystemClassLoader ||
+        !loadClass || env->ExceptionCheck()) {
+        clearJavaException(env);
+        env->DeleteLocalRef(loaderClass);
+        env->DeleteLocalRef(threadClass);
+        return nullptr;
+    }
+
+    jobject thread = env->CallStaticObjectMethod(threadClass, currentThread);
+    jobject loader = thread ? env->CallObjectMethod(thread, getContextClassLoader) : nullptr;
+    if (env->ExceptionCheck()) {
+        clearJavaException(env);
+        loader = nullptr;
+    }
+    if (!loader) loader = env->CallStaticObjectMethod(loaderClass, getSystemClassLoader);
+    jstring className = loader && !env->ExceptionCheck()
+        ? env->NewStringUTF(kBridgeClassBinary) : nullptr;
+    jobject loaded = className ? env->CallObjectMethod(loader, loadClass, className) : nullptr;
+    if (env->ExceptionCheck()) {
+        clearJavaException(env);
+        if (loaded) env->DeleteLocalRef(loaded);
+        loaded = nullptr;
+    }
+
+    if (className) env->DeleteLocalRef(className);
+    if (loader) env->DeleteLocalRef(loader);
+    if (thread) env->DeleteLocalRef(thread);
+    env->DeleteLocalRef(loaderClass);
+    env->DeleteLocalRef(threadClass);
+    return static_cast<jclass>(loaded);
+}
+
+bool callBridgeSendKey(JNIEnv* env, int keyCode, bool down) {
+    jclass bridgeClass = findBridgeClass(env);
+    if (!bridgeClass) return false;
 
     const jmethodID sendKey = env->GetStaticMethodID(bridgeClass, "sendKey", "(IZ)Z");
     if (!sendKey) {
@@ -39,6 +96,24 @@ bool callBridgeSendKey(JNIEnv* env, int keyCode, bool down) {
 
     const jboolean delivered = env->CallStaticBooleanMethod(
         bridgeClass, sendKey, static_cast<jint>(keyCode), down ? JNI_TRUE : JNI_FALSE);
+    clearJavaException(env);
+    env->DeleteLocalRef(bridgeClass);
+    return delivered == JNI_TRUE;
+}
+
+bool callBridgeCloseScreen(JNIEnv* env) {
+    jclass bridgeClass = findBridgeClass(env);
+    if (!bridgeClass) return false;
+
+    const jmethodID closeScreen = env->GetStaticMethodID(
+        bridgeClass, "closeCurrentScreen", "()Z");
+    if (!closeScreen) {
+        clearJavaException(env);
+        env->DeleteLocalRef(bridgeClass);
+        return false;
+    }
+
+    const jboolean delivered = env->CallStaticBooleanMethod(bridgeClass, closeScreen);
     clearJavaException(env);
     env->DeleteLocalRef(bridgeClass);
     return delivered == JNI_TRUE;
@@ -74,6 +149,33 @@ bool injectGameKey(int keyCode) {
     return delivered;
 #else
     (void)keyCode;
+    return false;
+#endif
+}
+
+bool closeGameScreen() {
+#if defined(__ANDROID__)
+    auto* vm = static_cast<JavaVM*>(javaVm());
+    if (!vm) return false;
+
+    JNIEnv* env = nullptr;
+    bool attached = false;
+    if (vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK) {
+        if (vm->AttachCurrentThread(&env, nullptr) != JNI_OK) return false;
+        attached = true;
+    }
+
+    // Prefer the Android Back path used by Minecraft itself. The native
+    // Escape bridge remains a compatibility fallback for older launcher APKs.
+    bool delivered = callBridgeCloseScreen(env);
+    if (!delivered) {
+        delivered = callBridgeSendKey(env, GameKeyEscape, true);
+        delivered = callBridgeSendKey(env, GameKeyEscape, false) && delivered;
+    }
+
+    if (attached) vm->DetachCurrentThread();
+    return delivered;
+#else
     return false;
 #endif
 }

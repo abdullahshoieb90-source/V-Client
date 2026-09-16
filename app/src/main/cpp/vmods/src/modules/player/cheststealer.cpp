@@ -34,23 +34,15 @@ using bedrocktools::sdk::ItemStack;
 constexpr int kMinDelayMs = 1;
 constexpr int kMaxDelayMs = 1000;
 
-// Labels and order for the Steal Mode radio. The selected index is persisted,
-// so the table is kept in lockstep with ChestStealerModule::StealMode.
-const char* const kStealModeNames[] = {
-    "All Items", "Blocks Only", "Armor Only", "Tools Only", "Other Items",
-};
-constexpr int kStealModeCount = static_cast<int>(sizeof(kStealModeNames) / sizeof(kStealModeNames[0]));
-static_assert(kStealModeCount == static_cast<int>(ChestStealerModule::StealMode::Count),
-              "every ChestStealer StealMode needs exactly one menu label");
-
 // The container screen arrives one server round trip after the interaction that
 // opened it, so the arming flag lives for a moment instead of being consumed by
 // the next event.
 constexpr auto kArmWindow = std::chrono::milliseconds(1000);
 
-// After asking the game to close the screen, wait for it to go away on its own.
-// If that never happens (a launcher whose key bridge is missing) the session
-// ends quietly instead of injecting the key again and again.
+// After asking the game to close the screen, try the native Escape bridge if
+// Android Back did not close it promptly. If neither path works, the session
+// ends quietly instead of injecting a key again and again.
+constexpr auto kCloseFallbackDelay = std::chrono::milliseconds(350);
 constexpr auto kCloseTimeout = std::chrono::milliseconds(1500);
 
 // How often an emptied container is looked at again while its screen stays open
@@ -142,24 +134,31 @@ ItemCategory classifyItem(const ItemStack& stack) {
     return ItemCategory::Other;
 }
 
-bool shouldTake(ChestStealerModule::StealMode mode, const ItemStack& stack) {
-    // Preserve the original module behavior even on a build where item-name
-    // resolution is unavailable.
-    if (mode == ChestStealerModule::StealMode::AllItems) return !stack.empty();
+struct ItemFilters {
+    bool blocks = true;
+    bool armor = true;
+    bool tools = true;
+    bool other = true;
 
-    const ItemCategory category = classifyItem(stack);
-    switch (mode) {
-        case ChestStealerModule::StealMode::BlocksOnly:
-            return category == ItemCategory::Block;
-        case ChestStealerModule::StealMode::ArmorOnly:
-            return category == ItemCategory::Armor;
-        case ChestStealerModule::StealMode::ToolsOnly:
-            return category == ItemCategory::Tool;
-        case ChestStealerModule::StealMode::OtherItems:
-            return category == ItemCategory::Other;
-        case ChestStealerModule::StealMode::AllItems:
-            return true;
-        case ChestStealerModule::StealMode::Count:
+    bool all() const { return blocks && armor && tools && other; }
+};
+
+bool shouldTake(const ItemFilters& filters, const ItemStack& stack) {
+    // Preserve the original module behavior, including on a build where
+    // item-name resolution is unavailable, when every category is selected.
+    if (filters.all()) return !stack.empty();
+
+    switch (classifyItem(stack)) {
+        case ItemCategory::Block:
+            return filters.blocks;
+        case ItemCategory::Armor:
+            return filters.armor;
+        case ItemCategory::Tool:
+            return filters.tools;
+        case ItemCategory::Other:
+            return filters.other;
+        case ItemCategory::Unknown:
+            // A selective filter must never move an item it cannot classify.
             return false;
     }
     return false;
@@ -280,7 +279,7 @@ bool isStorageBlock(bedrocktools::sdk::Actor* player, const BlockPos& position) 
 }
 
 // What one look at the container's collection found: which slots hold an item
-// matching Steal Mode and how much is in them.
+// matching the enabled item types and how much is in them.
 struct ContainerSnapshot {
     int occupied[ContainerScreenController::MaxContainerSlots]{};
     int stacks = 0;
@@ -301,13 +300,13 @@ struct ContainerSnapshot {
 ContainerSnapshot scanContainer(
     const ContainerScreenController& controller,
     int slots,
-    ChestStealerModule::StealMode mode) {
+    const ItemFilters& filters) {
     ContainerSnapshot snapshot;
     const std::string& collection = containerCollection();
     const int limit = std::clamp(slots, 0, ContainerScreenController::MaxContainerSlots);
     for (int slot = 0; slot < limit; ++slot) {
         const ItemStack stack = controller.stack(collection, slot);
-        if (stack.empty() || !shouldTake(mode, stack)) continue;
+        if (stack.empty() || !shouldTake(filters, stack)) continue;
         snapshot.occupied[snapshot.stacks++] = slot;
         snapshot.items += stack.count();
     }
@@ -346,13 +345,28 @@ void ChestStealerModule::loadConfig(const nlohmann::json& json) {
     if (json.contains("autoClose")) m_autoClose = json["autoClose"].get<bool>();
     if (json.contains("delay")) m_delayMs = std::clamp(json["delay"].get<int>(), kMinDelayMs, kMaxDelayMs);
 
-    if (json.contains("stealMode")) {
-        const auto& value = json["stealMode"];
+    bool takeBlocks = m_takeBlocks;
+    bool takeArmor = m_takeArmor;
+    bool takeTools = m_takeTools;
+    bool takeOther = m_takeOther;
+    const bool hasTypeToggles = json.contains("takeBlocks") ||
+                                json.contains("takeArmor") ||
+                                json.contains("takeTools") ||
+                                json.contains("takeOther");
+
+    if (hasTypeToggles) {
+        // Each category is independent, so combinations such as Blocks + Armor
+        // are possible. Missing keys retain their current/default value.
+        if (json.contains("takeBlocks")) takeBlocks = json["takeBlocks"].get<bool>();
+        if (json.contains("takeArmor")) takeArmor = json["takeArmor"].get<bool>();
+        if (json.contains("takeTools")) takeTools = json["takeTools"].get<bool>();
+        if (json.contains("takeOther")) takeOther = json["takeOther"].get<bool>();
+    } else if (json.contains("stealMode")) {
+        // Migrate the radio value written by the first filtered version. Once
+        // saved again, the four independent toggle keys replace stealMode.
         int selected = -1;
+        const auto& value = json["stealMode"];
         try {
-            // Launcher radio values are persisted as
-            // "<selectedIndex>,<label>,..." and reported as a plain integer
-            // (or its string form) when the selection changes.
             if (value.is_number_integer()) {
                 selected = value.get<int>();
             } else if (value.is_string()) {
@@ -362,15 +376,27 @@ void ChestStealerModule::loadConfig(const nlohmann::json& json) {
         } catch (...) {
             selected = -1;
         }
-        if (selected >= 0 && selected < static_cast<int>(StealMode::Count)) {
-            const StealMode nextMode = static_cast<StealMode>(selected);
-            if (nextMode != m_stealMode) {
-                // A pending move is judged against a snapshot of the previous
-                // category. End that session rather than mixing two filters.
-                endSession();
-                m_stealMode = nextMode;
-            }
+
+        if (selected >= 0 && selected <= 4) {
+            takeBlocks = selected == 0 || selected == 1;
+            takeArmor = selected == 0 || selected == 2;
+            takeTools = selected == 0 || selected == 3;
+            takeOther = selected == 0 || selected == 4;
         }
+    }
+
+    const bool filtersChanged = takeBlocks != m_takeBlocks ||
+                                takeArmor != m_takeArmor ||
+                                takeTools != m_takeTools ||
+                                takeOther != m_takeOther;
+    if (filtersChanged) {
+        // A pending move is judged against a snapshot of the previous filter.
+        // End that session rather than mixing two category selections.
+        endSession();
+        m_takeBlocks = takeBlocks;
+        m_takeArmor = takeArmor;
+        m_takeTools = takeTools;
+        m_takeOther = takeOther;
     }
 }
 
@@ -378,13 +404,10 @@ void ChestStealerModule::saveConfig(nlohmann::json& json) {
     Module::saveConfig(json);
     json["autoClose"] = m_autoClose;
     json["delay"] = clampedDelayMs();
-
-    std::string modeValue = std::to_string(static_cast<int>(m_stealMode));
-    for (const char* const name : kStealModeNames) {
-        modeValue += ',';
-        modeValue += name;
-    }
-    json["stealMode"] = modeValue;
+    json["takeBlocks"] = m_takeBlocks;
+    json["takeArmor"] = m_takeArmor;
+    json["takeTools"] = m_takeTools;
+    json["takeOther"] = m_takeOther;
 }
 
 int ChestStealerModule::clampedDelayMs() const {
@@ -446,6 +469,7 @@ void ChestStealerModule::onScreenState(const bedrocktools::events::ScreenStateEv
     m_active = true;
     m_slots = slots;
     m_closing = false;
+    m_closeFallbackSent = false;
     m_sawItems = false;
     m_preferredSlot = 0;
     m_refusedSlots = 0;
@@ -459,8 +483,12 @@ void ChestStealerModule::onUpdate() {
     const TimePoint now = Clock::now();
     if (m_closing) {
         // The game closes the screen and reports it; that event ends the
-        // session. A bridge that cannot deliver the key leaves the container
-        // open, which is the safe outcome.
+        // session. If Android Back was accepted but did not close the game UI,
+        // make one delayed native-Escape attempt before timing out.
+        if (!m_closeFallbackSent && now - m_closingAt > kCloseFallbackDelay) {
+            m_closeFallbackSent = true;
+            bedrocktools::launcher::injectGameKey(bedrocktools::launcher::GameKeyEscape);
+        }
         if (now - m_closingAt > kCloseTimeout) endSession();
         return;
     }
@@ -470,7 +498,8 @@ void ChestStealerModule::onUpdate() {
 
 void ChestStealerModule::step() {
     const ContainerScreenController controller(m_controller);
-    const ContainerSnapshot before = scanContainer(controller, m_slots, m_stealMode);
+    const ItemFilters filters{m_takeBlocks, m_takeArmor, m_takeTools, m_takeOther};
+    const ContainerSnapshot before = scanContainer(controller, m_slots, filters);
     if (before.stacks > 0) m_sawItems = true;
 
     // Judge the previous move first: the client may apply it right away or a
@@ -497,9 +526,9 @@ void ChestStealerModule::step() {
 
     if (before.stacks == 0) {
         if (!m_sawItems) {
-            // The container had no item matching Steal Mode when its screen
-            // opened. Leave a screen the module never worked on exactly as the
-            // player opened it, even if non-matching items are present.
+            // The container had no item matching the enabled types when its
+            // screen opened. Leave a screen the module never worked on exactly
+            // as the player opened it, even if non-matching items are present.
             endSession();
             return;
         }
@@ -539,13 +568,14 @@ void ChestStealerModule::step() {
 
 void ChestStealerModule::requestClose() {
     m_closing = true;
+    m_closeFallbackSent = false;
     m_closingAt = Clock::now();
 
-    // Escape is the game's own "leave this screen": the container is closed
-    // client side and the matching packet is sent by the game. When the
-    // launcher has no key bridge (or it refused the key), there is nothing to
-    // wait for - the module stops and the screen stays open.
-    if (!bedrocktools::launcher::injectGameKey(bedrocktools::launcher::GameKeyEscape)) endSession();
+    // Android Back is the game's normal "leave this screen" path: the
+    // container closes client side and the matching packet is sent by the
+    // game. The launcher bridge falls back to native Escape on older builds.
+    // If neither path is available, stop and leave the screen open.
+    if (!bedrocktools::launcher::closeGameScreen()) endSession();
 }
 
 void ChestStealerModule::endSession() {
@@ -553,6 +583,7 @@ void ChestStealerModule::endSession() {
     m_controller = nullptr;
     m_slots = 0;
     m_closing = false;
+    m_closeFallbackSent = false;
     m_armed = false;
     m_sawItems = false;
     m_pending = false;
