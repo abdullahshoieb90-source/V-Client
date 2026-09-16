@@ -10,10 +10,10 @@
 
 namespace bedrocktools::sdk {
 
-// One ItemStack of a container screen slot. Only the fields every inventory
-// reader in this tree already relies on are exposed: the shared item counter at
-// 0x8 (which is how InventoryAccess and the HUD item modules tell an empty slot
-// from a filled one) and the stack count.
+// One ItemStack of a container screen slot. It exposes the shared item counter
+// at 0x8 (which is how InventoryAccess and the HUD item modules tell an empty
+// slot from a filled one), the backing block pointer, the stack count, and the
+// small amount of item metadata ChestStealer needs for category filtering.
 class ItemStack {
 public:
     explicit ItemStack(void* stack = nullptr) : m_stack(stack) {}
@@ -25,6 +25,36 @@ public:
         if (!m_stack) return nullptr;
         auto* counter = field<void*>(m_stack, offsets::ShulkerPreview::ItemStackBaseItem);
         return counter ? field<void*>(counter, offsets::ShulkerPreview::SharedCounterPointer) : nullptr;
+    }
+
+    // ItemStackBase keeps the resolved block beside its item/user-data
+    // pointers. Unlike an identifier allowlist, this also recognizes blocks
+    // added by future game versions and behavior packs.
+    bool isBlock() const {
+        return m_stack && field<const void*>(m_stack, offsets::Inventory::ItemStackBlock) != nullptr;
+    }
+
+    // The raw identifier (for example "diamond_helmet"). An empty result means
+    // the function is not available in this game build; category filters then
+    // fail closed instead of moving an item they cannot identify.
+    std::string rawNameId() const {
+        using Function = std::string (*)(void*);
+        const auto address = memory::resolve(memory::SignatureId::ItemStackBaseGetRawNameId);
+        if (!m_stack || !address) return {};
+        return reinterpret_cast<Function>(address)(m_stack);
+    }
+
+    // Damageable non-armor items cover Minecraft's tools and weapons, including
+    // newly added ones. The same Item::getMaxDamage vtable member is already
+    // used by the inventory/armor HUD.
+    int maxDamage() const {
+        void* value = item();
+        if (!value) return 0;
+        auto** vtable = *reinterpret_cast<void***>(value);
+        if (!vtable || !vtable[offsets::VTable::ItemGetMaxDamage]) return 0;
+        const short damage = reinterpret_cast<short (*)(void*)>(
+            vtable[offsets::VTable::ItemGetMaxDamage])(value);
+        return damage > 0 ? static_cast<int>(damage) : 0;
     }
 
     std::uint8_t count() const {

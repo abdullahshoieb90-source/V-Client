@@ -15,11 +15,12 @@ struct ScreenStateEvent;
 
 // Empties the storage container you open into your inventory.
 //
-// The port of the ChestStealer module of the LuminaClient project. The two
-// settings are its two settings - Auto Close and Delay - and the behaviour is
-// the same: while a container's screen is open, one stack after another moves
-// into the player's inventory until the container is empty or the inventory
-// cannot take more.
+// The port of the ChestStealer module of the LuminaClient project. In addition
+// to Auto Close and Delay, independent item-type toggles can select any
+// combination of blocks, armor, tools/weapons and other items. While a
+// container's screen is open, one matching stack after another moves into the
+// player's inventory until no matching stack remains or the inventory cannot
+// take more.
 //
 // Where the original drives the move through the protocol (it owns the packets
 // the mod sits on), this module runs inside the game and uses the game's own
@@ -64,8 +65,14 @@ private:
 
     // --- Settings -----------------------------------------------------------
 
-    // Close the container once nothing is left to take.
+    // Close the container once no item matching the enabled types remains.
     bool m_autoClose = true;
+    // Independent category toggles. All are enabled by default to preserve the
+    // original ChestStealer behavior and old configurations.
+    bool m_takeBlocks = true;
+    bool m_takeArmor = true;
+    bool m_takeTools = true;
+    bool m_takeOther = true;
     // Pause between two moves. 50 ms is one game tick, the rate the original
     // uses; higher values are gentler on servers that rate-limit.
     int m_delayMs = 50;
@@ -90,6 +97,7 @@ private:
     // The screen is being closed; the module waits for the game's own close
     // event instead of injecting the key twice.
     bool m_closing = false;
+    bool m_closeFallbackSent = false;
     TimePoint m_closingAt{};
 
     TimePoint m_nextStepAt{};
@@ -106,7 +114,8 @@ private:
     int m_preferredSlot = 0;
     int m_refusedSlots = 0;
 
-    // The container held something at least once during this session, so it is
-    // the one the module was asked to empty (and may be closed).
+    // The container held an item matching the enabled types at least once
+    // during this session, so the module worked on it and may close it once
+    // those matching items are gone.
     bool m_sawItems = false;
 };

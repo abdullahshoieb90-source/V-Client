@@ -17,4 +17,9 @@ inline constexpr int GameKeyEscape = 27;
 // caller can decide what to do instead of assuming the key arrived.
 bool injectGameKey(int keyCode);
 
+// Closes the current game screen through the active Minecraft Activity's
+// normal Android Back-key path. Falls back to the native Escape key bridge for
+// compatibility with launcher builds that do not expose the direct method.
+bool closeGameScreen();
+
 }
