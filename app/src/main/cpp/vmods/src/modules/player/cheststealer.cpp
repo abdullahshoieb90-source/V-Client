@@ -39,10 +39,11 @@ constexpr int kMaxDelayMs = 1000;
 // the next event.
 constexpr auto kArmWindow = std::chrono::milliseconds(1000);
 
-// After asking the game to close the screen, wait for it to go away on its own.
-// If that never happens (a launcher whose key bridge is missing) the session
-// ends quietly instead of injecting the key again and again.
-constexpr auto kCloseTimeout = std::chrono::milliseconds(1500);
+// How long one way of leaving the container screen is given before the next
+// one is tried. A close that works takes a frame, so this is generous; three
+// ways (see advanceClose) mean the container is left open only after about a
+// second and a half of trying, and only on a build where none of them works.
+constexpr auto kCloseStepWait = std::chrono::milliseconds(500);
 
 // How often an emptied container is looked at again while its screen stays open
 // with Auto Close turned off.
@@ -322,10 +323,10 @@ void ChestStealerModule::onUpdate() {
 
     const TimePoint now = Clock::now();
     if (m_closing) {
-        // The game closes the screen and reports it; that event ends the
-        // session. A bridge that cannot deliver the key leaves the container
-        // open, which is the safe outcome.
-        if (now - m_closingAt > kCloseTimeout) endSession();
+        // The game reports the closed screen through ScreenStateEvent, and that
+        // event is what ends the session. Until it arrives, keep asking through
+        // the remaining ways of closing.
+        if (now - m_closeStepAt > kCloseStepWait) advanceClose();
         return;
     }
     if (now < m_nextStepAt) return;
@@ -401,13 +402,46 @@ void ChestStealerModule::step() {
 
 void ChestStealerModule::requestClose() {
     m_closing = true;
-    m_closingAt = Clock::now();
+    m_closeStep = 0;
+    m_closeStepAt = Clock::now();
+    advanceClose();
+}
 
-    // Escape is the game's own "leave this screen": the container is closed
-    // client side and the matching packet is sent by the game. When the
-    // launcher has no key bridge (or it refused the key), there is nothing to
-    // wait for - the module stops and the screen stays open.
-    if (!bedrocktools::launcher::injectGameKey(bedrocktools::launcher::GameKeyEscape)) endSession();
+// Asks the game to leave the container screen. Each way is the game's own
+// handling of "leave this screen", not a shortcut around it, and each one is
+// only given up on after it had its moment to work:
+//
+//   1. the game's back action, which is what the Android Back key runs and what
+//      closes a container screen - the game closes it client side and sends the
+//      matching packet to the server;
+//   2. the launcher's key bridge with Escape, the key the desktop game closes
+//      screens with (the bridge the launcher's own on-screen buttons use);
+//   3. a Back key event handed to the game's activity, for a build whose back
+//      action is routed through it.
+//
+// The first one that closes the screen wins: the game destroys the screen
+// controller and the module ends the session on that event. When none of them
+// does - an unusual build, or a launcher whose key bridge is missing - the
+// module stops with the container still open, which leaves everything it has
+// already taken exactly where it is.
+void ChestStealerModule::advanceClose() {
+    using namespace bedrocktools::launcher;
+
+    while (true) {
+        bool issued = false;
+        switch (m_closeStep++) {
+        case 0: issued = pressActivityBack(); break;
+        case 1: issued = injectGameKey(GameKeyEscape); break;
+        case 2: issued = dispatchActivityKey(AndroidKeyBack); break;
+        default:
+            endSession();
+            return;
+        }
+        if (issued) {
+            m_closeStepAt = Clock::now();
+            return;
+        }
+    }
 }
 
 void ChestStealerModule::endSession() {
@@ -415,6 +449,7 @@ void ChestStealerModule::endSession() {
     m_controller = nullptr;
     m_slots = 0;
     m_closing = false;
+    m_closeStep = 0;
     m_armed = false;
     m_sawItems = false;
     m_pending = false;

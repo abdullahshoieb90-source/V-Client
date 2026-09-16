@@ -34,6 +34,12 @@ struct ScreenStateEvent;
 // own inventory screen, a crafting table, an anvil or a villager trade screen
 // is never probed. Entity containers (chest boats, minecart chests) do not go
 // through a block interaction and are left alone.
+//
+// Auto Close leaves the screen the way the player would: the module asks the
+// game to go back (a key bridge, or the game's own back action) and keeps
+// asking through the next route until the game reports the screen closed - the
+// same event that opened the session. A container the module never took
+// anything out of is left untouched.
 class ChestStealerModule final : public Module {
 public:
     ChestStealerModule();
@@ -58,6 +64,7 @@ private:
     // Asks the game to leave the container screen; the close event it sends
     // ends the session.
     void requestClose();
+    void advanceClose();
     void endSession();
 
     int clampedDelayMs() const;
@@ -87,10 +94,13 @@ private:
     void* m_controller = nullptr;
     int m_slots = 0;
 
-    // The screen is being closed; the module waits for the game's own close
-    // event instead of injecting the key twice.
+    // The screen is being closed: which way of closing is being tried, and
+    // when it was tried, so the next one follows if the game does not report
+    // the screen closed. All of them exist on top of the game's own handling,
+    // never instead of it.
     bool m_closing = false;
-    TimePoint m_closingAt{};
+    int m_closeStep = 0;
+    TimePoint m_closeStepAt{};
 
     TimePoint m_nextStepAt{};
 

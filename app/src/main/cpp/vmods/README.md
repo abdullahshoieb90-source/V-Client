@@ -113,10 +113,19 @@ already exist here:
   (`ContainerScreenControllerGetItemStack`,
   `ContainerScreenControllerHandleAutoPlace`); when a build does not expose
   them the module does nothing at all.
-- `src/launcher/KeyInjection.{hpp,cpp}` is the bridge the module closes a
-  container with: it calls the launcher's own key-injection entry point
-  (`MoreButtonsMod.sendKey`, the one the on-screen buttons use) with Escape,
-  after attaching the game thread to the JVM.
+- `src/launcher/KeyInjection.{hpp,cpp}` is how the module leaves a container
+  screen with Auto Close on. Closing is a request, not an assumption: each way
+  runs the game's own "leave this screen" handling - the game's back action
+  (`MainActivity.nativeBackPressed`, reached through the JNI entry point the
+  game's library exports, which also sends the matching packet to the server),
+  the launcher's key bridge with Escape (`MoreButtonsMod.sendKey`, the entry
+  point the on-screen buttons use), and a Back key event handed to the game's
+  activity - and the game's own screen-closed event decides whether it worked.
+  The next way is only tried when the previous one did not close the screen,
+  and if none does the container is simply left open, with everything already
+  taken in place. The game thread is attached to the JVM for the duration of
+  each call, and application classes are looked up through the app class
+  loader, which the game's own threads do not resolve by name.
 - `include/bedrocktools/sdk/client/ContainerScreenController.hpp` wraps the two
   screen-controller members the module needs, next to the launcher's other SDK
   wrappers.
