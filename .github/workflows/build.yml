@@ -184,10 +184,22 @@ jobs:
             [ "$removed" -gt 0 ] || break
           done
 
+      # A quota gate on GitHub's side rejects every artifact upload for up to
+      # 6-12 hours after the storage usage was freed, even when the usage is
+      # already zero. That must not fail an otherwise green build: the step
+      # below records the failure and a warning instead, and the APK shows up
+      # as an artifact again with the first upload the gate accepts.
       - name: Upload APK artifact
+        id: upload
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: vclient-apk
           path: dist/*.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Warn when the APK artifact could not be uploaded
+        if: steps.upload.outcome == 'failure'
+        run: |
+          echo "::warning::The APK was built successfully, but the artifact upload was rejected (artifact storage quota). Uploads are accepted again automatically once GitHub recalculates storage usage (every 6-12 hours); the Clean previous APK artifacts step keeps the quota in check from now on."
