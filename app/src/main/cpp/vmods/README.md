@@ -20,7 +20,7 @@ game launch:
 | **Totem Counter** | Shows totems of undying carried in the main inventory and offhand (no double counting), with configurable colors and background. |
 | **Reach Counter** | Displays the reach distance of your last attack on the HUD. |
 | **AutoSprint** | Holds Minecraft's native sprint input for you, so you keep sprinting without holding the button. |
-| **ChestStealer** | Empties the storage container you open into your inventory (chest, barrel, shulker box, hopper, dispenser, dropper), with **Auto Close** and a move **Delay**. |
+| **ChestStealer** | Quick-moves items from an opened storage container (chest, barrel, shulker box, hopper, dispenser, dropper), with **All Items**, **Blocks Only**, **Armor Only**, **Tools Only**, and **Other Items** filters plus **Auto Close** and a move **Delay**. |
 
 ## Provenance
 
@@ -101,10 +101,14 @@ already exist here:
   slot)`, the same call a shift-click makes, so the stack is merged onto
   matching inventory stacks, the destination slot is picked by the game and the
   matching inventory transaction is sent to the server - nothing is built by
-  hand. The two settings are the original's two settings, Auto Close and Delay
-  (1-1000 ms, 50 by default), and the loop stops on the same conditions (the
-  container is empty, the inventory cannot take more, or the module is turned
-  off). A session only starts when the player uses a storage block and the
+  hand. It keeps the original Auto Close and Delay settings (1-1000 ms, 50 by
+  default) and adds a Steal Mode picker: All Items, Blocks Only, Armor Only,
+  Tools Only (damageable tools and weapons), or Other Items (everything except
+  blocks, armor, tools and weapons). Blocks are detected from the stack's native
+  block pointer, while armor and tools use their raw item identifier and damage
+  properties, so non-matching stacks stay in the container. The loop stops when
+  no matching item remains, the inventory cannot take more, or the module is
+  turned off. A session only starts when the player uses a storage block and the
   container screen that follows belongs to it, so the player's own inventory
   screen, a crafting table or a villager trade screen is never probed; entity
   containers (chest boats, minecart chests) do not go through a block

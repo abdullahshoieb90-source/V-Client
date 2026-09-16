@@ -15,11 +15,11 @@ struct ScreenStateEvent;
 
 // Empties the storage container you open into your inventory.
 //
-// The port of the ChestStealer module of the LuminaClient project. The two
-// settings are its two settings - Auto Close and Delay - and the behaviour is
-// the same: while a container's screen is open, one stack after another moves
-// into the player's inventory until the container is empty or the inventory
-// cannot take more.
+// The port of the ChestStealer module of the LuminaClient project. In addition
+// to Auto Close and Delay, Steal Mode can target all items, blocks, armor,
+// tools/weapons, or only other items. While a container's screen is open, one
+// matching stack after another moves into the player's inventory until no
+// matching stack remains or the inventory cannot take more.
 //
 // Where the original drives the move through the protocol (it owns the packets
 // the mod sits on), this module runs inside the game and uses the game's own
@@ -36,6 +36,17 @@ struct ScreenStateEvent;
 // through a block interaction and are left alone.
 class ChestStealerModule final : public Module {
 public:
+    // Stored by index in the launcher radio value. Keep existing entries in
+    // this order and append new modes before Count for config compatibility.
+    enum class StealMode : int {
+        AllItems = 0,
+        BlocksOnly,
+        ArmorOnly,
+        ToolsOnly,
+        OtherItems,
+        Count
+    };
+
     ChestStealerModule();
     ~ChestStealerModule() override;
 
@@ -64,8 +75,11 @@ private:
 
     // --- Settings -----------------------------------------------------------
 
-    // Close the container once nothing is left to take.
+    // Close the container once no item matching Steal Mode remains.
     bool m_autoClose = true;
+    // Which item category is quick-moved. All Items preserves the original
+    // ChestStealer behavior and remains the default for old configurations.
+    StealMode m_stealMode = StealMode::AllItems;
     // Pause between two moves. 50 ms is one game tick, the rate the original
     // uses; higher values are gentler on servers that rate-limit.
     int m_delayMs = 50;
@@ -106,7 +120,8 @@ private:
     int m_preferredSlot = 0;
     int m_refusedSlots = 0;
 
-    // The container held something at least once during this session, so it is
-    // the one the module was asked to empty (and may be closed).
+    // The container held an item matching Steal Mode at least once during this
+    // session, so the module worked on it and may close it once those matching
+    // items are gone.
     bool m_sawItems = false;
 };

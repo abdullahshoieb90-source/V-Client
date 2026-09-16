@@ -7,6 +7,9 @@ namespace bedrocktools::sdk::offsets::Inventory {
 inline constexpr std::size_t PlayerInventory = 0x570;
 inline constexpr std::size_t PlayerInventoryContainer = 0xB8;
 inline constexpr std::size_t ItemStackItemCounter = 0x8;
+// ItemStackBase::mBlock. Non-null only when this stack represents a placeable
+// block; it sits after mItem (0x8) and mUserData (0x10).
+inline constexpr std::size_t ItemStackBlock = 0x18;
 inline constexpr std::size_t ItemStackCount = 0x22;
 inline constexpr std::size_t ItemStackValid = 0x23;
 inline constexpr std::size_t ItemGetDescriptionIdVtableIndex = 5;

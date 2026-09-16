@@ -34,6 +34,15 @@ using bedrocktools::sdk::ItemStack;
 constexpr int kMinDelayMs = 1;
 constexpr int kMaxDelayMs = 1000;
 
+// Labels and order for the Steal Mode radio. The selected index is persisted,
+// so the table is kept in lockstep with ChestStealerModule::StealMode.
+const char* const kStealModeNames[] = {
+    "All Items", "Blocks Only", "Armor Only", "Tools Only", "Other Items",
+};
+constexpr int kStealModeCount = static_cast<int>(sizeof(kStealModeNames) / sizeof(kStealModeNames[0]));
+static_assert(kStealModeCount == static_cast<int>(ChestStealerModule::StealMode::Count),
+              "every ChestStealer StealMode needs exactly one menu label");
+
 // The container screen arrives one server round trip after the interaction that
 // opened it, so the arming flag lives for a moment instead of being consumed by
 // the next event.
@@ -64,6 +73,96 @@ std::string toLower(std::string_view text) {
         result.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(character))));
     }
     return result;
+}
+
+std::string unqualifiedItemName(std::string_view rawName) {
+    const auto separator = rawName.rfind(':');
+    if (separator != std::string_view::npos) rawName.remove_prefix(separator + 1);
+    return toLower(rawName);
+}
+
+bool isArmorName(std::string_view name) {
+    // All vanilla material variants (including turtle/copper and future
+    // materials that follow the same identifiers) share these suffixes.
+    // Horse/wolf armor and elytra are equipment too, even though they do not
+    // occupy one of the player's four ordinary armor slots.
+    return name.ends_with("_helmet") ||
+           name.ends_with("_chestplate") ||
+           name.ends_with("_leggings") ||
+           name.ends_with("_boots") ||
+           name.ends_with("_armor") ||
+           name == "elytra";
+}
+
+bool isKnownToolName(std::string_view name) {
+    // maxDamage() below catches normal damageable tools and weapons. These
+    // identifier checks are a fallback for a behavior pack (or future build)
+    // that reports one of the familiar tool kinds as non-damageable.
+    if (name.ends_with("_sword") ||
+        name.ends_with("_pickaxe") ||
+        name.ends_with("_axe") ||
+        name.ends_with("_shovel") ||
+        name.ends_with("_hoe") ||
+        name.ends_with("_spear")) {
+        return true;
+    }
+
+    constexpr std::string_view names[] = {
+        "bow", "crossbow", "trident", "mace", "shield", "shears",
+        "fishing_rod", "flint_and_steel", "brush", "carrot_on_a_stick",
+        "warped_fungus_on_a_stick",
+    };
+    for (const std::string_view known : names) {
+        if (name == known) return true;
+    }
+    return false;
+}
+
+enum class ItemCategory {
+    Unknown,
+    Block,
+    Armor,
+    Tool,
+    Other,
+};
+
+ItemCategory classifyItem(const ItemStack& stack) {
+    if (stack.empty()) return ItemCategory::Unknown;
+
+    // mBlock is authoritative and supports custom/future placeable blocks
+    // without maintaining a list of hundreds of identifiers.
+    if (stack.isBlock()) return ItemCategory::Block;
+
+    // Armor must be recognized before maxDamage(): ordinary armor is
+    // damageable too and would otherwise be grouped with tools.
+    const std::string name = unqualifiedItemName(stack.rawNameId());
+    if (name.empty()) return ItemCategory::Unknown;
+    if (isArmorName(name)) return ItemCategory::Armor;
+    if (stack.maxDamage() > 0 || isKnownToolName(name)) return ItemCategory::Tool;
+    return ItemCategory::Other;
+}
+
+bool shouldTake(ChestStealerModule::StealMode mode, const ItemStack& stack) {
+    // Preserve the original module behavior even on a build where item-name
+    // resolution is unavailable.
+    if (mode == ChestStealerModule::StealMode::AllItems) return !stack.empty();
+
+    const ItemCategory category = classifyItem(stack);
+    switch (mode) {
+        case ChestStealerModule::StealMode::BlocksOnly:
+            return category == ItemCategory::Block;
+        case ChestStealerModule::StealMode::ArmorOnly:
+            return category == ItemCategory::Armor;
+        case ChestStealerModule::StealMode::ToolsOnly:
+            return category == ItemCategory::Tool;
+        case ChestStealerModule::StealMode::OtherItems:
+            return category == ItemCategory::Other;
+        case ChestStealerModule::StealMode::AllItems:
+            return true;
+        case ChestStealerModule::StealMode::Count:
+            return false;
+    }
+    return false;
 }
 
 // What a block name means to this module: a container to empty, and the slots
@@ -180,14 +279,14 @@ bool isStorageBlock(bedrocktools::sdk::Actor* player, const BlockPos& position) 
     return storageBlockAt(player, position, slots);
 }
 
-// What one look at the container's collection found: which slots hold something
-// and how much is in them.
+// What one look at the container's collection found: which slots hold an item
+// matching Steal Mode and how much is in them.
 struct ContainerSnapshot {
     int occupied[ContainerScreenController::MaxContainerSlots]{};
     int stacks = 0;
     int items = 0;
 
-    // The occupied slot the next attempt starts at: the first one at or after
+    // The matching slot the next attempt starts at: the first one at or after
     // `from`, wrapping around to the front of the container. A slot that
     // refused a move is skipped that way instead of being retried forever.
     int slotFrom(int from) const {
@@ -199,13 +298,16 @@ struct ContainerSnapshot {
     }
 };
 
-ContainerSnapshot scanContainer(const ContainerScreenController& controller, int slots) {
+ContainerSnapshot scanContainer(
+    const ContainerScreenController& controller,
+    int slots,
+    ChestStealerModule::StealMode mode) {
     ContainerSnapshot snapshot;
     const std::string& collection = containerCollection();
     const int limit = std::clamp(slots, 0, ContainerScreenController::MaxContainerSlots);
     for (int slot = 0; slot < limit; ++slot) {
         const ItemStack stack = controller.stack(collection, slot);
-        if (stack.empty()) continue;
+        if (stack.empty() || !shouldTake(mode, stack)) continue;
         snapshot.occupied[snapshot.stacks++] = slot;
         snapshot.items += stack.count();
     }
@@ -215,7 +317,7 @@ ContainerSnapshot scanContainer(const ContainerScreenController& controller, int
 }
 
 ChestStealerModule::ChestStealerModule()
-    : Module("ChestStealer", "Empties the container you open into your inventory.") {}
+    : Module("ChestStealer", "Quick-moves selected item categories from the container you open.") {}
 
 ChestStealerModule::~ChestStealerModule() = default;
 
@@ -243,12 +345,46 @@ void ChestStealerModule::loadConfig(const nlohmann::json& json) {
     Module::loadConfig(json);
     if (json.contains("autoClose")) m_autoClose = json["autoClose"].get<bool>();
     if (json.contains("delay")) m_delayMs = std::clamp(json["delay"].get<int>(), kMinDelayMs, kMaxDelayMs);
+
+    if (json.contains("stealMode")) {
+        const auto& value = json["stealMode"];
+        int selected = -1;
+        try {
+            // Launcher radio values are persisted as
+            // "<selectedIndex>,<label>,..." and reported as a plain integer
+            // (or its string form) when the selection changes.
+            if (value.is_number_integer()) {
+                selected = value.get<int>();
+            } else if (value.is_string()) {
+                const std::string text = value.get<std::string>();
+                selected = std::stoi(text.substr(0, text.find(',')));
+            }
+        } catch (...) {
+            selected = -1;
+        }
+        if (selected >= 0 && selected < static_cast<int>(StealMode::Count)) {
+            const StealMode nextMode = static_cast<StealMode>(selected);
+            if (nextMode != m_stealMode) {
+                // A pending move is judged against a snapshot of the previous
+                // category. End that session rather than mixing two filters.
+                endSession();
+                m_stealMode = nextMode;
+            }
+        }
+    }
 }
 
 void ChestStealerModule::saveConfig(nlohmann::json& json) {
     Module::saveConfig(json);
     json["autoClose"] = m_autoClose;
     json["delay"] = clampedDelayMs();
+
+    std::string modeValue = std::to_string(static_cast<int>(m_stealMode));
+    for (const char* const name : kStealModeNames) {
+        modeValue += ',';
+        modeValue += name;
+    }
+    json["stealMode"] = modeValue;
 }
 
 int ChestStealerModule::clampedDelayMs() const {
@@ -334,7 +470,7 @@ void ChestStealerModule::onUpdate() {
 
 void ChestStealerModule::step() {
     const ContainerScreenController controller(m_controller);
-    const ContainerSnapshot before = scanContainer(controller, m_slots);
+    const ContainerSnapshot before = scanContainer(controller, m_slots, m_stealMode);
     if (before.stacks > 0) m_sawItems = true;
 
     // Judge the previous move first: the client may apply it right away or a
@@ -348,9 +484,9 @@ void ChestStealerModule::step() {
         } else if (before.stacks > 0) {
             ++m_refusedSlots;
             if (m_refusedSlots >= before.stacks) {
-                // Every occupied slot refused the quick-move: the inventory
-                // cannot take any more of what the container holds, the same
-                // "full" the original stops on.
+                // Every matching slot refused the quick-move: the inventory
+                // cannot take any more of the selected category, the same
+                // "full" condition the original stops on.
                 if (m_autoClose) requestClose();
                 else endSession();
                 return;
@@ -361,19 +497,21 @@ void ChestStealerModule::step() {
 
     if (before.stacks == 0) {
         if (!m_sawItems) {
-            // The container was empty when its screen opened: there is nothing
-            // to take, and a screen the module never worked on is left exactly
-            // as the player opened it.
+            // The container had no item matching Steal Mode when its screen
+            // opened. Leave a screen the module never worked on exactly as the
+            // player opened it, even if non-matching items are present.
             endSession();
             return;
         }
         if (m_autoClose) {
-            // Emptied: the original closes the container here.
+            // Every matching item was taken. Non-matching stacks deliberately
+            // remain in the container and do not prevent Auto Close.
             requestClose();
             return;
         }
         // Auto Close off: keep looking at the open container instead of ending
-        // the session, so items the player puts in afterwards are taken too.
+        // the session, so matching items the player puts in afterwards are
+        // taken too.
         m_refusedSlots = 0;
         m_nextStepAt = Clock::now() + kEmptyInterval;
         return;
