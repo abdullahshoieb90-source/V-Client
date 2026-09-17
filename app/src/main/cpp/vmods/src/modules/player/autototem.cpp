@@ -26,6 +26,8 @@
 #include <cstring>
 #include <string>
 #include <string_view>
+#include <fcntl.h>
+#include <unistd.h>
 
 namespace {
 
@@ -85,13 +87,39 @@ void* localPlayer() {
     return reinterpret_cast<void* (*)(void*)>(getLocalPlayer)(client);
 }
 
+// Safely probes whether a memory range is readable without triggering SIGSEGV.
+// On Linux/Android, writing to a non-blocking pipe invokes the kernel copy_from_user,
+// which returns -1 with EFAULT instead of crashing if the address is unmapped.
+bool isSafeToRead(const void* ptr, std::size_t size) {
+    if (!ptr || reinterpret_cast<std::uintptr_t>(ptr) < 0x10000) return false;
+#if defined(__linux__) || defined(__ANDROID__)
+    static int fds[2] = {-1, -1};
+    static bool pipeInit = false;
+    if (!pipeInit) {
+        if (pipe(fds) == 0) {
+            fcntl(fds[0], F_SETFL, O_NONBLOCK);
+            fcntl(fds[1], F_SETFL, O_NONBLOCK);
+            pipeInit = true;
+        }
+    }
+    if (fds[1] < 0) return false;
+    ssize_t written = write(fds[1], ptr, size);
+    if (written < 0) return false;
+    char buf[128];
+    while (read(fds[0], buf, sizeof(buf)) > 0);
+    return static_cast<std::size_t>(written) == size;
+#else
+    return true;
+#endif
+}
+
 float playerHealth(void* player) {
-    if (!player) return 20.0f;
+    if (!player || !isSafeToRead(player, 0x400)) return 20.0f;
     const auto playerAddr = reinterpret_cast<std::uintptr_t>(player);
     if (playerAddr < 0x1000 || (playerAddr % alignof(void*)) != 0) return 20.0f;
 
     auto extractHealthFromItem = [](const void* item) -> float {
-        if (!item) return -1.0f;
+        if (!item || !isSafeToRead(item, 0x20)) return -1.0f;
         const auto itemAddr = reinterpret_cast<std::uintptr_t>(item);
         if (itemAddr < 0x1000 || (itemAddr % alignof(void*)) != 0) return -1.0f;
 
@@ -118,29 +146,36 @@ float playerHealth(void* player) {
 
     // Check 1: Actor::mEntityData as pointer to SynchedActorData
     const auto wrapperAddr = playerAddr + off::Actor::mEntityData;
-    const auto synchedDataPtr = *reinterpret_cast<const std::uintptr_t*>(wrapperAddr);
-    if (synchedDataPtr > 0x1000 && (synchedDataPtr % alignof(void*)) == 0) {
-        const auto beginPtr = *reinterpret_cast<const std::uintptr_t*>(synchedDataPtr);
-        const auto endPtr = *reinterpret_cast<const std::uintptr_t*>(synchedDataPtr + sizeof(void*));
-        if (beginPtr > 0x1000 && endPtr >= beginPtr && (beginPtr % alignof(void*)) == 0) {
-            const std::size_t count = (endPtr - beginPtr) / sizeof(void*);
-            if (count > off::ActorDataIds::Health && count <= 256) {
-                const auto itemPtr = reinterpret_cast<const void* const*>(beginPtr)[off::ActorDataIds::Health];
-                const float h = extractHealthFromItem(itemPtr);
-                if (h >= 0.0f) return h;
+    if (isSafeToRead(reinterpret_cast<const void*>(wrapperAddr), sizeof(std::uintptr_t) * 2)) {
+        const auto synchedDataPtr = *reinterpret_cast<const std::uintptr_t*>(wrapperAddr);
+        if (synchedDataPtr > 0x1000 && (synchedDataPtr % alignof(void*)) == 0 &&
+            isSafeToRead(reinterpret_cast<const void*>(synchedDataPtr), sizeof(std::uintptr_t) * 2)) {
+            const auto beginPtr = *reinterpret_cast<const std::uintptr_t*>(synchedDataPtr);
+            const auto endPtr = *reinterpret_cast<const std::uintptr_t*>(synchedDataPtr + sizeof(void*));
+            if (beginPtr > 0x1000 && endPtr >= beginPtr && (beginPtr % alignof(void*)) == 0) {
+                const std::size_t count = (endPtr - beginPtr) / sizeof(void*);
+                if (count > off::ActorDataIds::Health && count <= 256) {
+                    if (isSafeToRead(reinterpret_cast<const void*>(beginPtr), (off::ActorDataIds::Health + 1) * sizeof(void*))) {
+                        const auto itemPtr = reinterpret_cast<const void* const*>(beginPtr)[off::ActorDataIds::Health];
+                        const float h = extractHealthFromItem(itemPtr);
+                        if (h >= 0.0f) return h;
+                    }
+                }
             }
         }
-    }
 
-    // Check 2: Actor::mEntityData as embedded std::vector
-    const auto embedBegin = *reinterpret_cast<const std::uintptr_t*>(wrapperAddr);
-    const auto embedEnd = *reinterpret_cast<const std::uintptr_t*>(wrapperAddr + sizeof(void*));
-    if (embedBegin > 0x1000 && embedEnd >= embedBegin && (embedBegin % alignof(void*)) == 0) {
-        const std::size_t count = (embedEnd - embedBegin) / sizeof(void*);
-        if (count > off::ActorDataIds::Health && count <= 256) {
-            const auto itemPtr = reinterpret_cast<const void* const*>(embedBegin)[off::ActorDataIds::Health];
-            const float h = extractHealthFromItem(itemPtr);
-            if (h >= 0.0f) return h;
+        // Check 2: Actor::mEntityData as embedded std::vector
+        const auto embedBegin = *reinterpret_cast<const std::uintptr_t*>(wrapperAddr);
+        const auto embedEnd = *reinterpret_cast<const std::uintptr_t*>(wrapperAddr + sizeof(void*));
+        if (embedBegin > 0x1000 && embedEnd >= embedBegin && (embedBegin % alignof(void*)) == 0) {
+            const std::size_t count = (embedEnd - embedBegin) / sizeof(void*);
+            if (count > off::ActorDataIds::Health && count <= 256) {
+                if (isSafeToRead(reinterpret_cast<const void*>(embedBegin), (off::ActorDataIds::Health + 1) * sizeof(void*))) {
+                    const auto itemPtr = reinterpret_cast<const void* const*>(embedBegin)[off::ActorDataIds::Health];
+                    const float h = extractHealthFromItem(itemPtr);
+                    if (h >= 0.0f) return h;
+                }
+            }
         }
     }
 
@@ -250,6 +285,8 @@ void AutoTotemModule::resetSession() {
     m_active = false;
     m_controller = nullptr;
     m_armed = false;
+    m_openedByAutoTotem = false;
+    m_pendingClose = false;
     m_nextStepAt = TimePoint{};
 }
 
@@ -274,8 +311,13 @@ void AutoTotemModule::stepInGame(void* player) {
     const TimePoint now = Clock::now();
     if (now < m_nextStepAt) return;
 
-    const float health = playerHealth(player);
+    // Check health threshold if "Only When Low Health" is enabled
+    if (m_onlyWhenLowHealth) {
+        const float health = playerHealth(player);
+        if (health > static_cast<float>(clampedHealthThreshold())) return;
+    }
 
+    // Check if offhand already contains a totem
     const huditems::EquipmentStacks equipped = huditems::getEquipmentStacks(player);
     static const auto actorGetOffhandSlot = reinterpret_cast<const void* (*)(const void*)>(
         bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::ActorGetOffhandSlot));
@@ -286,82 +328,37 @@ void AutoTotemModule::stepInGame(void* player) {
         offhandStack = actorOffhand;
     }
 
+    const bool offhandHasTotem = offhandStack && !isStackEmpty(offhandStack) && isTotem(offhandStack);
+    if (offhandHasTotem) {
+        // Player is already protected by the totem in the offhand slot
+        return;
+    }
+
+    // Offhand needs a totem. Check if the player possesses a totem anywhere in inventory.
     const huditems::ContainerSlots inventory = huditems::playerInventory(player);
     if (!inventory) return;
 
-    // Scan inventory for totems: locate in hotbar (0..8) and main inventory (9..35)
-    int foundHotbarTotem = -1;
-    int foundInvTotem = -1;
-    void* anyTotemStack = nullptr;
-
+    bool hasTotemInInventory = false;
     for (std::size_t i = 0; i < inventory.count; ++i) {
         void* s = inventory.stack(i);
         if (s && !isStackEmpty(s) && isTotem(s)) {
-            if (!anyTotemStack) anyTotemStack = s;
-            if (i < 9 && foundHotbarTotem < 0) {
-                foundHotbarTotem = static_cast<int>(i);
-            } else if (i >= 9 && foundInvTotem < 0) {
-                foundInvTotem = static_cast<int>(i);
-            }
+            hasTotemInInventory = true;
+            break;
         }
     }
 
-    // 1. Primary Action: Ensure totem is present in offhand slot (visual & local equipment).
-    // Copy the totem stack into the offhand slot without erasing the inventory/hotbar copy,
-    // so the totem stays available in the hotbar for server-authoritative holding and pop.
-    const bool offhandHasTotem = offhandStack && !isStackEmpty(offhandStack) && isTotem(offhandStack);
-    if (!offhandHasTotem && anyTotemStack && offhandStack &&
-        (m_replaceOffhand || isStackEmpty(offhandStack))) {
-        std::memcpy(offhandStack, anyTotemStack, off::Inventory::ItemStackSize);
-        if (actorOffhand && actorOffhand != offhandStack) {
-            std::memcpy(actorOffhand, anyTotemStack, off::Inventory::ItemStackSize);
-        }
-    }
+    if (!hasTotemInInventory) return;
 
-    // 2. Hotbar Restock: If hotbar has no totem but main inventory (9..35) does,
-    // transfer one totem into an available hotbar slot so it can be held/popped.
-    if (foundHotbarTotem < 0 && foundInvTotem >= 9 && inventory.count > 0) {
-        int targetSlot = -1;
-        for (int i = 0; i < 9 && i < static_cast<int>(inventory.count); ++i) {
-            void* s = inventory.stack(i);
-            if (!s || isStackEmpty(s)) {
-                targetSlot = i;
-                break;
-            }
-        }
-        if (targetSlot < 0) targetSlot = 8; // fallback to the last hotbar slot
+    // In Minecraft Bedrock, the offhand slot can only be authoritatively modified on the server
+    // via an ItemStackRequestPacket generated by the ContainerScreenController.
+    // We trigger the inventory screen, which opens ContainerScreenController, executes the
+    // slot selection to equip the totem to offhand, and immediately closes the screen.
+    m_openedByAutoTotem = true;
+    m_pendingClose = false;
+    bedrocktools::launcher::openGameInventory();
 
-        void* hotbarTarget = inventory.stack(targetSlot);
-        void* invSource = inventory.stack(foundInvTotem);
-        if (hotbarTarget && invSource) {
-            std::array<std::byte, off::Inventory::ItemStackSize> temp;
-            std::memcpy(temp.data(), hotbarTarget, off::Inventory::ItemStackSize);
-            std::memcpy(hotbarTarget, invSource, off::Inventory::ItemStackSize);
-            std::memcpy(invSource, temp.data(), off::Inventory::ItemStackSize);
-            foundHotbarTotem = targetSlot;
-        }
-    }
-
-    // 3. Server-Authoritative Combat Equip:
-    // In Minecraft Bedrock, holding a totem in the main hand triggers MobEquipmentPacket,
-    // which the server recognizes 100% authoritatively so that when fatal damage is dealt,
-    // the server pops the totem and revives the player.
-    // - When "Only When Low Health" is enabled: switches to the totem as soon as health drops
-    //   below or equal to the configured threshold (or below 10 HP).
-    // - When "Only When Low Health" is disabled: always switches to/holds the totem so the player
-    //   is continuously protected.
-    const bool shouldEquip = !m_onlyWhenLowHealth ||
-        health <= static_cast<float>(clampedHealthThreshold()) || health <= 10.0f;
-
-    if (shouldEquip && foundHotbarTotem >= 0) {
-        if (equipped.mainhand && !isStackEmpty(equipped.mainhand) && isTotem(equipped.mainhand)) {
-            return;
-        }
-
-        bedrocktools::launcher::injectGameKey('1' + foundHotbarTotem);
-        m_lastTotemTime = now;
-        m_nextStepAt = now + std::chrono::milliseconds(clampedDelayMs());
-    }
+    m_lastTotemTime = now;
+    m_nextStepAt = now + std::chrono::milliseconds(std::max(clampedDelayMs(), 200));
 }
 
 void AutoTotemModule::stepScreen() {
@@ -373,14 +370,32 @@ void AutoTotemModule::stepScreen() {
     const TimePoint now = Clock::now();
     if (now < m_nextStepAt) return;
 
+    // If an equip transaction was issued and we're waiting for the brief delay to close the screen
+    if (m_pendingClose) {
+        m_pendingClose = false;
+        if (m_openedByAutoTotem) {
+            m_openedByAutoTotem = false;
+            bedrocktools::launcher::closeGameScreen();
+        }
+        return;
+    }
+
     const ContainerScreenController controller(m_controller);
 
     if (m_onlyWhenLowHealth) {
         const float health = playerHealth(player);
-        if (health > static_cast<float>(clampedHealthThreshold())) return;
+        if (health > static_cast<float>(clampedHealthThreshold())) {
+            if (m_openedByAutoTotem) {
+                m_openedByAutoTotem = false;
+                bedrocktools::launcher::closeGameScreen();
+            }
+            return;
+        }
     }
 
-    // 1. First priority: ensure offhand has a totem
+    // 1. Authoritative Offhand Equipping:
+    // Check if the offhand slot already has a totem. If not, find a totem in hotbar/inventory
+    // and transfer it to the offhand slot via controller.selectSlot().
     ItemStack offhandStack = controller.stack(offhandCollection(), 0);
     const bool offhandHasTotem = !offhandStack.empty() && isTotem(offhandStack.handle());
 
@@ -407,33 +422,21 @@ void AutoTotemModule::stepScreen() {
                         controller.selectSlot(*foundSource.collection, foundSource.index);
                     }
                     m_lastTotemTime = now;
-                    m_nextStepAt = now + std::chrono::milliseconds(clampedDelayMs());
+                    m_nextStepAt = now + std::chrono::milliseconds(std::max(50, clampedDelayMs()));
+                    if (m_openedByAutoTotem) {
+                        m_pendingClose = true;
+                    }
                     return;
                 }
             }
         }
     }
 
-    // 2. Second priority: ensure hotbar has at least one totem (if inventory has one)
-    bool hotbarHasTotem = false;
-    for (int i = 0; i < kHotbarSlotCount; ++i) {
-        ItemStack stack = controller.stack(hotbarCollection(), i);
-        if (!stack.empty() && isTotem(stack.handle())) {
-            hotbarHasTotem = true;
-            break;
-        }
-    }
-
-    if (!hotbarHasTotem) {
-        for (int i = 0; i < kMainInventorySlotCount; ++i) {
-            ItemStack stack = controller.stack(inventoryCollection(), i);
-            if (!stack.empty() && isTotem(stack.handle())) {
-                if (controller.autoPlace(inventoryCollection(), i)) {
-                    m_lastTotemTime = now;
-                    m_nextStepAt = now + std::chrono::milliseconds(clampedDelayMs());
-                    return;
-                }
-            }
-        }
+    // If the screen was automatically opened by AutoTotem but nothing to equip (or already equipped),
+    // close the screen cleanly so the player is not interrupted.
+    if (m_openedByAutoTotem) {
+        m_openedByAutoTotem = false;
+        m_pendingClose = false;
+        bedrocktools::launcher::closeGameScreen();
     }
 }

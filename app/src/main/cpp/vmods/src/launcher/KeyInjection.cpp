@@ -119,6 +119,24 @@ bool callBridgeCloseScreen(JNIEnv* env) {
     return delivered == JNI_TRUE;
 }
 
+bool callBridgeOpenInventory(JNIEnv* env) {
+    jclass bridgeClass = findBridgeClass(env);
+    if (!bridgeClass) return false;
+
+    const jmethodID openScreen = env->GetStaticMethodID(
+        bridgeClass, "openInventoryScreen", "()Z");
+    if (!openScreen) {
+        clearJavaException(env);
+        env->DeleteLocalRef(bridgeClass);
+        return false;
+    }
+
+    const jboolean delivered = env->CallStaticBooleanMethod(bridgeClass, openScreen);
+    clearJavaException(env);
+    env->DeleteLocalRef(bridgeClass);
+    return delivered == JNI_TRUE;
+}
+
 #endif
 
 }
@@ -172,6 +190,32 @@ bool closeGameScreen() {
         delivered = callBridgeSendKey(env, GameKeyEscape, true);
         delivered = callBridgeSendKey(env, GameKeyEscape, false) && delivered;
     }
+
+    if (attached) vm->DetachCurrentThread();
+    return delivered;
+#else
+    return false;
+#endif
+}
+
+bool openGameInventory() {
+#if defined(__ANDROID__)
+    auto* vm = static_cast<JavaVM*>(javaVm());
+    if (!vm) return false;
+
+    JNIEnv* env = nullptr;
+    bool attached = false;
+    if (vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK) {
+        if (vm->AttachCurrentThread(&env, nullptr) != JNI_OK) return false;
+        attached = true;
+    }
+
+    // Try opening via Android KeyCode E on UI thread, and also native key bridge ('e' / 'E')
+    bool delivered = callBridgeOpenInventory(env);
+    callBridgeSendKey(env, 'e', true);
+    callBridgeSendKey(env, 'e', false);
+    callBridgeSendKey(env, 'E', true);
+    callBridgeSendKey(env, 'E', false);
 
     if (attached) vm->DetachCurrentThread();
     return delivered;

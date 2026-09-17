@@ -62,6 +62,27 @@ public final class MoreButtonsMod {
         return true;
     }
 
+    /**
+     * Sends Android's KeyCode E through the active Minecraft activity to open the inventory screen.
+     */
+    public static boolean openInventoryScreen() {
+        Activity activity = MinecraftActivityState.getCurrentActivity();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return false;
+
+        activity.runOnUiThread(() -> {
+            long time = SystemClock.uptimeMillis();
+            KeyEvent down = new KeyEvent(
+                    time, time, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_E, 0, 0,
+                    -1, 0, 0, InputDevice.SOURCE_KEYBOARD);
+            KeyEvent up = new KeyEvent(
+                    time, time + 10, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_E, 0, 0,
+                    -1, 0, 0, InputDevice.SOURCE_KEYBOARD);
+            activity.dispatchKeyEvent(down);
+            activity.dispatchKeyEvent(up);
+        });
+        return true;
+    }
+
 
     private static boolean nativeInit() {
         return org.levimc.launcher.core.mods.inbuilt.nativemod.MoreButtonsMod.nativeInit();

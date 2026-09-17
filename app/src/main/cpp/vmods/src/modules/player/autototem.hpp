@@ -80,4 +80,6 @@ private:
     void* m_controller = nullptr;
     bool m_armed = false;
     TimePoint m_armedAt{};
+    bool m_openedByAutoTotem = false;
+    bool m_pendingClose = false;
 };

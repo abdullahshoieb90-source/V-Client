@@ -22,4 +22,8 @@ bool injectGameKey(int keyCode);
 // compatibility with launcher builds that do not expose the direct method.
 bool closeGameScreen();
 
+// Opens the player's inventory screen through the active Minecraft Activity's
+// normal Android KeyCode E path and native key bridge.
+bool openGameInventory();
+
 }
