@@ -39,6 +39,11 @@ static const ExplicitDependency kExplicitDependencies[] = {
     // Effect Display: the potion-icon size only matters while the icons are
     // shown at all.
     {"m_iconScale", "m_showIcons"},
+
+    // ChestStealer: the two armor rules refine what Take Armor moves out of a
+    // container, so they belong underneath that toggle.
+    {"bestArmorOnly", "takeArmor"},
+    {"armorUpgradeOnly", "takeArmor"},
 };
 
 static const char* explicitParentFor(const std::string& key) {
