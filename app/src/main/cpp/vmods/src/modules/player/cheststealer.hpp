@@ -135,6 +135,15 @@ struct ArmorPolicy {
 //     the container, and so does a spare of a slot that already sent a piece to
 //     the inventory - unless it beats that piece, in which case the stronger
 //     find is taken too.
+//
+//     What a container showed and what it already sent to the inventory is
+//     remembered for the container itself: closing it and opening the very same
+//     block again picks that memory up, so the weaker pieces the first visit
+//     left behind stay behind instead of the module working its way down the
+//     container one visit at a time. A piece that is genuinely stronger than
+//     what that container already gave is still taken. Opening any other
+//     container starts from a blank slate, and the coordinates and the
+//     dimension are what identifies a container.
 //   * "Armor Upgrade Only" (off by default) additionally compares the piece
 //     with the one the player wears in that slot and leaves anything that is
 //     not an upgrade behind.
@@ -256,6 +265,21 @@ private:
     cheststealer::ArmorTargets m_armorTargets;
     // What the player wears, refreshed while the upgrade rule runs.
     cheststealer::ArmorSet m_wornArmor;
+
+    // The container the armor memory belongs to. It is the block the session was
+    // opened on, together with the dimension the player was in (two containers
+    // can share coordinates across dimensions), and the armor memory itself:
+    // what that container has shown and what it already sent to the inventory.
+    // Reopening the same block picks it up again, while opening any other
+    // container replaces it - the module only ever remembers one container, the
+    // one it worked on last.
+    bool m_hasRememberedChest = false;
+    bedrocktools::sdk::BlockPos m_rememberedChestPosition{};
+    const void* m_rememberedChestDimension = nullptr;
+    cheststealer::ArmorTargets m_rememberedArmor;
+    // This session was opened on a container it could identify, so what it
+    // learns is worth keeping for the next visit to that container.
+    bool m_sessionIdentified = false;
 
     // The container held an item matching the enabled types at least once
     // during this session, so the module worked on it and may close it once

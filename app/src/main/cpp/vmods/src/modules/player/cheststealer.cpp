@@ -217,6 +217,22 @@ bool armorIsWanted(const ArmorPolicy& policy,
     return true;
 }
 
+// Is the container the player just opened the one the armor memory was left in?
+// The block and the dimension are what identifies a container; a null dimension
+// means the game did not hand one over, so nothing can be matched and the
+// session starts from a blank slate.
+bool isRememberedChest(bool hasRemembered,
+                       const BlockPos& rememberedPosition,
+                       const void* rememberedDimension,
+                       const BlockPos& position,
+                       const void* dimension) {
+    if (!hasRemembered || !dimension) return false;
+    if (dimension != rememberedDimension) return false;
+    return position.x == rememberedPosition.x &&
+           position.y == rememberedPosition.y &&
+           position.z == rememberedPosition.z;
+}
+
 // What a stack is, and - for armor - the slot it would be worn in.
 struct ItemClassification {
     ItemCategory category = ItemCategory::Unknown;
@@ -410,6 +426,33 @@ bool storageBlockAt(bedrocktools::sdk::Actor* player, const BlockPos& position, 
 bool isStorageBlock(bedrocktools::sdk::Actor* player, const BlockPos& position) {
     int slots = 0;
     return storageBlockAt(player, position, slots);
+}
+
+bool isBefore(const BlockPos& left, const BlockPos& right) {
+    if (left.x != right.x) return left.x < right.x;
+    if (left.y != right.y) return left.y < right.y;
+    return left.z < right.z;
+}
+
+// The identity of the container a storage block belongs to. A chest that merges
+// with the block beside it is one container with two blocks, and the player may
+// open either half, so the two positions are reduced to the lower one and both
+// halves name the same container. Every other storage block keeps its position.
+BlockPos containerIdentity(bedrocktools::sdk::Actor* player, const BlockPos& position) {
+    BlockPos identity = position;
+    const std::string name = blockNameAt(player, position);
+    if (name.empty()) return identity;
+
+    const StorageBlock kind = classifyStorageBlock(name);
+    if (!kind.storage || !kind.merges) return identity;
+
+    constexpr BlockPos kNeighbours[] = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}};
+    for (const auto& offset : kNeighbours) {
+        const BlockPos neighbour{position.x + offset.x, position.y + offset.y, position.z + offset.z};
+        if (blockNameAt(player, neighbour) != name) continue;
+        if (isBefore(neighbour, identity)) identity = neighbour;
+    }
+    return identity;
 }
 
 // How many slots does an open container screen bind? If the screen belongs
@@ -675,7 +718,9 @@ void ChestStealerModule::onGameModeAction(const bedrocktools::events::GameModeAc
 
     m_armed = true;
     m_armedAt = Clock::now();
-    m_armedPosition = position;
+    // The container, not the block that was clicked: both halves of a double
+    // chest open the same inventory and are remembered as one container.
+    m_armedPosition = containerIdentity(player, position);
 }
 
 void ChestStealerModule::onScreenState(const bedrocktools::events::ScreenStateEvent& event) {
@@ -705,9 +750,13 @@ void ChestStealerModule::onScreenState(const bedrocktools::events::ScreenStateEv
     const bool armedValid = m_armed && (Clock::now() - m_armedAt <= kArmWindow);
     m_armed = false;
 
+    // The dimension the container sits in, for telling it apart from a container
+    // that happens to share its coordinates somewhere else.
+    const void* dimension = nullptr;
     if (armedValid) {
         auto* player = reinterpret_cast<bedrocktools::sdk::Actor*>(localPlayer());
         if (player) {
+            dimension = player->dimension();
             storageBlockAt(player, m_armedPosition, slots);
         }
     }
@@ -727,11 +776,33 @@ void ChestStealerModule::onScreenState(const bedrocktools::events::ScreenStateEv
     m_preferredSlot = 0;
     m_refusedSlots = 0;
     m_pending = false;
-    // The armor rules start from a blank slate: this container has not shown a
-    // piece yet and nothing has been taken out of it.
-    m_armorTargets.reset();
-    m_wornArmor.reset();
     m_pendingArmorSlot = ArmorSlot::None;
+
+    // The armor rules remember what a container showed and what it already sent
+    // to the inventory. Reopening that very container picks the memory up, so
+    // the weaker pieces the earlier visit left behind stay behind instead of the
+    // module working its way down the container one visit at a time; a piece
+    // that beats what the container already gave is still taken. Any other
+    // container - and a screen the module cannot tie to a block, such as a
+    // server-side virtual one - starts from a blank slate.
+    const bool sameChest = isRememberedChest(m_hasRememberedChest,
+                                             m_rememberedChestPosition,
+                                             m_rememberedChestDimension,
+                                             m_armedPosition,
+                                             dimension);
+    m_armorTargets = sameChest ? m_rememberedArmor : ArmorTargets{};
+    m_wornArmor.reset();
+
+    // From here on this container is the one the module remembers, whether it
+    // was already known or is being seen for the first time.
+    m_sessionIdentified = armedValid && dimension != nullptr;
+    if (m_sessionIdentified) {
+        m_hasRememberedChest = true;
+        m_rememberedChestPosition = m_armedPosition;
+        m_rememberedChestDimension = dimension;
+        m_rememberedArmor = m_armorTargets;
+    }
+
     m_nextStepAt = Clock::now();
 }
 
@@ -902,6 +973,12 @@ void ChestStealerModule::endSession() {
     m_pendingArmorSlot = ArmorSlot::None;
     m_preferredSlot = 0;
     m_refusedSlots = 0;
+
+    // What this visit learned about the container it worked on is kept for the
+    // next visit to that same container.
+    if (m_sessionIdentified) m_rememberedArmor = m_armorTargets;
+
+    m_sessionIdentified = false;
     m_armorTargets.reset();
     m_wornArmor.reset();
     m_nextStepAt = TimePoint{};
