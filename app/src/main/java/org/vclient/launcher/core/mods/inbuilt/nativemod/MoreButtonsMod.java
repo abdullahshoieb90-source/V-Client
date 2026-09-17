@@ -11,11 +11,10 @@ import org.vclient.launcher.core.minecraft.MinecraftActivityState;
  * Native key-injection bridge backed by {@code libinbuiltmods.so}.
  *
  * <p>The More Buttons module itself was removed, but the Hotbar Slot module still uses this
- * bridge to inject Bedrock key codes straight into the game. The native methods live in the
- * {@code org.levimc.launcher} compatibility package, whose names match the JNI entry points
- * the prebuilt library exports (for example
- * {@code Java_org_levimc_launcher_core_mods_inbuilt_nativemod_MoreButtonsMod_nativeSendKey});
- * this class only delegates to them.</p>
+ * bridge to inject Bedrock key codes straight into the game. The class name and the
+ * {@code nativeSendKey} symbol must stay unchanged: they are bound by name to the exported
+ * {@code Java_org_vclient_launcher_core_mods_inbuilt_nativemod_MoreButtonsMod_nativeSendKey}
+ * entry point in the prebuilt native library.</p>
  */
 public final class MoreButtonsMod {
     private static boolean initialized;
@@ -63,11 +62,6 @@ public final class MoreButtonsMod {
     }
 
 
-    private static boolean nativeInit() {
-        return org.levimc.launcher.core.mods.inbuilt.nativemod.MoreButtonsMod.nativeInit();
-    }
-
-    private static void nativeSendKey(int keyCode, boolean down) {
-        org.levimc.launcher.core.mods.inbuilt.nativemod.MoreButtonsMod.nativeSendKey(keyCode, down);
-    }
+    private static native boolean nativeInit();
+    private static native void nativeSendKey(int keyCode, boolean down);
 }

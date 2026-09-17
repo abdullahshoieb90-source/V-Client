@@ -20,7 +20,7 @@ void clearJavaException(JNIEnv* env) {
 }
 
 constexpr const char* kExternalButtonOverlayName =
-    "org/vclient/launcher/core/mods/inbuilt/overlay/ExternalButtonOverlay";
+    "org/levimc/launcher/core/mods/inbuilt/overlay/ExternalButtonOverlay";
 
 // Scans the overlays the launcher currently keeps for `moduleId` and reports
 // whether any of them no longer has a matching native button (its slot was
@@ -132,13 +132,13 @@ void refreshExternalButtonsAttached(JNIEnv* env, std::string_view moduleId) {
     // configuration. This avoids the old hide/show workaround (which made the
     // buttons disappear while a text field was being edited).
     constexpr const char* managerName =
-        "org/vclient/launcher/core/mods/inbuilt/overlay/InbuiltOverlayManager";
+        "org/levimc/launcher/core/mods/inbuilt/overlay/InbuiltOverlayManager";
     constexpr const char* bridgeName =
-        "org/vclient/launcher/core/mods/inbuilt/ExternalModBridge";
+        "org/levimc/launcher/core/mods/inbuilt/ExternalModBridge";
     constexpr const char* buttonName =
-        "org/vclient/launcher/core/mods/inbuilt/ExternalModBridge$ExternalButton";
+        "org/levimc/launcher/core/mods/inbuilt/ExternalModBridge$ExternalButton";
     constexpr const char* overlayName =
-        "org/vclient/launcher/core/mods/inbuilt/overlay/ExternalButtonOverlay";
+        "org/levimc/launcher/core/mods/inbuilt/overlay/ExternalButtonOverlay";
 
     jclass managerClass = env->FindClass(managerName);
     jclass bridgeClass = env->FindClass(bridgeName);
@@ -152,11 +152,11 @@ void refreshExternalButtonsAttached(JNIEnv* env, std::string_view moduleId) {
     jclass mapClass = env->FindClass("java/util/Map");
     jmethodID getInstance = env->GetStaticMethodID(
         managerClass, "getInstance",
-        "()Lorg/vclient/launcher/core/mods/inbuilt/overlay/InbuiltOverlayManager;");
+        "()Lorg/levimc/launcher/core/mods/inbuilt/overlay/InbuiltOverlayManager;");
     jmethodID getCount = env->GetStaticMethodID(bridgeClass, "getExternalButtonCount", "()I");
     jmethodID getButton = env->GetStaticMethodID(
         bridgeClass, "getExternalButton",
-        "(I)Lorg/vclient/launcher/core/mods/inbuilt/ExternalModBridge$ExternalButton;");
+        "(I)Lorg/levimc/launcher/core/mods/inbuilt/ExternalModBridge$ExternalButton;");
     jfieldID overlaysField = env->GetFieldID(managerClass, "externalButtonOverlayMap", "Ljava/util/Map;");
     jmethodID mapGet = mapClass ? env->GetMethodID(
                                      mapClass, "get", "(Ljava/lang/Object;)Ljava/lang/Object;")
@@ -164,7 +164,7 @@ void refreshExternalButtonsAttached(JNIEnv* env, std::string_view moduleId) {
     jfieldID buttonIdField = env->GetFieldID(buttonClass, "buttonId", "Ljava/lang/String;");
     jfieldID moduleIdField = env->GetFieldID(buttonClass, "moduleId", "Ljava/lang/String;");
     jfieldID overlayButtonField = env->GetFieldID(overlayClass, "button",
-                                                    "Lorg/vclient/launcher/core/mods/inbuilt/ExternalModBridge$ExternalButton;");
+                                                    "Lorg/levimc/launcher/core/mods/inbuilt/ExternalModBridge$ExternalButton;");
     jmethodID applyChanges = env->GetMethodID(overlayClass, "applyConfigurationChanges", "()V");
     if (!getInstance || !getCount || !getButton || !overlaysField || !mapGet ||
         !buttonIdField || !moduleIdField || !overlayButtonField || !applyChanges ||
