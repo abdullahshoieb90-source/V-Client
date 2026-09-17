@@ -117,7 +117,14 @@ already exist here:
   durability left (`ItemStackBase::getDamageValue`) - and moves only the
   strongest piece of each of the four armor slots out. Weaker pieces stay, and
   once a piece of a slot has been taken a spare of that slot stays too unless it
-  is strictly stronger. Enchantments are not part of the comparison, and only
+  is strictly stronger. What a container showed and what it already sent to the
+  inventory is remembered **for that container**: closing it and opening the very
+  same block again picks the memory up, so the module does not work its way down
+  the container one visit at a time, while a piece that beats what that container
+  already gave is still taken. Opening any other container starts from a blank
+  slate (the module only remembers the container it worked on last), and the
+  block coordinates plus the dimension identify a container - both halves of a
+  double chest count as one. Enchantments are not part of the comparison, and only
   the four slots the player wears take part in it: equipment that is never worn
   in one of them (elytra, horse and wolf armor, an addon item that only calls
   itself armor) has no strength to compare and keeps being moved by the Take
