@@ -12,6 +12,7 @@
 #include <cctype>
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -31,15 +32,15 @@ namespace huditems = bedrocktools::huditems;
 constexpr int kMinDelayMs = 1;
 constexpr int kMaxDelayMs = 1000;
 
-// The container screen arrives one server round trip after the interaction that
-// opened it, so the arming flag lives for a moment instead of being consumed by
-// the next event. The same window the ChestStealer port uses.
-constexpr auto kArmWindow = std::chrono::milliseconds(1000);
-
 // How often a session with nothing left to improve looks at the inventory
 // again while the screen stays open - new armor picked up or crafted is then
 // equipped too.
 constexpr auto kIdleInterval = std::chrono::milliseconds(250);
+
+// A requested move is judged on the step after it, so the step must wait at
+// least this long after moving: judging sooner mistakes a swap that is still
+// on its server round trip for a move that went elsewhere.
+constexpr int kMoveSettleMs = 250;
 
 // The score gain a candidate must have over the equipped piece before it is
 // moved; keeps float rounding from equipping an equal piece back and forth.
@@ -76,9 +77,14 @@ InventorySource inventorySource(const int logicalSlot) {
 
 const std::string& containerCollection() {
     // The external container's own grid (the chest side of the screen). The
-    // module never moves into it; it only checks that it stays empty.
+    // module never moves into it; a session that shows anything in it is a
+    // screen the block-use arm never matched and is dropped.
     static const std::string collection(ContainerScreenController::ContainerCollection);
     return collection;
+}
+
+std::uint64_t controllerId(void* controller) {
+    return static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(controller));
 }
 
 std::string toLower(std::string_view text) {
@@ -101,6 +107,15 @@ std::string armorNameOf(const ItemStack& stack) {
     const auto separator = name.rfind(':');
     if (separator != std::string_view::npos) name.remove_prefix(separator + 1);
     return toLower(name);
+}
+
+AutoArmorModule::ArmorIdentity identify(const ItemStack& stack) {
+    AutoArmorModule::ArmorIdentity identity;
+    identity.empty = stack.empty();
+    if (identity.empty) return identity;
+    identity.name = armorNameOf(stack);
+    identity.damage = huditems::stackDamage(stack.handle());
+    return identity;
 }
 
 // The four slots the module equips, recognized exactly like the original does:
@@ -190,10 +205,10 @@ ItemStack inventoryStack(const ContainerScreenController& controller, const int 
 }
 
 // True when no external container is shown: no slot of the container
-// collection holds an item. An all-empty grid cannot be told apart from a
-// screen that binds no container at all (the ItemStack view is the same), so
-// the UseItemOn arming below is what really keeps container screens off
-// limits; this check keeps an occupied container out as well.
+// collection holds an item. The player's own inventory never binds one, so a
+// session that shows anything here is a screen the block-use arm never
+// matched (a very slow round trip, or a container the server opened on its
+// own) and is dropped.
 bool screenShowsNoItems(const ContainerScreenController& controller) {
     const std::string& collection = containerCollection();
     for (int slot = 0; slot < ContainerScreenController::MaxContainerSlots; ++slot) {
@@ -228,7 +243,8 @@ void AutoArmorModule::onInit() {
     using namespace bedrocktools::events;
 
     // A block was used; the screen that follows belongs to it and stays off
-    // limits for the arm window.
+    // limits. Also ends a live session: a tap means no modal screen can still
+    // be open, so the session's controller would be stale.
     bus().subscribe<GameModeActionEvent>([this](auto& event) { onGameModeAction(event); });
 
     // The screen itself: which controller is open, and when it goes away.
@@ -257,14 +273,17 @@ int AutoArmorModule::clampedDelayMs() const {
     return std::clamp(m_delayMs, kMinDelayMs, kMaxDelayMs);
 }
 
+std::int64_t AutoArmorModule::nowMs() const {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now().time_since_epoch()).count();
+}
+
 void AutoArmorModule::onGameModeAction(const bedrocktools::events::GameModeActionEvent& event) {
+    if (!enabled) return;
     // Any block use may open a screen that holds an external container (chest,
     // crafting table, anvil, ...). The player's own inventory never opens this
-    // way, so a live arm marks the next screen as not ours. Placing a block
-    // also arms for a moment; that only delays the module by the window.
+    // way, so a live arm marks the screen that follows as not ours.
     if (event.action != bedrocktools::events::GameModeAction::UseItemOn) return;
-    m_armed = true;
-    m_armedAt = Clock::now();
+    if (m_policy.onUseItemOn(nowMs())) clearSessionData();
 }
 
 void AutoArmorModule::onScreenState(const bedrocktools::events::ScreenStateEvent& event) {
@@ -272,46 +291,41 @@ void AutoArmorModule::onScreenState(const bedrocktools::events::ScreenStateEvent
     if (event.screen != ScreenKind::Container) return;
 
     if (event.phase == ScreenPhase::Closed) {
-        // A screen that is not ours ends nothing.
-        if (m_active && (event.controller == m_controller || !event.controller)) resetSession();
+        if (m_policy.onClosed(controllerId(event.controller))) clearSessionData();
         return;
     }
 
-    if (m_active || !enabled || !event.controller) {
-        m_armed = false;
-        return;
-    }
+    // Spurious reports and a disabled module must not disturb the policy: in
+    // particular a live arm has to survive until the real open matches it.
+    if (!enabled || !event.controller || !ContainerScreenController::available()) return;
 
-    // Only a screen not opened by a block interaction may be worked on.
-    const bool armed = m_armed && (Clock::now() - m_armedAt <= kArmWindow);
-    m_armed = false;
-    if (armed) return;
-    if (!ContainerScreenController::available()) return;
+    const auto result = m_policy.onOpened(controllerId(event.controller), nowMs());
+    if (result.sessionReset) clearSessionData();
+    if (result.action != bedrocktools::autoarmor::SessionPolicy::OpenAction::Accept) return;
 
+    clearSessionData();
     m_controller = event.controller;
-    m_active = true;
-    m_pending = false;
-    m_pendingType = -1;
-    m_pendingSlot = -1;
-    m_pendingName.clear();
-    for (bool& slot : m_blocked) slot = false;
     m_nextStepAt = Clock::now();
 }
 
 void AutoArmorModule::resetSession() {
-    m_active = false;
+    m_policy.resetSession();
+    clearSessionData();
+}
+
+void AutoArmorModule::clearSessionData() {
     m_controller = nullptr;
-    m_armed = false;
     m_pending = false;
     m_pendingType = -1;
     m_pendingSlot = -1;
-    m_pendingName.clear();
+    m_pendingBefore = ArmorIdentity{};
+    m_pendingMoved = ArmorIdentity{};
     for (bool& slot : m_blocked) slot = false;
     m_nextStepAt = TimePoint{};
 }
 
 void AutoArmorModule::step() {
-    if (!enabled || !m_active || !m_controller) return;
+    if (!enabled || !m_policy.active() || !m_controller) return;
 
     void* player = localPlayer();
     if (!player) return;
@@ -321,29 +335,44 @@ void AutoArmorModule::step() {
 
     const ContainerScreenController controller(m_controller);
 
-    // The screen may have changed after it opened (a container moved into the
-    // grid the server bound late, ...). An occupied container grid ends the
-    // session instead of ever moving armor into it.
+    // The screen may have changed after it opened (a container the server
+    // bound late, ...). An occupied container grid means this is not the
+    // player's own inventory: drop the session and never accept this screen.
     if (!screenShowsNoItems(controller)) {
-        resetSession();
+        m_policy.abortAsWrongScreen(nowMs());
+        clearSessionData();
         return;
     }
 
     const huditems::EquipmentStacks equipped = huditems::getEquipmentStacks(player);
 
     // Judge the previous move first: the game may apply it right away or a
-    // moment later, so its result is only read now. A move that did not equip
-    // its piece (the quick-move refused the swap, a behavior pack renamed the
-    // slot, ...) has its inventory slot blocked for this session.
+    // moment later, so its result is only read now, after the settle delay.
+    // The equipped piece must both match the moved piece and differ from the
+    // piece from before the move. A move that did not equip means this screen
+    // is not the inventory after all; one such move can still be lag, but two
+    // in a row abort the session instead of moving more armor into it.
     if (m_pending) {
         m_pending = false;
-        const ItemStack equippedStack(equipped.armor[m_pendingType]);
-        if (equippedStack.empty() || armorNameOf(equippedStack) != m_pendingName) {
-            if (m_pendingSlot >= 0 && m_pendingSlot < InventorySlotCount) m_blocked[m_pendingSlot] = true;
-        }
+        const ArmorIdentity after = identify(ItemStack(equipped.armor[m_pendingType]));
+        const bool matched =
+            !after.empty && after.name == m_pendingMoved.name && after.damage == m_pendingMoved.damage;
+        const bool changed = after.empty != m_pendingBefore.empty || after.name != m_pendingBefore.name ||
+                             after.damage != m_pendingBefore.damage;
+        const int failedSlot = m_pendingSlot;
         m_pendingType = -1;
         m_pendingSlot = -1;
-        m_pendingName.clear();
+        m_pendingBefore = ArmorIdentity{};
+        m_pendingMoved = ArmorIdentity{};
+        if (matched && changed) {
+            m_policy.onMovePassed();
+        } else {
+            if (failedSlot >= 0 && failedSlot < InventorySlotCount) m_blocked[failedSlot] = true;
+            if (m_policy.onMoveFailed(nowMs())) {
+                clearSessionData();
+                return;
+            }
+        }
     }
 
     // The four equipped pieces, scored once.
@@ -386,6 +415,15 @@ void AutoArmorModule::step() {
         return;
     }
 
+    // Re-read the source slot: only move the piece that is still there, so a
+    // stack the player grabbed mid-session turns into a skipped step instead
+    // of a failed move.
+    const ItemStack bestStack = inventoryStack(controller, bestSlot);
+    if (bestStack.empty() || armorNameOf(bestStack) != bestName) {
+        m_nextStepAt = now + kIdleInterval;
+        return;
+    }
+
     if (!controller.autoPlace(*bestSource.collection, bestSource.index)) {
         // The quick-move is not resolvable in this build: stop instead of
         // spinning on the same slot, and leave the screen as it is.
@@ -396,6 +434,7 @@ void AutoArmorModule::step() {
     m_pending = true;
     m_pendingType = bestType;
     m_pendingSlot = bestSlot;
-    m_pendingName = std::move(bestName);
-    m_nextStepAt = now + std::chrono::milliseconds(clampedDelayMs());
+    m_pendingBefore = identify(ItemStack(equipped.armor[bestType]));
+    m_pendingMoved = identify(bestStack);
+    m_nextStepAt = now + std::chrono::milliseconds(std::max(clampedDelayMs(), kMoveSettleMs));
 }
