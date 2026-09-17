@@ -274,11 +274,7 @@ void AutoTotemModule::stepInGame(void* player) {
     const TimePoint now = Clock::now();
     if (now < m_nextStepAt) return;
 
-    // Check health threshold if "Only When Low Health" is enabled
     const float health = playerHealth(player);
-    if (m_onlyWhenLowHealth && health > static_cast<float>(clampedHealthThreshold())) {
-        return;
-    }
 
     const huditems::EquipmentStacks equipped = huditems::getEquipmentStacks(player);
     static const auto actorGetOffhandSlot = reinterpret_cast<const void* (*)(const void*)>(
@@ -290,64 +286,81 @@ void AutoTotemModule::stepInGame(void* player) {
         offhandStack = actorOffhand;
     }
 
-    const bool offhandHasTotem = offhandStack && !isStackEmpty(offhandStack) && isTotem(offhandStack);
+    const huditems::ContainerSlots inventory = huditems::playerInventory(player);
+    if (!inventory) return;
 
-    // 1. Primary Action: Move totem into offhand slot immediately
-    if (!offhandHasTotem && (m_replaceOffhand || !offhandStack || isStackEmpty(offhandStack))) {
-        const huditems::ContainerSlots inventory = huditems::playerInventory(player);
-        if (inventory) {
-            void* sourceStack = nullptr;
-            for (std::size_t i = 0; i < inventory.count; ++i) {
-                void* s = inventory.stack(i);
-                if (s && !isStackEmpty(s) && isTotem(s)) {
-                    sourceStack = s;
-                    break;
-                }
-            }
+    // Scan inventory for totems: locate in hotbar (0..8) and main inventory (9..35)
+    int foundHotbarTotem = -1;
+    int foundInvTotem = -1;
+    void* anyTotemStack = nullptr;
 
-            if (sourceStack && offhandStack) {
-                std::array<std::byte, off::Inventory::ItemStackSize> temp;
-                std::memcpy(temp.data(), offhandStack, off::Inventory::ItemStackSize);
-                std::memcpy(offhandStack, sourceStack, off::Inventory::ItemStackSize);
-                if (actorOffhand && actorOffhand != offhandStack) {
-                    std::memcpy(actorOffhand, sourceStack, off::Inventory::ItemStackSize);
-                }
-                std::memcpy(sourceStack, temp.data(), off::Inventory::ItemStackSize);
-
-                m_lastTotemTime = now;
-                m_nextStepAt = now + std::chrono::milliseconds(clampedDelayMs());
-                return;
+    for (std::size_t i = 0; i < inventory.count; ++i) {
+        void* s = inventory.stack(i);
+        if (s && !isStackEmpty(s) && isTotem(s)) {
+            if (!anyTotemStack) anyTotemStack = s;
+            if (i < 9 && foundHotbarTotem < 0) {
+                foundHotbarTotem = static_cast<int>(i);
+            } else if (i >= 9 && foundInvTotem < 0) {
+                foundInvTotem = static_cast<int>(i);
             }
         }
     }
 
-    // 2. Authoritative Combat Backup: When taking heavy damage or at low health,
-    // also select a hotbar totem slot via key injection. This triggers the native
-    // hotbar equipment packet (MobEquipmentPacket) sent to the server, ensuring
-    // that the totem reliably pops on fatal damage and prevents death.
-    const bool isLowHealth = health <= static_cast<float>(clampedHealthThreshold()) || health <= 10.0f;
-    if (isLowHealth) {
+    // 1. Primary Action: Ensure totem is present in offhand slot (visual & local equipment).
+    // Copy the totem stack into the offhand slot without erasing the inventory/hotbar copy,
+    // so the totem stays available in the hotbar for server-authoritative holding and pop.
+    const bool offhandHasTotem = offhandStack && !isStackEmpty(offhandStack) && isTotem(offhandStack);
+    if (!offhandHasTotem && anyTotemStack && offhandStack &&
+        (m_replaceOffhand || isStackEmpty(offhandStack))) {
+        std::memcpy(offhandStack, anyTotemStack, off::Inventory::ItemStackSize);
+        if (actorOffhand && actorOffhand != offhandStack) {
+            std::memcpy(actorOffhand, anyTotemStack, off::Inventory::ItemStackSize);
+        }
+    }
+
+    // 2. Hotbar Restock: If hotbar has no totem but main inventory (9..35) does,
+    // transfer one totem into an available hotbar slot so it can be held/popped.
+    if (foundHotbarTotem < 0 && foundInvTotem >= 9 && inventory.count > 0) {
+        int targetSlot = -1;
+        for (int i = 0; i < 9 && i < static_cast<int>(inventory.count); ++i) {
+            void* s = inventory.stack(i);
+            if (!s || isStackEmpty(s)) {
+                targetSlot = i;
+                break;
+            }
+        }
+        if (targetSlot < 0) targetSlot = 8; // fallback to the last hotbar slot
+
+        void* hotbarTarget = inventory.stack(targetSlot);
+        void* invSource = inventory.stack(foundInvTotem);
+        if (hotbarTarget && invSource) {
+            std::array<std::byte, off::Inventory::ItemStackSize> temp;
+            std::memcpy(temp.data(), hotbarTarget, off::Inventory::ItemStackSize);
+            std::memcpy(hotbarTarget, invSource, off::Inventory::ItemStackSize);
+            std::memcpy(invSource, temp.data(), off::Inventory::ItemStackSize);
+            foundHotbarTotem = targetSlot;
+        }
+    }
+
+    // 3. Server-Authoritative Combat Equip:
+    // In Minecraft Bedrock, holding a totem in the main hand triggers MobEquipmentPacket,
+    // which the server recognizes 100% authoritatively so that when fatal damage is dealt,
+    // the server pops the totem and revives the player.
+    // - When "Only When Low Health" is enabled: switches to the totem as soon as health drops
+    //   below or equal to the configured threshold (or below 10 HP).
+    // - When "Only When Low Health" is disabled: always switches to/holds the totem so the player
+    //   is continuously protected.
+    const bool shouldEquip = !m_onlyWhenLowHealth ||
+        health <= static_cast<float>(clampedHealthThreshold()) || health <= 10.0f;
+
+    if (shouldEquip && foundHotbarTotem >= 0) {
         if (equipped.mainhand && !isStackEmpty(equipped.mainhand) && isTotem(equipped.mainhand)) {
             return;
         }
 
-        const huditems::ContainerSlots inventory = huditems::playerInventory(player);
-        if (!inventory || inventory.count < 9) return;
-
-        int hotbarTotemSlot = -1;
-        for (int i = 0; i < 9 && i < static_cast<int>(inventory.count); ++i) {
-            void* s = inventory.stack(i);
-            if (s && !isStackEmpty(s) && isTotem(s)) {
-                hotbarTotemSlot = i;
-                break;
-            }
-        }
-
-        if (hotbarTotemSlot >= 0) {
-            bedrocktools::launcher::injectGameKey('1' + hotbarTotemSlot);
-            m_lastTotemTime = now;
-            m_nextStepAt = now + std::chrono::milliseconds(clampedDelayMs());
-        }
+        bedrocktools::launcher::injectGameKey('1' + foundHotbarTotem);
+        m_lastTotemTime = now;
+        m_nextStepAt = now + std::chrono::milliseconds(clampedDelayMs());
     }
 }
 
