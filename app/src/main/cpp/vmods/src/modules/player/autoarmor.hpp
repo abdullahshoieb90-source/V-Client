@@ -60,7 +60,11 @@ private:
     // Helmet, chestplate, leggings, boots - the order of the equipped stacks
     // and of the scoring tables.
     static constexpr int ArmorTypeCount = 4;
-    // The player inventory the module walks: 36 ordinary slots, hotbar first.
+    // The logical player inventory order used by the module: hotbar slots
+    // 0..8 followed by the main-inventory slots 9..35. The screen controller
+    // exposes these as two different collections (hotbar_items and
+    // inventory_items), so the source collection/index is resolved separately
+    // before a read or an auto-place.
     static constexpr int InventorySlotCount = 36;
 
     void onGameModeAction(const bedrocktools::events::GameModeActionEvent& event);

@@ -51,11 +51,27 @@ const std::string& inventoryCollection() {
 }
 
 const std::string& hotbarCollection() {
-    // Some screens bind the hotbar as its own collection instead of the first
-    // nine inventory slots. Only asked for when the inventory collection has
-    // no such slot.
     static const std::string collection("hotbar_items");
     return collection;
+}
+
+constexpr int kHotbarSlotCount = 9;
+constexpr int kMainInventorySlotCount = 27;
+
+// ContainerScreenController follows the names used by Bedrock's inventory
+// screen: hotbar_items is the player's slots 0..8, while inventory_items is
+// the main inventory's slots 9..35 and is indexed from zero. Keep the logical
+// slot number separate from the collection index; passing the logical number
+// directly to inventory_items skips or misreads items in the real game.
+struct InventorySource {
+    const std::string* collection = nullptr;
+    int index = -1;
+};
+
+InventorySource inventorySource(const int logicalSlot) {
+    if (logicalSlot < 0 || logicalSlot >= kHotbarSlotCount + kMainInventorySlotCount) return {};
+    if (logicalSlot < kHotbarSlotCount) return {&hotbarCollection(), logicalSlot};
+    return {&inventoryCollection(), logicalSlot - kHotbarSlotCount};
 }
 
 const std::string& containerCollection() {
@@ -165,12 +181,12 @@ float armorScore(const ItemStack& stack, const int type) {
     return score;
 }
 
-// The stack of one player-inventory slot, asking the hotbar collection only
-// when the inventory collection does not bind that slot.
+// The stack of one logical player-inventory slot. The source collection and
+// its local index must stay paired for the later auto-place call as well.
 ItemStack inventoryStack(const ContainerScreenController& controller, const int slot) {
-    ItemStack stack(controller.itemStack(inventoryCollection(), slot));
-    if (!stack && slot < 9) stack = ItemStack(controller.itemStack(hotbarCollection(), slot));
-    return stack;
+    const InventorySource source = inventorySource(slot);
+    if (!source.collection) return ItemStack{};
+    return ItemStack(controller.itemStack(*source.collection, source.index));
 }
 
 // True when no external container is shown: no slot of the container
@@ -343,6 +359,7 @@ void AutoArmorModule::step() {
     int bestType = -1;
     float bestGain = kMinGain;
     std::string bestName;
+    InventorySource bestSource;
     for (int slot = 0; slot < InventorySlotCount; ++slot) {
         if (m_blocked[slot]) continue;
 
@@ -360,15 +377,16 @@ void AutoArmorModule::step() {
         bestSlot = slot;
         bestType = type;
         bestName = std::move(name);
+        bestSource = inventorySource(slot);
     }
 
-    if (bestSlot < 0) {
+    if (bestSlot < 0 || !bestSource.collection) {
         // Nothing to improve; look again in a moment.
         m_nextStepAt = now + kIdleInterval;
         return;
     }
 
-    if (!controller.autoPlace(inventoryCollection(), bestSlot)) {
+    if (!controller.autoPlace(*bestSource.collection, bestSource.index)) {
         // The quick-move is not resolvable in this build: stop instead of
         // spinning on the same slot, and leave the screen as it is.
         resetSession();
