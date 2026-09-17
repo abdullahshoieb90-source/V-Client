@@ -3,10 +3,14 @@
 #include "../Module.hpp"
 
 #include <bedrocktools/sdk/Types.hpp>
+#include <bedrocktools/sdk/client/ContainerScreenController.hpp>
 
+#include <cctype>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <string>
+#include <string_view>
 
 namespace bedrocktools::events {
 struct ClientInstanceUpdateEvent;
@@ -14,9 +18,10 @@ struct GameModeActionEvent;
 struct ScreenStateEvent;
 }
 
-// How the best-armor rule compares armor pieces. The types live here because a
-// session keeps one score per armor slot; the identifiers they are built from
-// are read in cheststealer.cpp.
+// How the best-armor rule recognizes and compares armor pieces. It lives in this
+// header because two modules work with it and both must agree on what "a better
+// piece" is: ChestStealer compares the armor a container holds, and AutoArmor
+// compares the armor the player carries against the piece that is worn.
 namespace cheststealer {
 
 // The four pieces the player wears, in the order a container screen lists them.
@@ -113,6 +118,84 @@ struct ArmorPolicy {
     bool bestOnly = false;
     bool upgradeOnly = false;
 };
+
+// --- How one piece is identified and measured -------------------------------
+
+// Lower-cased copy of a string. Identifiers are compared in one casing so a
+// behavior pack that capitalizes its own names cannot slip past a check.
+inline std::string toLower(std::string_view text) {
+    std::string result;
+    result.reserve(text.size());
+    for (const char character : text) {
+        result.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(character))));
+    }
+    return result;
+}
+
+// An item identifier without its namespace, lower-cased: "minecraft:Diamond_Helmet"
+// becomes "diamond_helmet", which is what the suffix checks below expect.
+inline std::string unqualifiedItemName(std::string_view rawName) {
+    const auto separator = rawName.rfind(':');
+    if (separator != std::string_view::npos) rawName.remove_prefix(separator + 1);
+    return toLower(rawName);
+}
+
+// The armor slot a piece belongs to. Everything else the game files under armor
+// - the elytra, horse and wolf armor, an addon item that only ends in "_armor" -
+// has no slot here, because the player never wears it in one of the four armor
+// slots.
+inline ArmorSlot armorSlotOf(std::string_view name) {
+    if (name.ends_with("_helmet")) return ArmorSlot::Helmet;
+    if (name.ends_with("_chestplate")) return ArmorSlot::Chestplate;
+    if (name.ends_with("_leggings")) return ArmorSlot::Leggings;
+    if (name.ends_with("_boots")) return ArmorSlot::Boots;
+    return ArmorSlot::None;
+}
+
+// The vanilla armor materials, weakest first, matched by the prefix of the base
+// identifier so every piece of a material gets the same rank. Copper shipped
+// with the copper equipment set and protects less than gold; a turtle shell
+// protects like the other mid-tier helmets and adds water breathing, so it sits
+// directly below diamond.
+struct ArmorMaterial {
+    std::string_view prefix;
+    int rank;
+};
+
+inline constexpr ArmorMaterial kArmorMaterials[] = {
+    {"leather_", 1},
+    {"copper_", 2},
+    {"golden_", 3},
+    {"gold_", 3},
+    {"chainmail_", 4},
+    {"iron_", 5},
+    {"turtle_", 6},
+    {"diamond_", 7},
+    {"netherite_", 8},
+};
+
+// Armor a behavior pack adds under its own identifier: such a set is built to be
+// an upgrade over the vanilla one, so it ranks above them. The durability that
+// follows in the comparison still separates the pack's own tiers.
+inline constexpr int kCustomArmorRank = 9;
+
+inline int armorMaterialRank(std::string_view name) {
+    for (const ArmorMaterial& material : kArmorMaterials) {
+        if (name.starts_with(material.prefix)) return material.rank;
+    }
+    return kCustomArmorRank;
+}
+
+// How strong one stack is. The identifier is handed in because the caller had
+// to read it anyway to tell what the stack is.
+inline ArmorScore armorScoreOf(const bedrocktools::sdk::ItemStack& stack, std::string_view name) {
+    ArmorScore score;
+    score.material = armorMaterialRank(name);
+    score.maxDurability = stack.maxDamage();
+    const int damage = stack.damage();
+    score.durability = score.maxDurability > damage ? score.maxDurability - damage : 0;
+    return score;
+}
 
 } // namespace cheststealer
 
