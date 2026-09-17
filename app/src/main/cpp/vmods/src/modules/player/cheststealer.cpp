@@ -2,6 +2,7 @@
 
 #include "core/GameHooks.hpp"
 #include "launcher/KeyInjection.hpp"
+#include "modules/hud/huditems.hpp"
 
 #include <bedrocktools/events/EventBus.hpp>
 #include <bedrocktools/memory/Signatures.hpp>
@@ -118,20 +119,143 @@ enum class ItemCategory {
     Other,
 };
 
-ItemCategory classifyItem(const ItemStack& stack) {
-    if (stack.empty()) return ItemCategory::Unknown;
+// --- Armor strength ---------------------------------------------------------
+
+using cheststealer::ArmorPolicy;
+using cheststealer::ArmorScore;
+using cheststealer::ArmorSet;
+using cheststealer::ArmorSlot;
+using cheststealer::ArmorTargets;
+using cheststealer::armorIndex;
+using cheststealer::isArmorSlot;
+
+// The armor slot a piece belongs to. Everything else the game files under armor
+// - the elytra, horse and wolf armor, an addon item that only ends in "_armor" -
+// has no slot here, because the player never wears it in one of the four armor
+// slots.
+ArmorSlot armorSlotOf(std::string_view name) {
+    if (name.ends_with("_helmet")) return ArmorSlot::Helmet;
+    if (name.ends_with("_chestplate")) return ArmorSlot::Chestplate;
+    if (name.ends_with("_leggings")) return ArmorSlot::Leggings;
+    if (name.ends_with("_boots")) return ArmorSlot::Boots;
+    return ArmorSlot::None;
+}
+
+// The vanilla armor materials, weakest first, matched by the prefix of the base
+// identifier so every piece of a material gets the same rank. Copper shipped
+// with the copper equipment set and protects less than gold; a turtle shell
+// protects like the other mid-tier helmets and adds water breathing, so it sits
+// directly below diamond.
+struct ArmorMaterial {
+    std::string_view prefix;
+    int rank;
+};
+
+constexpr ArmorMaterial kArmorMaterials[] = {
+    {"leather_", 1},
+    {"copper_", 2},
+    {"golden_", 3},
+    {"gold_", 3},
+    {"chainmail_", 4},
+    {"iron_", 5},
+    {"turtle_", 6},
+    {"diamond_", 7},
+    {"netherite_", 8},
+};
+
+// Armor a behavior pack adds under its own identifier: such a set is built to be
+// an upgrade over the vanilla one, so it ranks above them. The durability that
+// follows in the comparison still separates the pack's own tiers.
+constexpr int kCustomArmorRank = 9;
+
+int armorMaterialRank(std::string_view name) {
+    for (const ArmorMaterial& material : kArmorMaterials) {
+        if (name.starts_with(material.prefix)) return material.rank;
+    }
+    return kCustomArmorRank;
+}
+
+// How strong one stack is. The identifier is handed in because the caller had
+// to read it anyway to tell what the stack is.
+ArmorScore armorScoreOf(const ItemStack& stack, std::string_view name) {
+    ArmorScore score;
+    score.material = armorMaterialRank(name);
+    score.maxDurability = stack.maxDamage();
+    const int damage = stack.damage();
+    score.durability = score.maxDurability > damage ? score.maxDurability - damage : 0;
+    return score;
+}
+
+// Is this piece one the module moves out of the container?
+//
+// With the best-armor search on, a piece weaker than the strongest one its slot
+// showed stays where it is, and so does a piece that is no better than the one
+// that slot already sent to the inventory - so exactly one piece per slot moves
+// out, unless a stronger one turns up later and replaces it. With the upgrade
+// rule on, a piece that does not beat the one the player wears stays as well.
+bool armorIsWanted(const ArmorPolicy& policy,
+                   const ArmorTargets& targets,
+                   const ArmorSet& worn,
+                   ArmorSlot slot,
+                   const ArmorScore& score) {
+    // Not one of the four slots the player wears (the elytra, horse and wolf
+    // armor, an addon item that only calls itself armor): there is no strength
+    // to compare it by, so it is left to the Armor toggle as before.
+    if (!isArmorSlot(slot)) return true;
+
+    if (policy.bestOnly) {
+        const std::size_t index = armorIndex(slot);
+        if (targets.strongest.known[index] && targets.strongest.score[index].betterThan(score)) {
+            return false;
+        }
+        if (targets.taken.known[index] && !score.betterThan(targets.taken.score[index])) {
+            return false;
+        }
+    }
+
+    if (policy.upgradeOnly && !worn.wouldImprove(slot, score)) return false;
+    return true;
+}
+
+// What a stack is, and - for armor - the slot it would be worn in.
+struct ItemClassification {
+    ItemCategory category = ItemCategory::Unknown;
+    ArmorSlot armorSlot = ArmorSlot::None;
+    // The identifier the category was derived from; empty when the item-name
+    // lookup is unavailable in this build.
+    std::string name;
+};
+
+ItemClassification classifyItem(const ItemStack& stack) {
+    ItemClassification result;
+    if (stack.empty()) return result;
 
     // mBlock is authoritative and supports custom/future placeable blocks
     // without maintaining a list of hundreds of identifiers.
-    if (stack.isBlock()) return ItemCategory::Block;
+    if (stack.isBlock()) {
+        result.category = ItemCategory::Block;
+        return result;
+    }
 
     // Armor must be recognized before maxDamage(): ordinary armor is
     // damageable too and would otherwise be grouped with tools.
-    const std::string name = unqualifiedItemName(stack.rawNameId());
-    if (name.empty()) return ItemCategory::Unknown;
-    if (isArmorName(name)) return ItemCategory::Armor;
-    if (stack.maxDamage() > 0 || isKnownToolName(name)) return ItemCategory::Tool;
-    return ItemCategory::Other;
+    result.name = unqualifiedItemName(stack.rawNameId());
+    if (result.name.empty()) return result;
+    if (isArmorName(result.name)) {
+        // The armor search only compares the four slots the player wears, so
+        // this is None for the elytra, horse and wolf armor and any addon item
+        // that only calls itself armor. Those keep being taken by the Armor
+        // toggle, exactly as they were before the search existed.
+        result.armorSlot = armorSlotOf(result.name);
+        result.category = ItemCategory::Armor;
+        return result;
+    }
+    if (stack.maxDamage() > 0 || isKnownToolName(result.name)) {
+        result.category = ItemCategory::Tool;
+        return result;
+    }
+    result.category = ItemCategory::Other;
+    return result;
 }
 
 struct ItemFilters {
@@ -143,12 +267,18 @@ struct ItemFilters {
     bool all() const { return blocks && armor && tools && other; }
 };
 
-bool shouldTake(const ItemFilters& filters, const ItemStack& stack) {
+bool shouldTake(const ItemFilters& filters,
+                const ItemStack& stack,
+                const ArmorPolicy& armorPolicy,
+                ItemClassification& classification) {
     // Preserve the original module behavior, including on a build where
-    // item-name resolution is unavailable, when every category is selected.
-    if (filters.all()) return !stack.empty();
+    // item-name resolution is unavailable, when every category is selected and
+    // the armor rules are off: nothing has to be classified then.
+    if (filters.all() && !armorPolicy.bestOnly && !armorPolicy.upgradeOnly) return !stack.empty();
+    if (stack.empty()) return false;
 
-    switch (classifyItem(stack)) {
+    classification = classifyItem(stack);
+    switch (classification.category) {
         case ItemCategory::Block:
             return filters.blocks;
         case ItemCategory::Armor:
@@ -158,8 +288,12 @@ bool shouldTake(const ItemFilters& filters, const ItemStack& stack) {
         case ItemCategory::Other:
             return filters.other;
         case ItemCategory::Unknown:
-            // A selective filter must never move an item it cannot classify.
-            return false;
+            // The name lookup is missing in this build, so the stack cannot be
+            // classified and - just as importantly - cannot be compared with
+            // other armor. With every category selected it is taken the way the
+            // original module took it; a selective filter never moves an item it
+            // cannot identify.
+            return filters.all();
     }
     return false;
 }
@@ -301,10 +435,18 @@ int detectContainerSlots(const ContainerScreenController& controller) {
     return 27;
 }
 
-// What one look at the container's collection found: which slots hold an item
-// matching the enabled item types and how much is in them.
+// One piece of armor on a container slot: the slot it would be worn in and how
+// strong it is. A slot of ArmorSlot::None marks an item that is not armor.
+struct ArmorPiece {
+    ArmorSlot slot = ArmorSlot::None;
+    ArmorScore score;
+};
+
+// What one look at the container found: which slots hold an item matching the
+// enabled item types (and passing the armor rules) and how much is in them.
 struct ContainerSnapshot {
     int occupied[ContainerScreenController::MaxContainerSlots]{};
+    ArmorPiece armor[ContainerScreenController::MaxContainerSlots]{};
     int stacks = 0;
     int items = 0;
 
@@ -318,20 +460,84 @@ struct ContainerSnapshot {
         }
         return occupied[0];
     }
+
+    // The armor piece that sits at one container slot, for a move that is in
+    // flight and has to be remembered once it lands.
+    ArmorPiece armorAt(int containerSlot) const {
+        for (int index = 0; index < stacks; ++index) {
+            if (occupied[index] == containerSlot) return armor[index];
+        }
+        return {};
+    }
+};
+
+// Everything one scan of the container needs besides the container itself: the
+// item types, the armor rules, and the session's own armor memory.
+struct ScanContext {
+    ItemFilters filters;
+    ArmorPolicy armorPolicy;
+    ArmorTargets& targets;
+    const ArmorSet& worn;
+};
+
+// One slot the item filters accept, before the armor rules are applied. The
+// strength of an armor piece travels with it, so the whole container can be
+// compared before anything is taken: the strongest piece of a slot wins no
+// matter where in the grid it sits.
+struct Candidate {
+    int slot = -1;
+    int count = 0;
+    ArmorPiece armor;
 };
 
 ContainerSnapshot scanContainer(
     const ContainerScreenController& controller,
     int slots,
-    const ItemFilters& filters) {
-    ContainerSnapshot snapshot;
+    const ScanContext& context) {
     const std::string& collection = containerCollection();
     const int limit = std::clamp(slots, 0, ContainerScreenController::MaxContainerSlots);
+
+    Candidate candidates[ContainerScreenController::MaxContainerSlots];
+    int candidateCount = 0;
     for (int slot = 0; slot < limit; ++slot) {
         const ItemStack stack = controller.stack(collection, slot);
-        if (stack.empty() || !shouldTake(filters, stack)) continue;
-        snapshot.occupied[snapshot.stacks++] = slot;
-        snapshot.items += stack.count();
+        ItemClassification classification;
+        if (!shouldTake(context.filters, stack, context.armorPolicy, classification)) continue;
+        Candidate& candidate = candidates[candidateCount++];
+        candidate.slot = slot;
+        candidate.count = stack.count();
+        if (classification.category == ItemCategory::Armor) {
+            candidate.armor.slot = classification.armorSlot;
+            // Only a piece that goes into one of the four armor slots has a
+            // strength worth reading; the rest is taken without being compared.
+            if (isArmorSlot(candidate.armor.slot)) {
+                candidate.armor.score = armorScoreOf(stack, classification.name);
+            }
+        }
+    }
+
+    // The container is known in full now, so what each armor slot holds at its
+    // strongest is remembered before the weaker pieces are judged against it.
+    if (context.armorPolicy.bestOnly) {
+        for (int index = 0; index < candidateCount; ++index) {
+            const Candidate& candidate = candidates[index];
+            if (isArmorSlot(candidate.armor.slot)) {
+                context.targets.strongest.remember(candidate.armor.slot, candidate.armor.score);
+            }
+        }
+    }
+
+    ContainerSnapshot snapshot;
+    for (int index = 0; index < candidateCount; ++index) {
+        const Candidate& candidate = candidates[index];
+        if (!armorIsWanted(context.armorPolicy, context.targets, context.worn,
+                           candidate.armor.slot, candidate.armor.score)) {
+            continue;
+        }
+        snapshot.occupied[snapshot.stacks] = candidate.slot;
+        snapshot.armor[snapshot.stacks] = candidate.armor;
+        ++snapshot.stacks;
+        snapshot.items += candidate.count;
     }
     return snapshot;
 }
@@ -339,7 +545,9 @@ ContainerSnapshot scanContainer(
 }
 
 ChestStealerModule::ChestStealerModule()
-    : Module("ChestStealer", "Quick-moves selected item categories from the container you open.") {}
+    : Module("ChestStealer",
+             "Quick-moves selected item categories from the container you open, with an "
+             "option to take only the strongest armor.") {}
 
 ChestStealerModule::~ChestStealerModule() = default;
 
@@ -372,6 +580,8 @@ void ChestStealerModule::loadConfig(const nlohmann::json& json) {
     bool takeArmor = m_takeArmor;
     bool takeTools = m_takeTools;
     bool takeOther = m_takeOther;
+    bool bestArmorOnly = m_bestArmorOnly;
+    bool armorUpgradeOnly = m_armorUpgradeOnly;
     const bool hasTypeToggles = json.contains("takeBlocks") ||
                                 json.contains("takeArmor") ||
                                 json.contains("takeTools") ||
@@ -408,18 +618,26 @@ void ChestStealerModule::loadConfig(const nlohmann::json& json) {
         }
     }
 
+    if (json.contains("bestArmorOnly")) bestArmorOnly = json["bestArmorOnly"].get<bool>();
+    if (json.contains("armorUpgradeOnly")) armorUpgradeOnly = json["armorUpgradeOnly"].get<bool>();
+
     const bool filtersChanged = takeBlocks != m_takeBlocks ||
                                 takeArmor != m_takeArmor ||
                                 takeTools != m_takeTools ||
-                                takeOther != m_takeOther;
+                                takeOther != m_takeOther ||
+                                bestArmorOnly != m_bestArmorOnly ||
+                                armorUpgradeOnly != m_armorUpgradeOnly;
     if (filtersChanged) {
-        // A pending move is judged against a snapshot of the previous filter.
-        // End that session rather than mixing two category selections.
+        // A pending move is judged against a snapshot of the previous filter,
+        // and the armor rules come with a memory of what the container showed.
+        // End that session rather than mixing two selections.
         endSession();
         m_takeBlocks = takeBlocks;
         m_takeArmor = takeArmor;
         m_takeTools = takeTools;
         m_takeOther = takeOther;
+        m_bestArmorOnly = bestArmorOnly;
+        m_armorUpgradeOnly = armorUpgradeOnly;
     }
 }
 
@@ -431,6 +649,8 @@ void ChestStealerModule::saveConfig(nlohmann::json& json) {
     json["takeArmor"] = m_takeArmor;
     json["takeTools"] = m_takeTools;
     json["takeOther"] = m_takeOther;
+    json["bestArmorOnly"] = m_bestArmorOnly;
+    json["armorUpgradeOnly"] = m_armorUpgradeOnly;
 }
 
 int ChestStealerModule::clampedDelayMs() const {
@@ -507,6 +727,11 @@ void ChestStealerModule::onScreenState(const bedrocktools::events::ScreenStateEv
     m_preferredSlot = 0;
     m_refusedSlots = 0;
     m_pending = false;
+    // The armor rules start from a blank slate: this container has not shown a
+    // piece yet and nothing has been taken out of it.
+    m_armorTargets.reset();
+    m_wornArmor.reset();
+    m_pendingArmorSlot = ArmorSlot::None;
     m_nextStepAt = Clock::now();
 }
 
@@ -529,10 +754,44 @@ void ChestStealerModule::onUpdate() {
     step();
 }
 
+// Reads the armor the player wears, so the upgrade rule can compare a piece in
+// the container against the piece it would replace. The four slots come from the
+// game's own equipment component through the same accessor the Armor HUD draws
+// from, and every piece is matched to its slot by identifier, so the order the
+// game keeps them in does not matter. When the game exposes no equipment, the
+// rule simply finds no worn piece and the best armor is taken - it never blocks
+// a take on a missing read.
+void ChestStealerModule::refreshWornArmor() {
+    m_wornArmor.reset();
+    if (!m_armorUpgradeOnly) return;
+
+    auto* player = localPlayer();
+    if (!player) return;
+
+    const bedrocktools::huditems::EquipmentStacks equipment =
+        bedrocktools::huditems::getEquipmentStacks(player);
+    for (void* stack : equipment.armor) {
+        const ItemStack worn(stack);
+        if (worn.empty()) continue;
+        const std::string name = unqualifiedItemName(worn.rawNameId());
+        const ArmorSlot slot = armorSlotOf(name);
+        if (!isArmorSlot(slot)) continue;
+        m_wornArmor.remember(slot, armorScoreOf(worn, name));
+    }
+}
+
 void ChestStealerModule::step() {
     const ContainerScreenController controller(m_controller);
+    refreshWornArmor();
+
     const ItemFilters filters{m_takeBlocks, m_takeArmor, m_takeTools, m_takeOther};
-    const ContainerSnapshot before = scanContainer(controller, m_slots, filters);
+    const ScanContext context{
+        filters,
+        ArmorPolicy{m_bestArmorOnly, m_armorUpgradeOnly},
+        m_armorTargets,
+        m_wornArmor,
+    };
+    const ContainerSnapshot before = scanContainer(controller, m_slots, context);
     if (before.stacks > 0) m_sawItems = true;
 
     // Judge the previous move first: the client may apply it right away or a
@@ -543,6 +802,17 @@ void ChestStealerModule::step() {
         if (progressed) {
             m_refusedSlots = 0;
             m_preferredSlot = m_pendingSlot;
+            if (m_pendingArmorSlot != ArmorSlot::None) {
+                // What that slot sent to the inventory is remembered now, so
+                // anything weaker - and a spare that is exactly as strong -
+                // stays in the container. The snapshot above was read while the
+                // piece was still in flight, so the container is looked at once
+                // more before the next piece is picked.
+                m_armorTargets.taken.remember(m_pendingArmorSlot, m_pendingArmorScore);
+                m_pendingArmorSlot = ArmorSlot::None;
+                m_nextStepAt = Clock::now() + std::chrono::milliseconds(clampedDelayMs());
+                return;
+            }
         } else if (before.stacks > 0) {
             ++m_refusedSlots;
             if (m_refusedSlots >= before.stacks) {
@@ -555,6 +825,9 @@ void ChestStealerModule::step() {
             }
             m_preferredSlot = before.slotFrom(m_pendingSlot + 1);
         }
+        // Whatever this move was, it is judged now; the armor slot it may have
+        // belonged to is carried over below when a new move starts.
+        m_pendingArmorSlot = ArmorSlot::None;
     }
 
     if (before.stacks == 0) {
@@ -592,10 +865,13 @@ void ChestStealerModule::step() {
         return;
     }
 
+    const ArmorPiece piece = before.armorAt(slot);
     m_pending = true;
     m_pendingSlot = slot;
     m_pendingStacks = before.stacks;
     m_pendingItems = before.items;
+    m_pendingArmorSlot = piece.slot;
+    m_pendingArmorScore = piece.score;
     m_nextStepAt = Clock::now() + std::chrono::milliseconds(clampedDelayMs());
 }
 
@@ -623,7 +899,10 @@ void ChestStealerModule::endSession() {
     m_pendingSlot = -1;
     m_pendingStacks = 0;
     m_pendingItems = 0;
+    m_pendingArmorSlot = ArmorSlot::None;
     m_preferredSlot = 0;
     m_refusedSlots = 0;
+    m_armorTargets.reset();
+    m_wornArmor.reset();
     m_nextStepAt = TimePoint{};
 }

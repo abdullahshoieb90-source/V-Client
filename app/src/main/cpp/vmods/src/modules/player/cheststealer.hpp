@@ -5,6 +5,7 @@
 #include <bedrocktools/sdk/Types.hpp>
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 
 namespace bedrocktools::events {
@@ -12,6 +13,108 @@ struct ClientInstanceUpdateEvent;
 struct GameModeActionEvent;
 struct ScreenStateEvent;
 }
+
+// How the best-armor rule compares armor pieces. The types live here because a
+// session keeps one score per armor slot; the identifiers they are built from
+// are read in cheststealer.cpp.
+namespace cheststealer {
+
+// The four pieces the player wears, in the order a container screen lists them.
+enum class ArmorSlot : int {
+    None = -1,
+    Helmet = 0,
+    Chestplate,
+    Leggings,
+    Boots,
+};
+
+inline constexpr int kArmorSlotCount = 4;
+
+inline constexpr bool isArmorSlot(ArmorSlot slot) { return slot != ArmorSlot::None; }
+
+// Index into one of the per-slot arrays below; only valid for a slot that
+// isArmorSlot() accepts.
+inline constexpr std::size_t armorIndex(ArmorSlot slot) {
+    return static_cast<std::size_t>(static_cast<int>(slot));
+}
+
+// How strong one armor piece is, compared in this order:
+//
+//   1. the material (leather ... netherite; an identifier this module does not
+//      know - a behavior pack's own armor - ranks above the vanilla sets),
+//   2. the durability the piece can take in total, which separates two
+//      materials of the same rank and is the only measure an unknown one has,
+//   3. the durability it has left, so the least damaged one of two otherwise
+//      identical pieces wins.
+//
+// Enchantments are not part of the comparison: a plain diamond piece beats an
+// enchanted leather one.
+struct ArmorScore {
+    int material = 0;
+    int maxDurability = 0;
+    int durability = 0;
+
+    bool betterThan(const ArmorScore& other) const {
+        if (material != other.material) return material > other.material;
+        if (maxDurability != other.maxDurability) return maxDurability > other.maxDurability;
+        return durability > other.durability;
+    }
+
+    bool operator==(const ArmorScore& other) const = default;
+};
+
+// The strongest piece of every armor slot seen somewhere: the container during
+// this session, or the armor the player actually wears.
+struct ArmorSet {
+    ArmorScore score[kArmorSlotCount];
+    bool known[kArmorSlotCount]{};
+
+    void reset() {
+        for (int index = 0; index < kArmorSlotCount; ++index) known[index] = false;
+    }
+
+    // Keeps the piece only while it beats what the slot holds so far.
+    void remember(ArmorSlot slot, const ArmorScore& candidate) {
+        if (!isArmorSlot(slot)) return;
+        const std::size_t index = armorIndex(slot);
+        if (known[index] && !candidate.betterThan(score[index])) return;
+        known[index] = true;
+        score[index] = candidate;
+    }
+
+    // Is `candidate` stronger than the piece this set holds for that slot? An
+    // empty slot counts as weaker than anything.
+    bool wouldImprove(ArmorSlot slot, const ArmorScore& candidate) const {
+        if (!isArmorSlot(slot)) return true;
+        const std::size_t index = armorIndex(slot);
+        return !known[index] || candidate.betterThan(score[index]);
+    }
+};
+
+// What the container showed during one session, and what was already moved out
+// of it.
+struct ArmorTargets {
+    // The strongest piece of every armor slot the container has shown.
+    ArmorSet strongest;
+    // The strongest piece of every armor slot that was taken out. A piece is
+    // only taken again when it beats the one already in the inventory, so a
+    // spare of equal strength stays in the container while a genuinely stronger
+    // find replaces it.
+    ArmorSet taken;
+
+    void reset() {
+        strongest.reset();
+        taken.reset();
+    }
+};
+
+// The armor settings in the shape the container scan reads them.
+struct ArmorPolicy {
+    bool bestOnly = false;
+    bool upgradeOnly = false;
+};
+
+} // namespace cheststealer
 
 // Empties the storage container you open into your inventory.
 //
@@ -21,6 +124,26 @@ struct ScreenStateEvent;
 // container's screen is open, one matching stack after another moves into the
 // player's inventory until no matching stack remains or the inventory cannot
 // take more.
+//
+// Armor is the one category that can be narrowed down further:
+//
+//   * "Best Armor Only" (on by default) compares the armor pieces a container
+//     holds per slot and moves only the strongest one of each slot out. The
+//     comparison is the material (leather ... netherite, an addon's own set
+//     ranking above them), then the total durability, then the durability that
+//     is left. Everything weaker than the strongest piece of its slot stays in
+//     the container, and so does a spare of a slot that already sent a piece to
+//     the inventory - unless it beats that piece, in which case the stronger
+//     find is taken too.
+//   * "Armor Upgrade Only" (off by default) additionally compares the piece
+//     with the one the player wears in that slot and leaves anything that is
+//     not an upgrade behind.
+//
+// Only the four slots the player wears take part in that search. Equipment the
+// game files under armor but the player never wears in one of them - the
+// elytra, horse and wolf armor, an addon item that only calls itself armor -
+// has no strength to compare and keeps being taken by the Armor toggle, the way
+// it was before the search existed.
 //
 // Where the original drives the move through the protocol (it owns the packets
 // the mod sits on), this module runs inside the game and uses the game's own
@@ -56,6 +179,9 @@ private:
     void onUpdate();
     void step();
 
+    // Reads the armor the player wears, for the upgrade rule.
+    void refreshWornArmor();
+
     // Asks the game to leave the container screen; the close event it sends
     // ends the session.
     void requestClose();
@@ -73,6 +199,12 @@ private:
     bool m_takeArmor = true;
     bool m_takeTools = true;
     bool m_takeOther = true;
+    // Move only the strongest piece of each armor slot out of the container
+    // instead of every piece of armor it holds.
+    bool m_bestArmorOnly = true;
+    // ... and only when that piece beats the one the player wears in the same
+    // slot.
+    bool m_armorUpgradeOnly = false;
     // Pause between two moves. 50 ms is one game tick, the rate the original
     // uses; higher values are gentler on servers that rate-limit.
     int m_delayMs = 50;
@@ -109,10 +241,21 @@ private:
     int m_pendingSlot = -1;
     int m_pendingStacks = 0;
     int m_pendingItems = 0;
+    // The armor slot and the strength of that move (ArmorSlot::None for every
+    // other move), so a completed one is remembered as what the slot already
+    // holds.
+    cheststealer::ArmorSlot m_pendingArmorSlot = cheststealer::ArmorSlot::None;
+    cheststealer::ArmorScore m_pendingArmorScore;
 
     // Where the next attempt starts, and how many slots refused in a row.
     int m_preferredSlot = 0;
     int m_refusedSlots = 0;
+
+    // The strongest piece each armor slot has shown in this session, and the
+    // slots whose strongest piece is already in the inventory.
+    cheststealer::ArmorTargets m_armorTargets;
+    // What the player wears, refreshed while the upgrade rule runs.
+    cheststealer::ArmorSet m_wornArmor;
 
     // The container held an item matching the enabled types at least once
     // during this session, so the module worked on it and may close it once

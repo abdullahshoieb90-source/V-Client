@@ -57,6 +57,18 @@ public:
         return damage > 0 ? static_cast<int>(damage) : 0;
     }
 
+    // How much damage the stack has taken (0 for a pristine one). Read through
+    // the same ItemStackBase::getDamageValue member the HUD modules use, and 0
+    // when that function is not available in this build, so a caller that only
+    // compares two pieces stays on the safe side.
+    int damage() const {
+        using Function = int (*)(void*);
+        const auto address = memory::resolve(memory::SignatureId::ItemStackBaseGetDamageValue);
+        if (!m_stack || !address) return 0;
+        const int value = reinterpret_cast<Function>(address)(m_stack);
+        return value > 0 ? value : 0;
+    }
+
     std::uint8_t count() const {
         return m_stack ? field<std::uint8_t>(m_stack, offsets::Inventory::ItemStackCount) : 0;
     }

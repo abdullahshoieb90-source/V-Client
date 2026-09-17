@@ -20,7 +20,7 @@ game launch:
 | **Totem Counter** | Shows totems of undying carried in the main inventory and offhand (no double counting), with configurable colors and background. |
 | **Reach Counter** | Displays the reach distance of your last attack on the HUD. |
 | **AutoSprint** | Holds Minecraft's native sprint input for you, so you keep sprinting without holding the button. |
-| **ChestStealer** | Quick-moves items from an opened storage container (chest, barrel, shulker box, hopper, dispenser, dropper), with independently selectable **Blocks**, **Armor**, **Tools**, and **Other Items** types plus **Auto Close** and a move **Delay**. |
+| **ChestStealer** | Quick-moves items from an opened storage container (chest, barrel, shulker box, hopper, dispenser, dropper), with independently selectable **Blocks**, **Armor**, **Tools**, and **Other Items** types plus **Auto Close** and a move **Delay**. Armor can be narrowed down to the strongest piece of each slot (**Best Armor Only**) and to pieces that beat what you already wear (**Armor Upgrade Only**). |
 
 ## Provenance
 
@@ -106,7 +106,27 @@ already exist here:
   Take Other toggles. Any combination can be enabled; Other means everything
   except blocks, armor, tools and weapons. Blocks are detected from the stack's
   native block pointer, while armor and tools use their raw item identifier and
-  damage properties, so non-matching stacks stay in the container. The loop
+  damage properties, so non-matching stacks stay in the container.
+
+  Armor is the one category with two extra rules, both attached to the Take
+  Armor toggle in the menu. **Best Armor Only** (on by default) scores every
+  armor piece the container holds within the whole grid before anything is
+  taken - material rank from the identifier (leather, copper, gold, chainmail,
+  iron, turtle, diamond, netherite, with an addon's own set ranking above the
+  vanilla ones), then the maximum durability (`Item::getMaxDamage`) and then the
+  durability left (`ItemStackBase::getDamageValue`) - and moves only the
+  strongest piece of each of the four armor slots out. Weaker pieces stay, and
+  once a piece of a slot has been taken a spare of that slot stays too unless it
+  is strictly stronger. Enchantments are not part of the comparison, and only
+  the four slots the player wears take part in it: equipment that is never worn
+  in one of them (elytra, horse and wolf armor, an addon item that only calls
+  itself armor) has no strength to compare and keeps being moved by the Take
+  Armor toggle as before. **Armor Upgrade Only** (off
+  by default) additionally compares each candidate with the piece the player
+  wears in that slot and leaves anything that is not an upgrade behind; the worn
+  armor is read through the same equipment accessor the Armor HUD uses
+  (`huditems::getEquipmentStacks`), and a piece is matched to its slot by its
+  identifier, so the order the game keeps them in does not matter. The loop
   stops when no matching item remains, the inventory cannot take more, or the
   module is turned off. A session only starts when the player uses a storage
   block and the container screen that follows belongs to it, so the player's own
