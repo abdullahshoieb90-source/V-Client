@@ -38,10 +38,28 @@ public:
     // the function is not available in this game build; category filters then
     // fail closed instead of moving an item they cannot identify.
     std::string rawNameId() const {
+        if (!m_stack) return {};
+
         using Function = std::string (*)(void*);
         const auto address = memory::resolve(memory::SignatureId::ItemStackBaseGetRawNameId);
-        if (!m_stack || !address) return {};
-        return reinterpret_cast<Function>(address)(m_stack);
+        if (address) {
+            const std::string name = reinterpret_cast<Function>(address)(m_stack);
+            if (!name.empty()) return name;
+        }
+
+        // 26.50 changed the ItemStackBase helper's machine code. Keep the
+        // helper above as the preferred path, but use the Item description id
+        // as a compatibility fallback when that signature is absent or does
+        // not resolve a name. InventoryAccess already uses this stable Item
+        // vtable member for the same identifier lookup.
+        void* value = item();
+        if (!value) return {};
+        auto** vtable = *reinterpret_cast<void***>(value);
+        const auto index = offsets::Inventory::ItemGetDescriptionIdVtableIndex;
+        if (!vtable || !vtable[index]) return {};
+        using GetDescriptionId = const std::string& (*)(const void*);
+        const std::string& name = reinterpret_cast<GetDescriptionId>(vtable[index])(value);
+        return name.size() <= 128 ? name : std::string{};
     }
 
     // Damageable non-armor items cover Minecraft's tools and weapons, including
@@ -86,10 +104,10 @@ private:
 //     void _handleAutoPlace(int amount, std::string const& collectionName, int index);
 //
 // The collection is a plain std::string, and its names are the ones the game's
-// UI properties use: "container_items" is the container's own grid, while
-// "inventory_items" is the player's side of the same screen (the launcher's
-// built-in mods call the same names "ItemSource"). The amount is what the game
-// passes for "move the whole stack".
+// UI properties use: "container_items" is the container's own grid,
+// "inventory_items" is the main-inventory side of the same screen, and
+// "hotbar_items" is the player's nine hotbar slots. The amount is what the
+// game passes for "move the whole stack".
 class ContainerScreenController {
 public:
     // The collection that holds the container's own slots (the chest grid).
