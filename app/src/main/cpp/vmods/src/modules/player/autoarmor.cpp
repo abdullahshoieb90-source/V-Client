@@ -42,6 +42,11 @@ constexpr auto kIdleInterval = std::chrono::milliseconds(250);
 // on its server round trip for a move that went elsewhere.
 constexpr int kMoveSettleMs = 250;
 
+// How long a slot whose move did not equip stays skipped before it is tried
+// again. A refused slot is retried instead of staying dead, while lag only
+// delays the piece by a moment.
+constexpr auto kBlockedRetry = std::chrono::milliseconds(5000);
+
 // The score gain a candidate must have over the equipped piece before it is
 // moved; keeps float rounding from equipping an equal piece back and forth.
 constexpr float kMinGain = 0.01f;
@@ -73,6 +78,16 @@ InventorySource inventorySource(const int logicalSlot) {
     if (logicalSlot < 0 || logicalSlot >= kHotbarSlotCount + kMainInventorySlotCount) return {};
     if (logicalSlot < kHotbarSlotCount) return {&hotbarCollection(), logicalSlot};
     return {&inventoryCollection(), logicalSlot - kHotbarSlotCount};
+}
+
+const std::string& armorCollection() {
+    static const std::string collection("armor_items");
+    return collection;
+}
+
+const std::string& offhandCollection() {
+    static const std::string collection("offhand_items");
+    return collection;
 }
 
 const std::string& containerCollection() {
@@ -233,7 +248,8 @@ void* localPlayer() {
 } // namespace
 
 AutoArmorModule::AutoArmorModule()
-    : Module("AutoArmor", "Automatically equips your best armor while your inventory screen is open.") {}
+    : Module("AutoArmor",
+             "Equips your best armor. Open your inventory and tap an armor or offhand slot.") {}
 
 AutoArmorModule::~AutoArmorModule() = default;
 
@@ -249,6 +265,10 @@ void AutoArmorModule::onInit() {
 
     // The screen itself: which controller is open, and when it goes away.
     bus().subscribe<ScreenStateEvent>([this](auto& event) { onScreenState(event); });
+
+    // Tapping an armor or offhand slot proves the own inventory is open and
+    // hands over its controller, so each such tap equips the next best piece.
+    bus().subscribe<ContainerSlotSelectedEvent>([this](auto& event) { onContainerSlotSelected(event); });
 
     // Equipping: paced on the game's own update, which runs every frame on the
     // main thread, the thread the container screen is touched on.
@@ -278,12 +298,75 @@ std::int64_t AutoArmorModule::nowMs() const {
 }
 
 void AutoArmorModule::onGameModeAction(const bedrocktools::events::GameModeActionEvent& event) {
+    // The mode behind every action, tracked even while disabled so the tap
+    // path knows it from the first tap after enabling.
+    m_lastActionSurvival = (event.modeKind == bedrocktools::events::GameModeType::SurvivalMode);
     if (!enabled) return;
     // Any block use may open a screen that holds an external container (chest,
     // crafting table, anvil, ...). The player's own inventory never opens this
     // way, so a live arm marks the screen that follows as not ours.
     if (event.action != bedrocktools::events::GameModeAction::UseItemOn) return;
     if (m_policy.onUseItemOn(nowMs())) clearSessionData();
+}
+
+void AutoArmorModule::onContainerSlotSelected(const bedrocktools::events::ContainerSlotSelectedEvent& event) {
+    if (!enabled) return;
+    // React once the tap itself applied, so the scan sees the screen the tap
+    // left behind. The tap is never cancelled or otherwise disturbed.
+    if (!event.afterSelection) return;
+    if (!event.controller) return;
+    // Only the collections the player's own inventory screen binds. The
+    // shared inventory/hotbar grids also exist on chest screens (where a move
+    // would go into the chest), and the crafting grids also exist on the
+    // crafting table screen, so none of those may trigger a move.
+    if (event.collectionName != armorCollection() && event.collectionName != offhandCollection()) return;
+    // A move already in flight is judged by the update step; never stack two
+    // moves, and keep the shared pacing so session and tap moves never race.
+    if (m_pending) return;
+    const TimePoint now = Clock::now();
+    if (now < m_nextStepAt) return;
+    if (!m_lastActionSurvival) return;
+    if (!ContainerScreenController::available()) return;
+
+    void* player = localPlayer();
+    if (!player) return;
+
+    // The controller just ran the tap on this thread, so it is valid for the
+    // synchronous scan and move below. It is never stored: without an open
+    // report of its own there is no matching close to tell staleness by.
+    const ContainerScreenController controller(event.controller);
+    const huditems::EquipmentStacks equipped = huditems::getEquipmentStacks(player);
+
+    float equippedScore[ArmorTypeCount] = {};
+    for (int type = 0; type < ArmorTypeCount; ++type) {
+        equippedScore[type] = armorScore(ItemStack(equipped.armor[type]), type);
+    }
+
+    const BestMove move = findBestImprovement(controller, equippedScore, now);
+    if (move.slot < 0) return;
+
+    // Re-read the source slot: only move the piece that is still there, so a
+    // stack the tap itself grabbed turns into a skipped tap instead of a
+    // failed move.
+    const ItemStack bestStack = inventoryStack(controller, move.slot);
+    if (bestStack.empty() || armorNameOf(bestStack) != move.name) return;
+
+    const InventorySource source = inventorySource(move.slot);
+    if (!source.collection) return;
+    if (!controller.autoPlace(*source.collection, source.index)) {
+        // The quick-move is not resolvable in this build: stop instead of
+        // spinning on the same slot, and leave the screen as it is.
+        resetSession();
+        return;
+    }
+
+    m_pending = true;
+    m_pendingFromTap = true;
+    m_pendingType = move.type;
+    m_pendingSlot = move.slot;
+    m_pendingBefore = identify(ItemStack(equipped.armor[move.type]));
+    m_pendingMoved = identify(bestStack);
+    m_nextStepAt = now + std::chrono::milliseconds(std::max(clampedDelayMs(), kMoveSettleMs));
 }
 
 void AutoArmorModule::onScreenState(const bedrocktools::events::ScreenStateEvent& event) {
@@ -316,16 +399,50 @@ void AutoArmorModule::resetSession() {
 void AutoArmorModule::clearSessionData() {
     m_controller = nullptr;
     m_pending = false;
+    m_pendingFromTap = false;
     m_pendingType = -1;
     m_pendingSlot = -1;
     m_pendingBefore = ArmorIdentity{};
     m_pendingMoved = ArmorIdentity{};
-    for (bool& slot : m_blocked) slot = false;
+    for (TimePoint& blockedUntil : m_blockedUntil) blockedUntil = TimePoint{};
     m_nextStepAt = TimePoint{};
 }
 
+AutoArmorModule::BestMove AutoArmorModule::findBestImprovement(
+    const ContainerScreenController& controller, const float (&equippedScore)[ArmorTypeCount],
+    const TimePoint& now) const {
+    // The best inventory piece that beats its slot. Only the first improving
+    // move is made per step or tap; the delay paces the rest, like the
+    // original's one-move-per-pass loop.
+    BestMove best;
+    float bestGain = kMinGain;
+    for (int slot = 0; slot < InventorySlotCount; ++slot) {
+        if (now < m_blockedUntil[slot]) continue;
+
+        const ItemStack stack = inventoryStack(controller, slot);
+        if (stack.empty()) continue;
+
+        std::string name = armorNameOf(stack);
+        const int type = armorTypeFromName(name);
+        if (type < 0) continue;
+
+        const float gain = armorScore(stack, type) - equippedScore[type];
+        if (gain <= bestGain) continue;
+
+        bestGain = gain;
+        best.slot = slot;
+        best.type = type;
+        best.name = std::move(name);
+    }
+    return best;
+}
+
 void AutoArmorModule::step() {
-    if (!enabled || !m_policy.active() || !m_controller) return;
+    if (!enabled) return;
+    // Tap moves need no session, but their pending move is still judged here;
+    // only sessions scan and move from the step itself.
+    const bool canMove = m_policy.active() && m_controller;
+    if (!canMove && !m_pending) return;
 
     void* player = localPlayer();
     if (!player) return;
@@ -333,27 +450,33 @@ void AutoArmorModule::step() {
     const TimePoint now = Clock::now();
     if (now < m_nextStepAt) return;
 
-    const ContainerScreenController controller(m_controller);
-
-    // The screen may have changed after it opened (a container the server
-    // bound late, ...). An occupied container grid means this is not the
-    // player's own inventory: drop the session and never accept this screen.
-    if (!screenShowsNoItems(controller)) {
-        m_policy.abortAsWrongScreen(nowMs());
-        clearSessionData();
-        return;
-    }
-
     const huditems::EquipmentStacks equipped = huditems::getEquipmentStacks(player);
+
+    if (canMove) {
+        const ContainerScreenController controller(m_controller);
+        // The screen may have changed after it opened (a container the server
+        // bound late, ...). An occupied container grid means this is not the
+        // player's own inventory: drop the session and never accept this
+        // screen.
+        if (!screenShowsNoItems(controller)) {
+            m_policy.abortAsWrongScreen(nowMs());
+            clearSessionData();
+            return;
+        }
+    }
 
     // Judge the previous move first: the game may apply it right away or a
     // moment later, so its result is only read now, after the settle delay.
     // The equipped piece must both match the moved piece and differ from the
-    // piece from before the move. A move that did not equip means this screen
-    // is not the inventory after all; one such move can still be lag, but two
-    // in a row abort the session instead of moving more armor into it.
+    // piece from before the move. A session move that did not equip means its
+    // screen is not the inventory after all; one such move can still be lag,
+    // but two in a row abort the session instead of moving more armor into
+    // it. A tap move only blocks its slot for a while, since tapping an armor
+    // slot already proved the screen.
     if (m_pending) {
         m_pending = false;
+        const bool fromTap = m_pendingFromTap;
+        m_pendingFromTap = false;
         const ArmorIdentity after = identify(ItemStack(equipped.armor[m_pendingType]));
         const bool matched =
             !after.empty && after.name == m_pendingMoved.name && after.damage == m_pendingMoved.damage;
@@ -367,13 +490,17 @@ void AutoArmorModule::step() {
         if (matched && changed) {
             m_policy.onMovePassed();
         } else {
-            if (failedSlot >= 0 && failedSlot < InventorySlotCount) m_blocked[failedSlot] = true;
-            if (m_policy.onMoveFailed(nowMs())) {
+            if (failedSlot >= 0 && failedSlot < InventorySlotCount) m_blockedUntil[failedSlot] = now + kBlockedRetry;
+            if (!fromTap && m_policy.onMoveFailed(nowMs())) {
                 clearSessionData();
                 return;
             }
         }
     }
+
+    if (!canMove) return;
+
+    const ContainerScreenController controller(m_controller);
 
     // The four equipped pieces, scored once.
     float equippedScore[ArmorTypeCount] = {};
@@ -381,35 +508,8 @@ void AutoArmorModule::step() {
         equippedScore[type] = armorScore(ItemStack(equipped.armor[type]), type);
     }
 
-    // The best inventory piece that beats its slot. Only the first improving
-    // move is made per step; the delay paces the rest, like the original's
-    // one-move-per-pass loop.
-    int bestSlot = -1;
-    int bestType = -1;
-    float bestGain = kMinGain;
-    std::string bestName;
-    InventorySource bestSource;
-    for (int slot = 0; slot < InventorySlotCount; ++slot) {
-        if (m_blocked[slot]) continue;
-
-        const ItemStack stack = inventoryStack(controller, slot);
-        if (stack.empty()) continue;
-
-        std::string name = armorNameOf(stack);
-        const int type = armorTypeFromName(name);
-        if (type < 0) continue;
-
-        const float gain = armorScore(stack, type) - equippedScore[type];
-        if (gain <= bestGain) continue;
-
-        bestGain = gain;
-        bestSlot = slot;
-        bestType = type;
-        bestName = std::move(name);
-        bestSource = inventorySource(slot);
-    }
-
-    if (bestSlot < 0 || !bestSource.collection) {
+    const BestMove move = findBestImprovement(controller, equippedScore, now);
+    if (move.slot < 0) {
         // Nothing to improve; look again in a moment.
         m_nextStepAt = now + kIdleInterval;
         return;
@@ -418,13 +518,18 @@ void AutoArmorModule::step() {
     // Re-read the source slot: only move the piece that is still there, so a
     // stack the player grabbed mid-session turns into a skipped step instead
     // of a failed move.
-    const ItemStack bestStack = inventoryStack(controller, bestSlot);
-    if (bestStack.empty() || armorNameOf(bestStack) != bestName) {
+    const ItemStack bestStack = inventoryStack(controller, move.slot);
+    if (bestStack.empty() || armorNameOf(bestStack) != move.name) {
         m_nextStepAt = now + kIdleInterval;
         return;
     }
 
-    if (!controller.autoPlace(*bestSource.collection, bestSource.index)) {
+    const InventorySource source = inventorySource(move.slot);
+    if (!source.collection) {
+        m_nextStepAt = now + kIdleInterval;
+        return;
+    }
+    if (!controller.autoPlace(*source.collection, source.index)) {
         // The quick-move is not resolvable in this build: stop instead of
         // spinning on the same slot, and leave the screen as it is.
         resetSession();
@@ -432,9 +537,10 @@ void AutoArmorModule::step() {
     }
 
     m_pending = true;
-    m_pendingType = bestType;
-    m_pendingSlot = bestSlot;
-    m_pendingBefore = identify(ItemStack(equipped.armor[bestType]));
+    m_pendingFromTap = false;
+    m_pendingType = move.type;
+    m_pendingSlot = move.slot;
+    m_pendingBefore = identify(ItemStack(equipped.armor[move.type]));
     m_pendingMoved = identify(bestStack);
     m_nextStepAt = now + std::chrono::milliseconds(std::max(clampedDelayMs(), kMoveSettleMs));
 }

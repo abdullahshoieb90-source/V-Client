@@ -3,12 +3,15 @@
 #include "../Module.hpp"
 #include "autoarmor_session.hpp"
 
+#include <bedrocktools/sdk/client/ContainerScreenController.hpp>
+
 #include <chrono>
 #include <cstdint>
 #include <string>
 
 namespace bedrocktools::events {
 struct ClientInstanceUpdateEvent;
+struct ContainerSlotSelectedEvent;
 struct GameModeActionEvent;
 struct ScreenStateEvent;
 }
@@ -30,10 +33,14 @@ struct ScreenStateEvent;
 // nothing can desync the inventory.
 //
 // The quick-move belongs to an open screen, so the module works while the
-// player's own inventory screen is open - open the inventory and the armor is
-// equipped piece by piece. The quick-move routes by screen, so working on any
-// other screen would throw the armor into that screen's container instead of
-// equipping it. Three layers keep that from happening:
+// player's own inventory screen is open: open it and tap an armor or offhand
+// slot, and each tap equips the next best piece. Tapping one of those slots
+// proves the screen showing it - no chest, crafting table or machine screen
+// binds them - and hands over that screen's controller for the move itself,
+// so no tap ever moves armor anywhere but onto the player. The quick-move
+// routes by screen, so working on any other screen would throw the armor into
+// that screen's container instead of equipping it. Three layers keep that
+// from happening on screens that do report themselves:
 //
 //   * The session policy only accepts a screen that opened without a block
 //     interaction behind it. A tap matches its screen even across a slow
@@ -47,6 +54,9 @@ struct ScreenStateEvent;
 //     instead of moving more armor into it. A single failure can still be lag
 //     or the player interfering mid-session, so only the move's slot is
 //     skipped then.
+//
+// Moves only ever happen in survival-like play: the mode behind the latest
+// game action gates the tap path, so a creative screen is never worked on.
 //
 // Two more deviations from the original, both conservative: scoring uses the
 // material protection table plus the remaining durability, while the original
@@ -87,11 +97,27 @@ private:
     // before a read or an auto-place.
     static constexpr int InventorySlotCount = 36;
 
+    // The best improving move, resolved to a logical inventory slot. The caller
+    // re-resolves the source collection/index for the auto-place itself.
+    struct BestMove {
+        int slot = -1;
+        int type = -1;
+        std::string name;
+    };
+
     void onGameModeAction(const bedrocktools::events::GameModeActionEvent& event);
     void onScreenState(const bedrocktools::events::ScreenStateEvent& event);
+    void onContainerSlotSelected(const bedrocktools::events::ContainerSlotSelectedEvent& event);
 
     // One paced step, called from the game's own update (main thread).
     void step();
+
+    // The best inventory piece that beats its equipped slot, skipping blocked
+    // slots. Shared by the session path and the tap path so both improve the
+    // same way.
+    BestMove findBestImprovement(const bedrocktools::sdk::ContainerScreenController& controller,
+                                 const float (&equippedScore)[ArmorTypeCount],
+                                 const TimePoint& now) const;
 
     void resetSession();
     // Drops the session data mirrored from the policy (controller handle,
@@ -121,13 +147,22 @@ private:
     // The move that was requested but not yet judged. The game may apply it
     // right away or a moment later, so the step after the request compares the
     // equipped piece against the moved one and against the piece from before
-    // the move. A slot whose move did not equip its piece is skipped for the
-    // rest of the session.
+    // the move. A session move that did not equip counts towards aborting the
+    // session; a tap move only blocks its slot for a while, since tapping an
+    // armor slot already proved the screen.
     bool m_pending = false;
+    bool m_pendingFromTap = false;
     int m_pendingType = -1;
     int m_pendingSlot = -1;
     ArmorIdentity m_pendingBefore;
     ArmorIdentity m_pendingMoved;
 
-    bool m_blocked[InventorySlotCount]{};
+    // Slots whose last move did not equip, skipped until the timestamp passes
+    // so a refused slot is retried instead of being dead for the session.
+    TimePoint m_blockedUntil[InventorySlotCount]{};
+
+    // The game mode behind the latest game action. Creative screens are never
+    // worked on; a fresh start assumes survival until the first creative
+    // action proves otherwise.
+    bool m_lastActionSurvival = true;
 };
