@@ -7,7 +7,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # needed by "Publish APK to the rolling CI release"
+  actions: write # needed by "Clean previous APK artifacts"
 
 jobs:
   build:
@@ -152,11 +153,77 @@ jobs:
           set -euo pipefail
           mkdir -p dist
           cp app/build/outputs/apk/debug/app-debug.apk "dist/V-Client-${GITHUB_SHA}-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk dist/V-Client-latest-debug.apk
 
+      - name: Clean previous APK artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          # Artifact storage is account-scoped for private repositories, and
+          # every build used to keep its own ~40 MB APK for 30 days, which
+          # eventually exhausts the quota and every later upload fails with
+          # "Artifact storage quota has been hit". The APK of the latest
+          # successful build is the only one worth keeping, so before this
+          # build uploads its own APK, the ones earlier runs left behind are
+          # deleted. At most one artifact remains at any time.
+          repo="${{ github.repository }}"
+          while :; do
+            ids=$(gh api "repos/$repo/actions/artifacts?per_page=100" \
+              --jq '.artifacts[] | select(.name == "vclient-apk") | .id')
+            [ -n "$ids" ] || break
+
+            removed=0
+            for id in $ids; do
+              if gh api -X DELETE "repos/$repo/actions/artifacts/$id" >/dev/null 2>&1; then
+                removed=$((removed + 1))
+              fi
+            done
+            # Nothing could be deleted (for example a permissions change):
+            # stop instead of looping forever.
+            [ "$removed" -gt 0 ] || break
+          done
+
+      # A quota gate on GitHub's side rejects every artifact upload for up to
+      # 6-12 hours after the storage usage was freed, even when the usage is
+      # already zero. That must not fail an otherwise green build: the step
+      # below records the failure and a warning instead, and the APK shows up
+      # as an artifact again with the first upload the gate accepts.
       - name: Upload APK artifact
+        id: upload
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: vclient-apk
-          path: dist/*.apk
+          path: dist/V-Client-${{ github.sha }}-debug.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Warn when the APK artifact could not be uploaded
+        if: steps.upload.outcome == 'failure'
+        run: |
+          echo "::warning::The APK was built successfully, but the artifact upload was rejected (artifact storage quota). Uploads are accepted again automatically once GitHub recalculates storage usage (every 6-12 hours); the Clean previous APK artifacts step keeps the quota in check from now on."
+
+      # Releases are not subject to the Actions artifact storage quota, so the
+      # APK stays downloadable from the "ci" release even while that quota
+      # gate is closed. Every green push replaces the previous APK.
+      - name: Publish APK to the rolling CI release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh release view ci --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release create ci --repo "${{ github.repository }}" \
+              --target "${{ github.sha }}" \
+              --title "CI builds" \
+              --notes "Latest green CI build (debug APK). This asset is replaced by every successful run."
+          fi
+          # The asset name carries the commit SHA, so old builds would
+          # otherwise pile up on the release; keep only the latest.
+          release_id=$(gh api "repos/${{ github.repository }}/releases/tags/ci" --jq .id)
+          for asset_id in $(gh api "repos/${{ github.repository }}/releases/$release_id/assets?per_page=100" --jq '.[].id'); do
+            gh api -X DELETE "repos/${{ github.repository }}/releases/assets/$asset_id" >/dev/null 2>&1 || true
+          done
+          gh release upload ci --repo "${{ github.repository }}" --clobber dist/V-Client-latest-debug.apk
