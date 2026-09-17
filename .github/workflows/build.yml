@@ -153,6 +153,7 @@ jobs:
           set -euo pipefail
           mkdir -p dist
           cp app/build/outputs/apk/debug/app-debug.apk "dist/V-Client-${GITHUB_SHA}-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk dist/V-Client-latest-debug.apk
 
       - name: Clean previous APK artifacts
         env:
@@ -195,7 +196,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: vclient-apk
-          path: dist/*.apk
+          path: dist/V-Client-${{ github.sha }}-debug.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -225,4 +226,4 @@ jobs:
           for asset_id in $(gh api "repos/${{ github.repository }}/releases/$release_id/assets?per_page=100" --jq '.[].id'); do
             gh api -X DELETE "repos/${{ github.repository }}/releases/assets/$asset_id" >/dev/null 2>&1 || true
           done
-          gh release upload ci --repo "${{ github.repository }}" --clobber dist/*.apk
+          gh release upload ci --repo "${{ github.repository }}" --clobber dist/V-Client-latest-debug.apk
