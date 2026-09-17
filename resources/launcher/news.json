@@ -2,6 +2,16 @@
   "schemaVersion": 1,
   "items": [
     {
+      "id": "2026-09-17-minecraft-26-50-supported",
+      "title": "Minecraft 26.50 is now supported",
+      "summary": "V Client now supports Minecraft 26.50 (1.26.50). In-game mods and the mod menu work with the new version, and the chat keyboard no longer closes right after opening.",
+      "publishedAt": "2026-09-17T00:00:00Z",
+      "category": "Important",
+      "url": "",
+      "important": true,
+      "notify": true
+    },
+    {
       "id": "2026-09-09-android-17-supported",
       "title": "Android 17 is now supported",
       "summary": "V Client now supports Android 17. You can now use the launcher on devices running Android 17.",

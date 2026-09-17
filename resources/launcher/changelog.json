@@ -1,11 +1,19 @@
 {
   "schemaVersion": 1,
   "headline": "V Client v0.1.0",
-  "summary": "This update adds foreground service support, improved gyroscope sensitivity, an external mods catalog, mod scanning improvements, redesigned content management, and updated translations.",
+  "summary": "This update adds Minecraft 26.50 support, foreground service support, improved gyroscope sensitivity, an external mods catalog, mod scanning improvements, redesigned content management, and updated translations.",
   "sections": [
     {
       "title": "Features",
       "items": [
+        {
+          "text": "Added support for Minecraft 26.50 (1.26.50), including the in-game mod menu and inbuilt mods.",
+          "url": ""
+        },
+        {
+          "text": "Fixed the chat keyboard closing immediately after opening in Minecraft 1.26.50.",
+          "url": ""
+        },
         {
           "text": "Added foreground service support to keep Minecraft active while the launcher is in the background.",
           "url": "https://github.com/LiteLDev/LeviLaunchroid/commit/bad68971aa17b8fd45096c86fe632fcfa89d22b6"
