@@ -138,6 +138,16 @@ public:
         return true;
     }
 
+    // Selects / clicks one slot of a bound collection, the same action the UI
+    // runs on tap.
+    bool selectSlot(const std::string& collection, int slot) const {
+        using Function = std::uint32_t (*)(void*, const std::string&, int);
+        const auto address = signatureAddress(memory::SignatureId::ContainerScreenControllerOnContainerSlotSelected);
+        if (!m_controller || !address) return false;
+        reinterpret_cast<Function>(address)(m_controller, collection, slot);
+        return true;
+    }
+
 private:
     static std::uintptr_t signatureAddress(memory::SignatureId id) {
         return memory::resolve(id);

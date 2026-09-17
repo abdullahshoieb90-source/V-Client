@@ -39,6 +39,9 @@ static const ExplicitDependency kExplicitDependencies[] = {
     // Effect Display: the potion-icon size only matters while the icons are
     // shown at all.
     {"m_iconScale", "m_showIcons"},
+
+    // AutoTotem: health threshold only matters when Only When Low Health is enabled.
+    {"healthThreshold", "onlyWhenLowHealth"},
 };
 
 static const char* explicitParentFor(const std::string& key) {
@@ -215,9 +218,13 @@ void registerModulesWithLauncher() {
                         maxVal = 24000;
                     } else if (kLower.find("delay") != std::string::npos) {
                         // Milliseconds between two automated actions
-                        // (ChestStealer); the module clamps to the same range.
-                        minVal = 1;
+                        // (ChestStealer, AutoTotem); the module clamps to the same range.
+                        minVal = 0;
                         maxVal = 1000;
+                    } else if (kLower.find("health") != std::string::npos ||
+                               kLower.find("threshold") != std::string::npos) {
+                        minVal = 1;
+                        maxVal = 20;
                     } else if (kLower.find("red") != std::string::npos ||
                                kLower.find("green") != std::string::npos ||
                                kLower.find("blue") != std::string::npos) {

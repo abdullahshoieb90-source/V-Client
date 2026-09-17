@@ -21,6 +21,7 @@ game launch:
 | **Reach Counter** | Displays the reach distance of your last attack on the HUD. |
 | **AutoSprint** | Holds Minecraft's native sprint input for you, so you keep sprinting without holding the button. |
 | **ChestStealer** | Quick-moves items from an opened storage container (chest, barrel, shulker box, hopper, dispenser, dropper), with independently selectable **Blocks**, **Armor**, **Tools**, and **Other Items** types plus **Auto Close** and a move **Delay**. |
+| **AutoTotem** | Automatically equips a totem of undying to your offhand with configurable **Delay**, **Only When Low Health**, **Health Threshold**, and **Replace Offhand** (ported from LuminaClient). |
 
 ## Provenance
 
@@ -123,6 +124,14 @@ already exist here:
   loader, then asks `MoreButtonsMod.closeCurrentScreen` to dispatch the normal
   Back key on the Minecraft activity's UI thread. Older launcher builds fall
   back to `MoreButtonsMod.sendKey` with Escape.
+
+- `src/modules/player/autototem.{hpp,cpp}` is ported from the AutoTotem module
+  of the [LuminaClient](https://github.com/TheProjectLumina/LuminaClient)
+  project (`AutoTotemElement.kt`). The four settings match the original: Delay
+  (0-1000 ms, 100 by default), Only When Low Health, Health Threshold (1-20, 10
+  by default), and Replace Offhand. It monitors the offhand and inventory
+  during gameplay to automatically replenish totems of undying, and also works
+  via quick-move / slot selection while the inventory screen is open.
 - `include/bedrocktools/sdk/client/ContainerScreenController.hpp` wraps the two
   screen-controller members the module needs, next to the launcher's other SDK
   wrappers.

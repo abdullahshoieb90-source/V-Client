@@ -29,7 +29,7 @@ V Client enables you to import your official Minecraft APK and run it directly w
 
 - **APK Import & Installation-Free Launching** – Import your official Minecraft APK and run it directly without system installation
 - **SO Module Loading** – Load external native SO modules to extend or enhance Minecraft features and performance
-- **Built-in Game Modules** – Hitbox, Nametag, Fullbright, NoFog, Fog Color, Inventory HUD, Armor HUD, Crosshair, Keystrokes, Ping Counter, Arrow Counter, Totem Counter, Reach Counter, AutoSprint and ChestStealer ship with the launcher (vendored from BedrockToolsPlus / BedrockTools, with ChestStealer ported from LuminaClient) and are configurable from the in-game mod menu
+- **Built-in Game Modules** – Hitbox, Nametag, Fullbright, NoFog, Fog Color, Inventory HUD, Armor HUD, Crosshair, Keystrokes, Ping Counter, Arrow Counter, Totem Counter, Reach Counter, AutoSprint, ChestStealer and AutoTotem ship with the launcher (vendored from BedrockToolsPlus / BedrockTools, with ChestStealer and AutoTotem ported from LuminaClient) and are configurable from the in-game mod menu
 - **Multi-Version Management & Version Isolation** – Manage multiple Minecraft versions independently, with separated configurations and data
 - **Multiple Xbox Account Management** – Manage multiple Xbox accounts inside the launcher and switch between them seamlessly
 - **Resource Pack & World Management** – Import, export, and back up your resource packs and worlds with the built-in manager

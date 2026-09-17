@@ -43,6 +43,7 @@ V Client also ships a small set of native modules inside the app itself, vendore
 - **Reach Counter** – displays the reach distance of your last attack on the HUD.
 - **AutoSprint** – holds the native sprint input for you, so you keep sprinting without holding the button.
 - **ChestStealer** – quick-moves items from an opened storage container, with independent toggles for blocks, armor, tools/weapons, and other items (excluding blocks, armor, and tools), so multiple types can be selected together; it can then close the container when no matching item remains (ported from [LuminaClient](https://github.com/TheProjectLumina/LuminaClient)).
+- **AutoTotem** – automatically equips a totem of undying to your offhand, with configurable delay, low-health threshold, and offhand replacement options (ported from [LuminaClient](https://github.com/TheProjectLumina/LuminaClient)).
 
 They are registered with the preloader like any other native mod, so you can toggle and configure each one from the in-game mod menu. Settings persist per version in the built-in mod's `config.json`.
 
