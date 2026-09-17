@@ -24,25 +24,30 @@ struct ContainerSlotSelectedEvent;
 // slots that screen shows - the player's inventory grid, the worn armor and,
 // for chests and other storage, the container side - ranks every piece
 // (material first, condition second, see bestarmor_layout.hpp) and publishes
-// the best stack of each type.
+// the best item of each type.
 //
-// The position of each frame comes from the game's own icon rendering:
-// ItemRenderer::renderGuiItemNew - the function that draws every GUI item
-// icon, already resolved for the launcher's HUD icon modules - is hooked,
-// and whenever one of the published stacks is drawn, the icon's position and
-// size are captured. The shared HudCameraRenderer::render pass provides the
-// mapping between the game's UI coordinates and the launcher overlay's
-// pixels (the same mapping the HUD icon modules paint through), so the
-// captured rectangles convert exactly into overlay space - at any GUI scale
-// and in every screen layout, with no hardcoded position math.
+// The frames are drawn INSIDE the game's own UI rendering, on top of the
+// open screen - the Android HUD overlay cannot be used because the launcher
+// hides it while a game screen is open:
 //
-// The frames themselves are then submitted as launcher overlay draw commands
-// (RectFilled bars, like the Crosshair module's shapes), which the Android
-// HUD overlay composits ON TOP of the game - including the open screen -
-// so the highlight is always visible. When any piece of the path is
-// unavailable in a build - the icon renderer signature, the item name
-// resolver, the HUD mapping - the module draws nothing and touches nobody
-// (fail closed, like ChestStealer's availability probe).
+//   * ItemRenderer::renderGuiItemNew - the function that draws GUI item
+//     icons - is hooked to record where one of the best pieces was drawn,
+//     in the game's own UI coordinates (no scale/layout math at all).
+//     Matching is by item pointer plus damage value, so the copies a screen
+//     renders from still match the scanned stacks.
+//   * MinecraftUIRenderContext::flushImages - the game's own "submit the
+//     pending UI images" call - is hooked; right after the game flushed a
+//     batch, the recorded frames are submitted through
+//     MinecraftUIRenderContext::fillRectangle and flushed again. The frame
+//     therefore renders on top of everything drawn so far, exactly like the
+//     HUD icon modules' fills (IconPainter uses the same
+//     fill-then-flushImages flow).
+//
+// A Debug setting draws small colored indicator bars inside the screen (in
+// the same flush pass) that show which part of the chain is alive on a
+// given build. When any piece of the path is unavailable - the icon renderer
+// signature, the item name resolver, the flush vtable - the module draws
+// nothing and touches nobody (fail closed, like ChestStealer's probe).
 class BestArmorModule final : public Module {
 public:
     BestArmorModule();
@@ -55,11 +60,6 @@ public:
     void onMenuRegistered() override;
     void loadConfig(const nlohmann::json& json) override;
     void saveConfig(nlohmann::json& json) override;
-
-    // Called from the shared HudCameraRenderer detour on the render thread:
-    // refreshes the UI-coordinate -> overlay-pixel mapping used to place the
-    // frames.
-    void renderNative(void* context, void* client);
 
 private:
     using Clock = std::chrono::steady_clock;
@@ -87,9 +87,9 @@ private:
     // Also rank the contents of opened storage containers (chest, barrel,
     // shulker box, ...), not just the player's own inventory screen.
     bool m_containers = true;
-    // Diagnostic aid: while a screen is open, shows how many icons the
-    // renderer hook captured this frame. "0" forever means the game build
-    // does not route screen icons through the hooked function.
+    // Diagnostic aid: draws small colored bars inside the screen showing
+    // which part of the render chain is alive (screen tracked / icons seen /
+    // best matched / frames drawn).
     bool m_debug = false;
 
     // --- Session state (game thread) -----------------------------------------

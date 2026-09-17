@@ -159,24 +159,30 @@ configuration under `<files>/builtinmods/VClientMods/config/config.json`.
 container screen is open (the player's own inventory screen included), the
 module scans the slots that screen shows on the game thread - the player's
 inventory grid, the worn armor and, for storage containers, the container
-side - and publishes the strongest stack of each armor type. Ranking lives in
+side - and publishes the strongest item of each armor type. Ranking lives in
 the Minecraft-free `bestarmor_layout.hpp` (material tier first, remaining
 durability second, max-damage fallback for addon materials), so it is covered
 by host unit tests.
 
-The frames are placed from the game's own icon rendering and drawn as
-launcher overlay commands:
-`ItemRenderer::renderGuiItemNew` - the function that draws every GUI item
-icon, already resolved for the HUD icon modules - is hooked, and when one of
-the published stacks is drawn, the icon's position and size are captured. The
-shared `HudCameraRenderer::render` pass provides the coordinate mapping
-between the game's UI coordinates and the launcher overlay's pixels (the same
-mapping the HUD icon modules paint through), so the captured rectangles
-convert exactly into overlay space at any GUI scale and in every screen
-layout, with no hardcoded position math. The bars themselves are submitted
-as `RectFilled` overlay draw commands (like the Crosshair module's shapes),
-which the Android HUD overlay composits on top of the open screen - always
-visible, and with none of the draw-order/flushing pitfalls of drawing inside
-the game's UI mesh. When the icon renderer signature or the item name
-resolver is unavailable in a build, the module draws nothing (fail closed,
-like ChestStealer's availability probe).
+The frames are drawn INSIDE the game's own UI rendering, on top of the open
+screen - the Android HUD overlay cannot be used for this, because the
+launcher hides that overlay while a game screen is open:
+
+- `ItemRenderer::renderGuiItemNew` - the function that draws GUI item icons -
+  is hooked to record where one of the best pieces was drawn, in the game's
+  own UI coordinates (no scale or layout math at all). Matching is by item
+  pointer plus damage value, so the copies a screen renders from still match
+  the scanned stacks.
+- `MinecraftUIRenderContext::flushImages` - the game's own "submit the
+  pending UI images" call, resolved from the class vtable - is hooked; right
+  after the game flushed a batch, the recorded frames are submitted through
+  `MinecraftUIRenderContext::fillRectangle` and flushed again. This is the
+  same fill-then-flushImages flow the HUD icon modules' IconPainter uses, so
+  the bars render on top of everything drawn so far, including the screen.
+
+A Debug setting draws small colored indicator bars in the same flush pass
+(white: screen tracked, yellow: the icon hook sees icons, green: a best piece
+matched, cyan: frames drawn), which tells apart a build that does not route
+screen icons through the hooked renderer from other problems. When the icon
+renderer signature or the item name resolver is unavailable in a build, the
+module draws nothing (fail closed, like ChestStealer's availability probe).

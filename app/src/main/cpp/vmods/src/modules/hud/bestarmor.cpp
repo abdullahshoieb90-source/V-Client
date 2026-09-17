@@ -2,7 +2,6 @@
 
 #include "bestarmor_layout.hpp"
 #include "huditems.hpp"
-#include "modules/ModuleRegistry.hpp"
 
 #include "core/memory/Hooks.hpp"
 
@@ -13,6 +12,7 @@
 #include <bedrocktools/sdk/client/ContainerScreenController.hpp>
 #include <pl/ModMenu.hpp>
 #include <pl/ModMenuConfig.hpp>
+#include <pl/memory/Vtable.hpp>
 
 #include <algorithm>
 #include <array>
@@ -25,7 +25,6 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <vector>
 
 namespace {
 
@@ -55,22 +54,87 @@ constexpr float kOpacityFixItemMode = 20.0f;
 // Every captured icon spawns four frame bars; 16 icons per frame are plenty
 // (grid + armor slots + cursor item + hotbar copies).
 constexpr std::size_t kMaxCapturedIcons = 16;
-constexpr std::size_t kBarsPerIcon = 4;
+
+constexpr const char* MinecraftLibrary = "libminecraftpe.so";
+
+// --- Game function types -----------------------------------------------------
 
 using RenderGuiItemNewFn = std::uint64_t (*)(
     void*, void*, void*, unsigned int, unsigned char, std::uint64_t,
     float, float, float, float, float);
+using FlushImagesFn = void (*)(void*, const void*, float, const void*);
+using FillRectangleFn = void (*)(void*, const void*, const void*, float);
 
 RenderGuiItemNewFn g_renderGuiItemNewOriginal = nullptr;
 bedrocktools::hooks::Handle g_renderGuiItemHook = nullptr;
 bool g_renderGuiItemHooked = false;
 
+FlushImagesFn g_flushImagesOriginal = nullptr;
+bedrocktools::hooks::Handle g_flushImagesHook = nullptr;
+bool g_flushImagesHooked = false;
+
+// --- UI geometry / color structs (layouts shared with huditems.cpp) ----------
+
+struct UiRectangle {
+    float x0;
+    float x1;
+    float y0;
+    float y1;
+};
+
+struct UiColor {
+    float r;
+    float g;
+    float b;
+    float a;
+};
+
+// MinecraftUIRenderContext vtable slots (offsets::VTable in the SDK).
+constexpr std::size_t VtableFlushImages = 10;
+constexpr std::size_t VtableFillRectangle = 16;
+constexpr std::size_t VtableGetFullClippingRectangle = 27;
+
+// The "ui_flush" material Bedrock's UI flushes images with. The hash must
+// match the game's HashedString exactly; this is the same implementation
+// huditems.cpp uses for its icon flushes.
+class UiFlushMaterial {
+public:
+    std::uint64_t hash;
+    std::string value;
+    const UiFlushMaterial* lastMatch;
+
+    UiFlushMaterial()
+        : hash(computeHash("ui_flush")), value("ui_flush"), lastMatch(nullptr) {}
+
+private:
+    static std::uint64_t computeHash(std::string_view text) {
+        constexpr std::uint64_t offset = 0xCBF29CE484222325ULL;
+        constexpr std::uint64_t prime = 0x100000001B3ULL;
+        std::uint64_t result = offset;
+        for (const char character : text) {
+            result = static_cast<std::uint64_t>(static_cast<unsigned char>(character)) ^ (prime * result);
+        }
+        return result;
+    }
+};
+
+const UiFlushMaterial& uiFlushMaterial() {
+    static const UiFlushMaterial material;
+    return material;
+}
+
 // --- State shared between the game thread and the render thread -------------
 
-// What the icon detour looks for: the best stack of each armor type plus the
-// frame style, published by the game-thread scan.
+// What the icon detour looks for: the best item of each armor type (matched
+// by item pointer + damage, so the copies a screen renders from still match)
+// plus the frame style, published by the game-thread scan.
+struct BestEntry {
+    void* item = nullptr;
+    int damage = 0;
+};
+
 struct Snapshot {
-    std::array<void*, layout::ArmorTypeCount> stacks{};
+    std::array<BestEntry, layout::ArmorTypeCount> best{};
     std::uint32_t color = kDefaultFrameColor;
     float opacity = 1.0f;
     float thickness = 1.5f;
@@ -82,14 +146,15 @@ Snapshot g_snapshot;
 // Fast path for the detour: while zero, no icon can match.
 std::atomic<std::size_t> g_highlightCount{0};
 
-// Mirrors of module/screen state the render thread is allowed to read.
+// Mirrors of module state the render thread is allowed to read.
 std::atomic_bool g_moduleEnabled{false};
+std::atomic_bool g_debugEnabled{false};
 std::atomic_int g_screenDepth{0};
 
 void publishSnapshot(const Snapshot& snapshot) {
     std::size_t highlighted = 0;
-    for (void* stack : snapshot.stacks) {
-        if (stack) ++highlighted;
+    for (const BestEntry& entry : snapshot.best) {
+        if (entry.item) ++highlighted;
     }
     std::lock_guard lock(g_snapshotMutex);
     g_snapshot = snapshot;
@@ -98,42 +163,28 @@ void publishSnapshot(const Snapshot& snapshot) {
 
 // --- Frame capture (render thread) ------------------------------------------
 
-// The UI-coordinate -> overlay-pixel mapping of the current frame, refreshed
-// by the shared HUD render pass (the same mapping the HUD icon modules paint
-// through: launcher overlay units -> MinecraftUIRenderContext coordinates,
-// derived from getFullClippingRectangle and the overlay surface size). Both
-// the HUD pass and the screen's icon rendering use the game's one global UI
-// coordinate space, so the inverse of this mapping places the frames exactly.
-huditems::HudMapping g_hudMapping{};
-
-// One frame bar, already converted into launcher overlay pixels. Written by
-// the icon detour while the screen renders, consumed (and reset) by onFrame
-// at the frame's swap - both on the render thread.
-struct OverlayRect {
+// Where one of the best pieces was drawn this frame, in the game's own UI
+// coordinates. Written by the icon detour, consumed by the flush detour and
+// reset by onFrame - all on the render thread.
+struct IconRect {
     float x = 0.0f;
     float y = 0.0f;
-    float w = 0.0f;
-    float h = 0.0f;
+    float size = 0.0f;
 };
 
-std::array<OverlayRect, kMaxCapturedIcons * kBarsPerIcon> g_captured{};
-std::atomic<std::size_t> g_capturedCount{0};
+std::array<IconRect, kMaxCapturedIcons> g_captured{};
+std::size_t g_capturedCount = 0;
+std::size_t g_iconsSeen = 0;    // icon draws the hook saw this frame
+bool g_drewThisFrame = false;   // frame bars were submitted this frame
 
-// Converts one frame bar from the game's UI coordinates into overlay pixels.
-OverlayRect toOverlay(const layout::FrameRect& rect) {
-    OverlayRect result;
-    result.x = (rect.x - g_hudMapping.originX) / g_hudMapping.scaleX;
-    result.y = (rect.y - g_hudMapping.originY) / g_hudMapping.scaleY;
-    result.w = rect.w / g_hudMapping.scaleX;
-    result.h = rect.h / g_hudMapping.scaleY;
-    return result;
-}
-
-// Records where one of the best pieces was drawn this frame. Runs on the
-// render thread, right after the game drew the icon.
+// Records where one of the best pieces was drawn. Runs on the render thread,
+// right after the game drew the icon.
 void captureHighlight(void* stack, float x, float y, float scale) {
-    if (!stack || !g_hudMapping.valid) return;
-    if (g_highlightCount.load(std::memory_order_acquire) == 0) return;
+    if (!stack || g_highlightCount.load(std::memory_order_acquire) == 0) return;
+    if (g_capturedCount >= g_captured.size()) return;
+
+    void* item = huditems::stackItem(stack);
+    if (!item) return;
 
     Snapshot snapshot;
     {
@@ -142,8 +193,11 @@ void captureHighlight(void* stack, float x, float y, float scale) {
     }
 
     bool isBest = false;
-    for (void* best : snapshot.stacks) {
-        if (best == stack) {
+    int damage = -1;
+    for (const BestEntry& entry : snapshot.best) {
+        if (entry.item != item) continue;
+        if (damage < 0) damage = huditems::stackDamage(stack);
+        if (entry.damage == damage) {
             isBest = true;
             break;
         }
@@ -152,39 +206,14 @@ void captureHighlight(void* stack, float x, float y, float scale) {
 
     const float iconSize = scale * layout::VanillaIconSize;
     if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(iconSize) || !(iconSize > 0.0f)) return;
-
-    std::size_t count = g_capturedCount.load(std::memory_order_relaxed);
-    if (count + kBarsPerIcon > g_captured.size()) return;
-
-    const layout::FrameStyle style{snapshot.thickness, snapshot.padding};
-    for (const layout::FrameRect& rect : layout::frameRects(x, y, iconSize, style)) {
-        const OverlayRect overlay = toOverlay(rect);
-        if (!(overlay.w > 0.0f) || !(overlay.h > 0.0f)) continue;
-        // The same stack may be drawn more than once per frame (different
-        // passes); identical bars are kept only once.
-        bool duplicate = false;
-        for (std::size_t i = 0; i < count; ++i) {
-            const OverlayRect& existing = g_captured[i];
-            if (existing.x == overlay.x && existing.y == overlay.y &&
-                existing.w == overlay.w && existing.h == overlay.h) {
-                duplicate = true;
-                break;
-            }
-        }
-        if (duplicate) continue;
-        if (count >= g_captured.size()) break;
-        g_captured[count++] = overlay;
-    }
-    g_capturedCount.store(count, std::memory_order_release);
+    g_captured[g_capturedCount++] = IconRect{x, y, iconSize};
 }
 
-// ItemRenderer::renderGuiItemNew draws every GUI item icon - the hotbar, the
+// ItemRenderer::renderGuiItemNew draws GUI item icons - the hotbar, the
 // inventory and container screens, tooltips, and the HUD the launcher's own
-// modules paint. The detour stays a pass-through unless the module is on, a
-// container screen is open and the drawn stack is one of the best pieces;
-// then it records where the icon was drawn, and onFrame turns the recorded
-// rectangles into the overlay frame - drawn on top of the screen, so it is
-// always visible.
+// modules paint. The detour stays a pass-through unless the module is on and
+// a container screen is open; then it records where a best piece was drawn,
+// in the game's own UI coordinates (no scale or layout math involved).
 std::uint64_t renderGuiItemNewDetour(
     void* itemRenderer, void* baseActorRenderContext, void* stack,
     unsigned int animationFrame, unsigned char flag, std::uint64_t unknown,
@@ -194,15 +223,120 @@ std::uint64_t renderGuiItemNewDetour(
                                      flag, unknown, x, y, alpha, mode, scale)
         : 0;
     if (mode == kOpacityFixItemMode) return result;
-    if (!g_moduleEnabled.load(std::memory_order_acquire)) return result;
+    if (!g_moduleEnabled.load(std::memory_order_acquire)) {
+        g_capturedCount = 0;
+        return result;
+    }
     if (g_screenDepth.load(std::memory_order_acquire) <= 0) return result;
+    ++g_iconsSeen;
     captureHighlight(stack, x, y, scale);
     return result;
 }
 
-void renderListener(void* context, void* client, void* user) {
-    auto* module = static_cast<BestArmorModule*>(user);
-    if (module && module->enabled) module->renderNative(context, client);
+// --- Frame drawing (render thread, inside the game's image flush) ------------
+
+void fillUiRectangle(void* uiContext, float x, float y, float w, float h,
+                     std::uint32_t argb, float opacity) {
+    if (!uiContext || !(w > 0.0f) || !(h > 0.0f)) return;
+    void** vtable = *reinterpret_cast<void***>(uiContext);
+    if (!vtable || !vtable[VtableFillRectangle]) return;
+    const UiRectangle area{x, x + w, y, y + h};
+    const UiColor tint{
+        static_cast<float>((argb >> 16) & 0xFF) / 255.0f,
+        static_cast<float>((argb >> 8) & 0xFF) / 255.0f,
+        static_cast<float>(argb & 0xFF) / 255.0f,
+        1.0f};
+    reinterpret_cast<FillRectangleFn>(vtable[VtableFillRectangle])(
+        uiContext, &area, &tint, std::clamp(opacity, 0.0f, 1.0f));
+}
+
+// The full screen rectangle in UI coordinates, for anchoring the debug bars.
+bool fullScreenRect(void* uiContext, UiRectangle& out) {
+    if (!uiContext) return false;
+    void** vtable = *reinterpret_cast<void***>(uiContext);
+    if (!vtable || !vtable[VtableGetFullClippingRectangle]) return false;
+    // getFullClippingRectangle() returns the 16-byte struct by value - the
+    // same call huditems::hudMapping makes through its own function-pointer
+    // typedef.
+    using Fn = UiRectangle (*)(void*);
+    const UiRectangle rect = reinterpret_cast<Fn>(vtable[VtableGetFullClippingRectangle])(uiContext);
+    if (!std::isfinite(rect.x0) || !std::isfinite(rect.x1) ||
+        !std::isfinite(rect.y0) || !std::isfinite(rect.y1) ||
+        !(rect.x1 > rect.x0) || !(rect.y1 > rect.y0)) {
+        return false;
+    }
+    out = rect;
+    return true;
+}
+
+// Debug indicator bars, drawn in the same flush pass so they are visible
+// inside the open screen (the Android overlay is hidden while a game screen
+// is open, so it cannot be used for diagnostics either):
+//   white  - a container screen is open (ScreenStateEvent chain works)
+//   yellow - the icon hook saw icon draws this frame
+//   green  - a best piece matched and was captured
+//   cyan   - frame bars were submitted this frame
+void drawDebugBars(void* uiContext, const UiRectangle& screen) {
+    const bool screenOpen = g_screenDepth.load(std::memory_order_acquire) > 0;
+    const struct {
+        bool shown;
+        std::uint32_t color;
+    } bars[] = {
+        {screenOpen, 0xFFFFFFFFu},
+        {g_iconsSeen > 0, 0xFFFFFF00u},
+        {g_capturedCount > 0, 0xFF3CE03Cu},
+        {g_drewThisFrame, 0xFF00E5FFu},
+    };
+    for (std::size_t i = 0; i < std::size(bars); ++i) {
+        if (!bars[i].shown) continue;
+        fillUiRectangle(uiContext, screen.x0 + 8.0f, screen.y0 + 8.0f + 6.0f * i,
+                        24.0f, 2.5f, bars[i].color, 0.9f);
+    }
+}
+
+// MinecraftUIRenderContext::flushImages submits the pending UI image batch.
+// Right after the game flushed its own content, the recorded frames are
+// submitted through fillRectangle and flushed again - the same
+// fill-then-flushImages flow the HUD icon modules' IconPainter uses - so the
+// bars render on top of everything drawn so far, including the open screen.
+void flushImagesDetour(void* uiContext, const void* color, float opacity, const void* material) {
+    if (g_flushImagesOriginal) {
+        g_flushImagesOriginal(uiContext, color, opacity, material);
+    }
+    if (!uiContext || !g_moduleEnabled.load(std::memory_order_acquire)) return;
+
+    const bool debug = g_debugEnabled.load(std::memory_order_acquire);
+    if (g_capturedCount == 0 && !debug) return;
+
+    Snapshot snapshot;
+    {
+        std::lock_guard lock(g_snapshotMutex);
+        snapshot = g_snapshot;
+    }
+
+    bool drew = false;
+    const layout::FrameStyle style{snapshot.thickness, snapshot.padding};
+    for (std::size_t i = 0; i < g_capturedCount && i < g_captured.size(); ++i) {
+        const IconRect& icon = g_captured[i];
+        for (const layout::FrameRect& rect : layout::frameRects(icon.x, icon.y, icon.size, style)) {
+            fillUiRectangle(uiContext, rect.x, rect.y, rect.w, rect.h, snapshot.color, snapshot.opacity);
+            drew = true;
+        }
+    }
+    if (debug) {
+        UiRectangle screen{};
+        if (fullScreenRect(uiContext, screen)) drawDebugBars(uiContext, screen);
+        drew = true;
+    }
+    if (!drew) return;
+
+    g_drewThisFrame = true;
+    // Flush the bars through the game's own image flush, with the same
+    // arguments IconPainter::flushImages uses.
+    if (g_flushImagesOriginal) {
+        static const UiColor white{1.0f, 1.0f, 1.0f, 1.0f};
+        g_flushImagesOriginal(uiContext, &white, 1.0f, &uiFlushMaterial());
+    }
 }
 
 const std::string& containerCollection() {
@@ -217,28 +351,27 @@ BestArmorModule::BestArmorModule()
              "Draws a green frame around the strongest helmet, chestplate, leggings and boots "
              "while the inventory or a container screen is open, so the best of a pile of "
              "armor is visible at a glance.") {
-    // The frames are placed from the game's own icon rendering; there is
-    // nothing to drag in the HUD editor.
+    // The frames are drawn inside the game's own screen rendering; there is
+    // nothing to place in the HUD editor.
     hideInHudEditor = true;
 }
 
 BestArmorModule::~BestArmorModule() {
-    huditems::removeRenderListener(renderListener, this);
     g_moduleEnabled.store(false, std::memory_order_release);
-    g_capturedCount.store(0, std::memory_order_relaxed);
     publishSnapshot(Snapshot{});
 }
 
 void BestArmorModule::onInit() {
     using namespace bedrocktools::events;
 
-    // The shared HUD render pass hands over the frame's coordinate mapping;
-    // the icon renderer signature is what the frames are placed from.
+    // Resolves the item metadata helpers used by the scan (damage values,
+    // inventory access, colors); also installs the shared HUD render hook,
+    // which the other item HUD modules already rely on.
     huditems::initialize();
-    huditems::addRenderListener(renderListener, this);
 
-    // Installed once for the whole session; the detour passes straight
-    // through whenever the module is off or no container screen is open, and
+    // Where the best pieces are drawn: hook the game's GUI item icon
+    // renderer. Installed once for the whole session; the detour passes
+    // straight through whenever the module is off or no screen is open, and
     // chains safely with any other hook on the same function.
     if (!g_renderGuiItemHooked) {
         const std::uintptr_t address = bedrocktools::memory::resolve(
@@ -249,6 +382,22 @@ void BestArmorModule::onInit() {
                 reinterpret_cast<void*>(&renderGuiItemNewDetour),
                 reinterpret_cast<void**>(&g_renderGuiItemNewOriginal));
             g_renderGuiItemHooked = g_renderGuiItemHook != nullptr;
+        }
+    }
+
+    // Where the frames are drawn: hook the game's own UI image flush, so the
+    // fills can be submitted (and flushed) right after the screen content.
+    // The function is resolved from the MinecraftUIRenderContext vtable, the
+    // same table the HUD modules call into at runtime.
+    if (!g_flushImagesHooked) {
+        const std::uintptr_t address = pl::memory::resolveVtableFunction(
+            "24MinecraftUIRenderContext", VtableFlushImages, MinecraftLibrary);
+        if (address != 0) {
+            g_flushImagesHook = bedrocktools::hooks::install(
+                reinterpret_cast<void*>(address),
+                reinterpret_cast<void*>(&flushImagesDetour),
+                reinterpret_cast<void**>(&g_flushImagesOriginal));
+            g_flushImagesHooked = g_flushImagesHook != nullptr;
         }
     }
 
@@ -268,70 +417,25 @@ void BestArmorModule::onInit() {
 }
 
 void BestArmorModule::onEnable() {
-    g_capturedCount.store(0, std::memory_order_relaxed);
     g_moduleEnabled.store(true, std::memory_order_release);
+    g_debugEnabled.store(m_debug, std::memory_order_release);
     m_forceScan = true;
 }
 
 void BestArmorModule::onDisable() {
     g_moduleEnabled.store(false, std::memory_order_release);
-    g_capturedCount.store(0, std::memory_order_relaxed);
     publishSnapshot(Snapshot{});
-    // Clear the overlay immediately; onFrame stops running for disabled
-    // modules, so this is the only chance to remove a frame that is on
-    // screen while the module is turned off.
+    // Clear any overlay commands an older build of this module may have left.
     pl::modmenu::submitDrawCommands(moduleId, std::span<const pl::modmenu::DrawCommand>{});
 }
 
 void BestArmorModule::onFrame() {
-    // Runs at the frame's swap, after the screen drew its icons: everything
-    // captureHighlight recorded for this frame becomes overlay draw commands,
-    // which the Android HUD overlay composits on top of the open screen.
-    std::vector<pl::modmenu::DrawCommand> commands;
-    const std::size_t count = g_capturedCount.load(std::memory_order_acquire);
-    const bool screenOpen = g_screenDepth.load(std::memory_order_acquire) > 0;
-    if (count > 0 && screenOpen) {
-        Snapshot snapshot;
-        {
-            std::lock_guard lock(g_snapshotMutex);
-            snapshot = g_snapshot;
-        }
-        const std::uint32_t color = huditems::withOpacity(snapshot.color, snapshot.opacity);
-        commands.reserve(count);
-        for (std::size_t i = 0; i < count && i < g_captured.size(); ++i) {
-            pl::modmenu::DrawCommand command;
-            command.type = pl::modmenu::DrawCommandType::RectFilled;
-            command.x = g_captured[i].x;
-            command.y = g_captured[i].y;
-            command.w = g_captured[i].w;
-            command.h = g_captured[i].h;
-            command.color = color;
-            commands.push_back(std::move(command));
-        }
-    }
-    const std::size_t submitted = commands.size();
-    g_capturedCount.store(0, std::memory_order_release);
-    if (m_debug && screenOpen) {
-        // Diagnostic: how many frame bars the icon hook captured this frame.
-        // A constant 0 means this build does not draw screen icons through
-        // the hooked ItemRenderer function; bars > 0 without a visible frame
-        // would point at the overlay instead.
-        pl::modmenu::DrawCommand text;
-        text.type = pl::modmenu::DrawCommandType::Text;
-        text.x = 16.0f;
-        text.y = 60.0f;
-        text.size = 14.0f;
-        text.color = 0xFFFFFFFFu;
-        text.text = "Best Armor: " + std::to_string(submitted / kBarsPerIcon) + " icons captured";
-        commands.push_back(std::move(text));
-    }
-    pl::modmenu::submitDrawCommands(moduleId, commands);
-}
-
-void BestArmorModule::renderNative(void* context, void* client) {
-    (void)client;
-    if (!context) return;
-    g_hudMapping = huditems::hudMapping(context);
+    // The frame ended (swap): forget this frame's captures. The next frame's
+    // screen rendering fills them again. Runs on the render thread, the same
+    // thread the two detours run on.
+    g_capturedCount = 0;
+    g_iconsSeen = 0;
+    g_drewThisFrame = false;
 }
 
 void BestArmorModule::onClientUpdate(const bedrocktools::events::ClientInstanceUpdateEvent& event) {
@@ -363,7 +467,7 @@ void BestArmorModule::onScreenState(const bedrocktools::events::ScreenStateEvent
     g_screenDepth.store(m_depth, std::memory_order_release);
     if (m_depth == 0 || event.controller == m_controller) {
         // The screen the slots were read from is gone; its controller must
-        // not be touched anymore, and no frame may linger.
+        // not be touched anymore, and nothing may be highlighted.
         m_controller = nullptr;
         publishSnapshot(Snapshot{});
     }
@@ -371,7 +475,7 @@ void BestArmorModule::onScreenState(const bedrocktools::events::ScreenStateEvent
 
 void BestArmorModule::scan() {
     std::array<layout::Candidate, kMaxCandidates> candidates{};
-    std::array<void*, kMaxCandidates> stacks{};
+    std::array<BestEntry, kMaxCandidates> entries{};
     std::size_t count = 0;
 
     const auto addStack = [&](void* stackPtr) {
@@ -389,9 +493,10 @@ void BestArmorModule::scan() {
         layout::ArmorStats stats;
         stats.tier = layout::armorMaterialTier(name);
         stats.maxDamage = stack.maxDamage();
-        stats.damage = huditems::stackDamage(stackPtr);
+        const int damage = huditems::stackDamage(stackPtr);
+        stats.damage = damage;
         candidates[count] = layout::Candidate{type, layout::armorScore(stats), true};
-        stacks[count] = stackPtr;
+        entries[count] = BestEntry{huditems::stackItem(stackPtr), damage};
         ++count;
     };
 
@@ -430,7 +535,7 @@ void BestArmorModule::scan() {
         const layout::TypeSummary& summary = selection.types[type];
         if (summary.best < 0) continue;
         if (m_onlyWhenMultiple && summary.count < 2) continue;
-        snapshot.stacks[type] = stacks[static_cast<std::size_t>(summary.best)];
+        snapshot.best[type] = entries[static_cast<std::size_t>(summary.best)];
     }
     publishSnapshot(snapshot);
 }
@@ -491,8 +596,8 @@ void BestArmorModule::onMenuRegistered() {
                            "Material decides first (leather < copper < gold < chainmail < iron < "
                            "turtle < diamond < netherite); two pieces of the same material are "
                            "separated by remaining durability. Enchantments are not counted yet. "
-                           "The frame is placed from the game's own icon rendering and drawn on "
-                           "top of the screen, so it follows any GUI scale and layout.";
+                           "The frame is drawn inside the game's own screen rendering, so it "
+                           "follows any GUI scale and layout.";
         schema.node(std::move(info));
 
         auto equipped = node("m_includeEquipped", "Compare Worn Armor", "rules", ConfigControlTypeV2::Toggle);
@@ -515,12 +620,14 @@ void BestArmorModule::onMenuRegistered() {
                                  "and frames the best pieces there.";
         schema.node(std::move(containers));
 
-        auto debug = node("m_debug", "Debug Capture Counter", "rules", ConfigControlTypeV2::Toggle);
+        auto debug = node("m_debug", "Debug Indicators", "rules", ConfigControlTypeV2::Toggle);
         debug.section = "rules_screens";
         debug.advanced = true;
-        debug.description = "Diagnostic aid: shows how many icons the renderer hook captured "
-                            "while a screen is open. A constant 0 means this game build does "
-                            "not route screen icons through the hooked function.";
+        debug.description = "Diagnostic aid: draws small colored bars in the top-left corner of "
+                            "the screen - white: a screen is open, yellow: the icon hook sees "
+                            "icons, green: a best piece matched, cyan: frames were drawn. Tells "
+                            "apart a build that does not route screen icons through the hooked "
+                            "renderer from other problems.";
         schema.node(std::move(debug));
     }
     section("activation", "Shortcut", "rules");
@@ -542,6 +649,8 @@ void BestArmorModule::loadConfig(const nlohmann::json& json) {
     if (json.contains("m_includeEquipped")) m_includeEquipped = json["m_includeEquipped"].get<bool>();
     if (json.contains("m_onlyWhenMultiple")) m_onlyWhenMultiple = json["m_onlyWhenMultiple"].get<bool>();
     if (json.contains("m_containers")) m_containers = json["m_containers"].get<bool>();
+    if (json.contains("m_debug")) m_debug = json["m_debug"].get<bool>();
+    g_debugEnabled.store(m_debug, std::memory_order_release);
     // Apply the (possibly new) frame style to an already open screen.
     m_forceScan = true;
 }
