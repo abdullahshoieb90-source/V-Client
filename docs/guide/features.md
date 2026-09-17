@@ -35,6 +35,7 @@ V Client also ships a small set of native modules inside the app itself, vendore
 - **Fog Color** – tints the world fog, either a solid color or an animated rainbow.
 - **Inventory HUD** – shows your inventory grid on the HUD without opening the inventory, with stack counts, durability bars and slot backgrounds.
 - **Armor HUD** – shows your armor and offhand on the HUD, with durability numbers and a horizontal layout option.
+- **Best Armor** – draws a green frame around the strongest helmet, chestplate, leggings and boots on the open inventory/container screen (material decides first, remaining durability second), so the best of a pile of armor is visible at a glance; the frame color, thickness and what gets compared are configurable.
 - **Crosshair** – replaces the vanilla crosshair with configurable shapes, colors, size, outline and a hit indicator.
 - **Keystrokes** – shows your W/A/S/D, jump and sneak presses plus LMB/RMB presses with mouse CPS counters on the HUD, with a configurable color, rounded keys and a rainbow option.
 - **Ping Counter** – displays the current server ping on the HUD, with an optional background box.

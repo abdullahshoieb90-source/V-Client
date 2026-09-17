@@ -28,6 +28,7 @@ set(VMODS_SOURCES
         src/launcher/ModuleMenu.cpp
         src/modules/ModuleRegistry.cpp
         src/modules/hud/armorhud.cpp
+        src/modules/hud/bestarmor.cpp
         src/modules/hud/crosshair.cpp
         src/modules/hud/huditems.cpp
         src/modules/hud/inventoryhud.cpp

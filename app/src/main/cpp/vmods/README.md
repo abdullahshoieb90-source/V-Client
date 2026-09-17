@@ -9,6 +9,7 @@ game launch:
 | **Hitbox** | Draws configurable hitboxes around actors (visual only, client-side). |
 | **Inventory HUD** | Shows the 27-slot inventory grid on the HUD without opening the inventory, with stack counts, durability bars and slot backgrounds. |
 | **Armor HUD** | Draws helmet, chestplate, leggings, boots and offhand on the HUD, with durability numbers, slot backgrounds and a horizontal layout option. |
+| **Best Armor** | Frames the strongest helmet, chestplate, leggings and boots with a green outline right inside the open inventory/container screen, so the best of a pile of armor is visible at a glance. |
 | **Crosshair** | Replaces the vanilla crosshair with configurable shapes, colors, size, thickness, outline, RGB animation, hit indicator and third-person visibility. |
 | **Nametag** | Shows your own nametag while playing in third-person view. |
 | **Fullbright** | Removes darkness by setting the game's light level to maximum everywhere. |
@@ -151,3 +152,31 @@ registers it with the preloader via the standard
 `ModManager.initializeLoadedMod` path. The modules then appear in the same
 in-game mod menu as user-installed native mods, with persistent per-module
 configuration under `<files>/builtinmods/VClientMods/config/config.json`.
+
+## Best Armor
+
+`src/modules/hud/bestarmor.{hpp,cpp}` is a V Client original. While a
+container screen is open (the player's own inventory screen included), the
+module scans the slots that screen shows on the game thread - the player's
+inventory grid, the worn armor and, for storage containers, the container
+side - and publishes the strongest stack of each armor type. Ranking lives in
+the Minecraft-free `bestarmor_layout.hpp` (material tier first, remaining
+durability second, max-damage fallback for addon materials), so it is covered
+by host unit tests.
+
+The frames are placed from the game's own icon rendering and drawn as
+launcher overlay commands:
+`ItemRenderer::renderGuiItemNew` - the function that draws every GUI item
+icon, already resolved for the HUD icon modules - is hooked, and when one of
+the published stacks is drawn, the icon's position and size are captured. The
+shared `HudCameraRenderer::render` pass provides the coordinate mapping
+between the game's UI coordinates and the launcher overlay's pixels (the same
+mapping the HUD icon modules paint through), so the captured rectangles
+convert exactly into overlay space at any GUI scale and in every screen
+layout, with no hardcoded position math. The bars themselves are submitted
+as `RectFilled` overlay draw commands (like the Crosshair module's shapes),
+which the Android HUD overlay composits on top of the open screen - always
+visible, and with none of the draw-order/flushing pitfalls of drawing inside
+the game's UI mesh. When the icon renderer signature or the item name
+resolver is unavailable in a build, the module draws nothing (fail closed,
+like ChestStealer's availability probe).
