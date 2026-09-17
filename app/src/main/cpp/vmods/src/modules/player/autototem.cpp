@@ -3,6 +3,7 @@
 #include "../hud/huditems.hpp"
 #include "core/GameHooks.hpp"
 #include "core/InventoryAccess.hpp"
+#include "launcher/KeyInjection.hpp"
 
 #include <bedrocktools/events/EventBus.hpp>
 #include <bedrocktools/events/ClientInstanceUpdateEvent.hpp>
@@ -13,10 +14,9 @@
 #include <bedrocktools/sdk/Memory.hpp>
 #include <bedrocktools/sdk/Offsets.hpp>
 #include <bedrocktools/sdk/client/ContainerScreenController.hpp>
-#include <bedrocktools/sdk/world/Actor.hpp>
+#include <bedrocktools/sdk/offsets/World.hpp>
 
 #include <algorithm>
-#include <array>
 #include <cctype>
 #include <chrono>
 #include <cmath>
@@ -60,11 +60,6 @@ const std::string& offhandCollection() {
     return collection;
 }
 
-const std::string& containerCollection() {
-    static const std::string collection(ContainerScreenController::ContainerCollection);
-    return collection;
-}
-
 constexpr int kHotbarSlotCount = 9;
 constexpr int kMainInventorySlotCount = 27;
 
@@ -77,14 +72,6 @@ InventorySource inventorySource(const int logicalSlot) {
     if (logicalSlot < 0 || logicalSlot >= kHotbarSlotCount + kMainInventorySlotCount) return {};
     if (logicalSlot < kHotbarSlotCount) return {&hotbarCollection(), logicalSlot};
     return {&inventoryCollection(), logicalSlot - kHotbarSlotCount};
-}
-
-bool screenShowsNoItems(const ContainerScreenController& controller) {
-    const std::string& collection = containerCollection();
-    for (int slot = 0; slot < ContainerScreenController::MaxContainerSlots; ++slot) {
-        if (!controller.stack(collection, slot).empty()) return false;
-    }
-    return true;
 }
 
 void* localPlayer() {
@@ -100,19 +87,60 @@ void* localPlayer() {
 float playerHealth(void* player) {
     if (!player) return 20.0f;
     const auto playerAddr = reinterpret_cast<std::uintptr_t>(player);
+    if (playerAddr < 0x1000 || (playerAddr % alignof(void*)) != 0) return 20.0f;
 
-    const auto attrPtr = *reinterpret_cast<const std::uintptr_t*>(playerAddr + off::Mob::mHealthAttribute);
-    if (attrPtr > 0x1000 && (attrPtr % alignof(float)) == 0) {
-        const float val = *reinterpret_cast<const float*>(attrPtr + off::AttributeInstance::mCurrentValue);
-        if (std::isfinite(val) && val >= 0.0f && val <= 1000.0f) {
-            return val;
+    auto extractHealthFromItem = [](const void* item) -> float {
+        if (!item) return -1.0f;
+        const auto itemAddr = reinterpret_cast<std::uintptr_t>(item);
+        if (itemAddr < 0x1000 || (itemAddr % alignof(void*)) != 0) return -1.0f;
+
+        const auto id = *reinterpret_cast<const std::uint16_t*>(itemAddr + off::DataItem::mId);
+        if (id != off::ActorDataIds::Health) return -1.0f;
+
+        const auto type = *reinterpret_cast<const std::uint8_t*>(itemAddr + off::DataItem::mType);
+        if (type == off::DataItem::IntType) {
+            const int val = *reinterpret_cast<const int*>(itemAddr + off::DataItem::mValue);
+            return static_cast<float>(val);
+        }
+        if (type == off::DataItem::FloatType) {
+            const float val = *reinterpret_cast<const float*>(itemAddr + off::DataItem::mValue);
+            if (std::isfinite(val) && val >= 0.0f && val <= 1000.0f) {
+                return val;
+            }
+        }
+        if (type == off::DataItem::ShortType) {
+            const short val = *reinterpret_cast<const short*>(itemAddr + off::DataItem::mValue);
+            return static_cast<float>(val);
+        }
+        return -1.0f;
+    };
+
+    // Check 1: Actor::mEntityData as pointer to SynchedActorData
+    const auto wrapperAddr = playerAddr + off::Actor::mEntityData;
+    const auto synchedDataPtr = *reinterpret_cast<const std::uintptr_t*>(wrapperAddr);
+    if (synchedDataPtr > 0x1000 && (synchedDataPtr % alignof(void*)) == 0) {
+        const auto beginPtr = *reinterpret_cast<const std::uintptr_t*>(synchedDataPtr);
+        const auto endPtr = *reinterpret_cast<const std::uintptr_t*>(synchedDataPtr + sizeof(void*));
+        if (beginPtr > 0x1000 && endPtr >= beginPtr && (beginPtr % alignof(void*)) == 0) {
+            const std::size_t count = (endPtr - beginPtr) / sizeof(void*);
+            if (count > off::ActorDataIds::Health && count <= 256) {
+                const auto itemPtr = reinterpret_cast<const void* const*>(beginPtr)[off::ActorDataIds::Health];
+                const float h = extractHealthFromItem(itemPtr);
+                if (h >= 0.0f) return h;
+            }
         }
     }
 
-    const float inlineVal = *reinterpret_cast<const float*>(
-        playerAddr + off::Mob::mHealthAttribute + off::AttributeInstance::mCurrentValue);
-    if (std::isfinite(inlineVal) && inlineVal >= 0.0f && inlineVal <= 1000.0f) {
-        return inlineVal;
+    // Check 2: Actor::mEntityData as embedded std::vector
+    const auto embedBegin = *reinterpret_cast<const std::uintptr_t*>(wrapperAddr);
+    const auto embedEnd = *reinterpret_cast<const std::uintptr_t*>(wrapperAddr + sizeof(void*));
+    if (embedBegin > 0x1000 && embedEnd >= embedBegin && (embedBegin % alignof(void*)) == 0) {
+        const std::size_t count = (embedEnd - embedBegin) / sizeof(void*);
+        if (count > off::ActorDataIds::Health && count <= 256) {
+            const auto itemPtr = reinterpret_cast<const void* const*>(embedBegin)[off::ActorDataIds::Health];
+            const float h = extractHealthFromItem(itemPtr);
+            if (h >= 0.0f) return h;
+        }
     }
 
     return 20.0f;
@@ -120,17 +148,8 @@ float playerHealth(void* player) {
 
 bool isStackEmpty(const void* stack) {
     if (!stack) return true;
-    const auto valid = *reinterpret_cast<const std::uint8_t*>(
-        reinterpret_cast<const std::byte*>(stack) + off::Inventory::ItemStackValid);
-    if (!valid) return true;
-    const auto count = *reinterpret_cast<const std::uint8_t*>(
-        reinterpret_cast<const std::byte*>(stack) + off::Inventory::ItemStackCount);
-    if (count == 0) return true;
-    const void* counter = *reinterpret_cast<const void* const*>(
-        reinterpret_cast<const std::byte*>(stack) + off::Inventory::ItemStackItemCounter);
-    if (!counter) return true;
-    const void* item = *reinterpret_cast<const void* const*>(counter);
-    return item == nullptr;
+    return huditems::stackItem(const_cast<void*>(stack)) == nullptr ||
+           huditems::stackCount(const_cast<void*>(stack)) == 0;
 }
 
 bool isTotem(void* stack) {
@@ -254,43 +273,48 @@ void AutoTotemModule::stepInGame(void* player) {
     const TimePoint now = Clock::now();
     if (now < m_nextStepAt) return;
 
+    // 1. Offhand check: if offhand already has a totem, the player is protected.
+    // In Minecraft Bedrock, an offhand totem pops on lethal damage.
+    const huditems::EquipmentStacks equipped = huditems::getEquipmentStacks(player);
+    if (equipped.offhand && !isStackEmpty(equipped.offhand) && isTotem(equipped.offhand)) {
+        return;
+    }
+
+    // 2. Health check: if "Only When Low Health" is enabled, verify threshold
     if (m_onlyWhenLowHealth) {
         const float health = playerHealth(player);
-        if (health > static_cast<float>(clampedHealthThreshold())) return;
+        if (health > static_cast<float>(clampedHealthThreshold())) {
+            return;
+        }
     }
 
-    const huditems::EquipmentStacks equipped = huditems::getEquipmentStacks(player);
-    void* offhandStack = equipped.offhand;
-    if (!offhandStack) return;
-
-    if (!isStackEmpty(offhandStack) && isTotem(offhandStack)) {
-        return;
-    }
-    if (!m_replaceOffhand && !isStackEmpty(offhandStack)) {
+    // 3. If main hand is already holding a totem, player is protected.
+    if (equipped.mainhand && !isStackEmpty(equipped.mainhand) && isTotem(equipped.mainhand)) {
         return;
     }
 
+    // 4. Search hotbar (slots 0..8) for a totem
     const huditems::ContainerSlots inventory = huditems::playerInventory(player);
-    if (!inventory) return;
+    if (!inventory || inventory.count < 9) return;
 
-    void* sourceStack = nullptr;
-    for (std::size_t i = 0; i < inventory.count; ++i) {
+    int hotbarTotemSlot = -1;
+    for (int i = 0; i < 9 && i < static_cast<int>(inventory.count); ++i) {
         void* s = inventory.stack(i);
         if (s && !isStackEmpty(s) && isTotem(s)) {
-            sourceStack = s;
+            hotbarTotemSlot = i;
             break;
         }
     }
 
-    if (!sourceStack) return;
-
-    std::array<std::byte, off::Inventory::ItemStackSize> temp;
-    std::memcpy(temp.data(), sourceStack, off::Inventory::ItemStackSize);
-    std::memcpy(sourceStack, offhandStack, off::Inventory::ItemStackSize);
-    std::memcpy(offhandStack, temp.data(), off::Inventory::ItemStackSize);
-
-    m_lastTotemTime = now;
-    m_nextStepAt = now + std::chrono::milliseconds(clampedDelayMs());
+    if (hotbarTotemSlot >= 0) {
+        // Switch to the hotbar totem slot using key injection ('1'..'9' -> ASCII 49..57).
+        // This invokes the game's native hotbar selection and dispatches
+        // MobEquipmentPacket to the server, ensuring full server-authoritative hold.
+        // On fatal damage, the totem in the main hand will pop and prevent death.
+        bedrocktools::launcher::injectGameKey('1' + hotbarTotemSlot);
+        m_lastTotemTime = now;
+        m_nextStepAt = now + std::chrono::milliseconds(clampedDelayMs());
+    }
 }
 
 void AutoTotemModule::stepScreen() {
@@ -303,58 +327,66 @@ void AutoTotemModule::stepScreen() {
     if (now < m_nextStepAt) return;
 
     const ContainerScreenController controller(m_controller);
-    if (!screenShowsNoItems(controller)) {
-        resetSession();
-        return;
-    }
 
     if (m_onlyWhenLowHealth) {
         const float health = playerHealth(player);
         if (health > static_cast<float>(clampedHealthThreshold())) return;
     }
 
+    // 1. First priority: ensure offhand has a totem
     ItemStack offhandStack = controller.stack(offhandCollection(), 0);
-    if (!offhandStack.empty() && isTotem(offhandStack.handle())) {
-        return;
-    }
-    if (!m_replaceOffhand && !offhandStack.empty()) {
-        return;
+    const bool offhandHasTotem = !offhandStack.empty() && isTotem(offhandStack.handle());
+
+    if (!offhandHasTotem && (m_replaceOffhand || offhandStack.empty())) {
+        int foundSlot = -1;
+        InventorySource foundSource;
+        for (int slot = 0; slot < InventorySlotCount; ++slot) {
+            const InventorySource source = inventorySource(slot);
+            if (!source.collection) continue;
+
+            ItemStack stack = controller.stack(*source.collection, source.index);
+            if (!stack.empty() && isTotem(stack.handle())) {
+                foundSlot = slot;
+                foundSource = source;
+                break;
+            }
+        }
+
+        if (foundSlot >= 0 && foundSource.collection) {
+            const bool hadOffhand = !offhandStack.empty();
+            if (controller.selectSlot(*foundSource.collection, foundSource.index)) {
+                if (controller.selectSlot(offhandCollection(), 0)) {
+                    if (hadOffhand) {
+                        controller.selectSlot(*foundSource.collection, foundSource.index);
+                    }
+                    m_lastTotemTime = now;
+                    m_nextStepAt = now + std::chrono::milliseconds(clampedDelayMs());
+                    return;
+                }
+            }
+        }
     }
 
-    const huditems::EquipmentStacks equipped = huditems::getEquipmentStacks(player);
-    if (equipped.offhand && !isStackEmpty(equipped.offhand) && isTotem(equipped.offhand)) {
-        return;
-    }
-
-    int foundSlot = -1;
-    InventorySource foundSource;
-    for (int slot = 0; slot < InventorySlotCount; ++slot) {
-        const InventorySource source = inventorySource(slot);
-        if (!source.collection) continue;
-
-        ItemStack stack = controller.stack(*source.collection, source.index);
+    // 2. Second priority: ensure hotbar has at least one totem (if inventory has one)
+    bool hotbarHasTotem = false;
+    for (int i = 0; i < kHotbarSlotCount; ++i) {
+        ItemStack stack = controller.stack(hotbarCollection(), i);
         if (!stack.empty() && isTotem(stack.handle())) {
-            foundSlot = slot;
-            foundSource = source;
+            hotbarHasTotem = true;
             break;
         }
     }
 
-    if (foundSlot < 0 || !foundSource.collection) return;
-
-    bool success = false;
-    if (controller.selectSlot(*foundSource.collection, foundSource.index)) {
-        if (controller.selectSlot(offhandCollection(), 0)) {
-            controller.selectSlot(*foundSource.collection, foundSource.index);
-            success = true;
+    if (!hotbarHasTotem) {
+        for (int i = 0; i < kMainInventorySlotCount; ++i) {
+            ItemStack stack = controller.stack(inventoryCollection(), i);
+            if (!stack.empty() && isTotem(stack.handle())) {
+                if (controller.autoPlace(inventoryCollection(), i)) {
+                    m_lastTotemTime = now;
+                    m_nextStepAt = now + std::chrono::milliseconds(clampedDelayMs());
+                    return;
+                }
+            }
         }
-    }
-    if (!success) {
-        success = controller.autoPlace(*foundSource.collection, foundSource.index);
-    }
-
-    if (success) {
-        m_lastTotemTime = now;
-        m_nextStepAt = now + std::chrono::milliseconds(clampedDelayMs());
     }
 }
