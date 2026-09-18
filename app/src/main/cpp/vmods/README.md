@@ -21,7 +21,7 @@ game launch:
 | **Reach Counter** | Displays the reach distance of your last attack on the HUD. |
 | **AutoSprint** | Holds Minecraft's native sprint input for you, so you keep sprinting without holding the button. |
 | **ChestStealer** | Quick-moves items from an opened storage container (chest, barrel, shulker box, hopper, dispenser, dropper), with independently selectable **Blocks**, **Armor**, **Tools**, and **Other Items** types plus **Auto Close** and a move **Delay**. Armor can be narrowed down to the strongest piece of each slot (**Best Armor Only**) and to pieces that beat what you already wear (**Armor Upgrade Only**). |
-| **AutoArmor** | Equips the strongest armor piece of every slot from the inventory while your own inventory screen is open, using the game's own quick-move - the call a shift-click makes, which routes a wearable item into the armor slot it belongs to. A worn piece it beats is taken off first (a quick-move never replaces an occupied armor slot). Every move is confirmed against the screen and the player's slots before it is made and verified afterwards. Move **Delay**, **Include Hotbar**, **Swap Worn Armor** (only fill empty slots when off), **Keep Elytra** and **Debug Log**; the module also draws its state and its last action on the HUD while **Debug Log** is on. |
+| **AutoArmor** | Equips the strongest armor piece of every slot from your own inventory screen, using the game's own quick-move - the call a shift-click makes, which routes a wearable item into the armor slot it belongs to. A worn piece it beats is taken off first (a quick-move never replaces an occupied armor slot). Every move is confirmed against the screen and the player's slots before it is made and verified afterwards; only pieces in the inventory grid are moved, and armor in the hotbar is reported with an instruction instead. Move **Delay**, **Swap Worn Armor** (only fill empty slots when off), **Keep Elytra** and **Debug Log**; the module also draws its state and its last action on the HUD while **Debug Log** is on. |
 
 ## Provenance
 
@@ -152,28 +152,36 @@ already exist here:
   screen binds the player's side too but means "move it into the container" (and
   does not bind the armor slots at all). The screen is recognized by two signals
   that need no vtable slot and no hard-coded name - whether it binds the
-  `armor_items` collection, and the class name the compiler wrote in front of
-  the live object's vtable - so a storage screen is never acted on and an
+  `armor_items` collection, and the class name the compiler wrote in front of the
+  live object's vtable - so a storage screen is never acted on and an
   unrecognized one is logged and left alone.
   The move is the game's own quick-move, one per **Delay** (250 ms by default,
   1-1000 ms):
   `ContainerScreenController::_handleAutoPlace(amount, collection, index)`,
   resolved from the launcher's signature table - the same call ChestStealer
-  ships with. **The module never hands that call a collection and index it has
-  not just read back**: the game's auto-place dereferences its slot lookup
-  without a null check, so the piece is first looked up on the screen (a
-  candidate list of the inventory collection with and without the hotbar offset,
-  then the hotbar's own collection) and the move is only made when the screen
-  reports that piece in that slot. A quick-move never replaces an occupied armor
-  slot (the armor container answers "no" to `_canSet` for a filled one), so a
-  worn piece a candidate beats is taken off first with the same call on the
-  `armor_items` slot, once the screen has been asked whether it still shows that
-  piece there and a free inventory stack exists for it to land in.
-  An earlier build also tried the screen's cursor calls
-  (`_handleTakeHalf`/`_handlePlaceAll`) as a second route and located them by
-  scanning the vtable for the entry that calls the quick-move; those two do not
-  share one argument list, so calling them that way **crashed the game** as soon
-  as the route was used. That route is gone.
+  ships with. **The module only ever hands that call a collection, an index and a
+  piece it has just read back from the screen**: the game's auto-place
+  dereferences its slot lookup without a null check, and it looks the collection
+  up in a map that only holds the ones the screen registered (a missing entry
+  takes the game down), so the piece is looked up in `inventory_items` - the
+  collection ChestStealer also moves items with - and the move is made only when
+  the screen reports that exact piece in that exact slot.
+  A quick-move never replaces an occupied armor slot (the armor container answers
+  "no" to `_canSet` for a filled one), so a swap is two moves: the worn piece
+  comes off first with the same call on the `armor_items` slot - the step the
+  working implementations of this feature use for exactly that - and only after
+  the screen has reported that worn piece in that slot and a free inventory stack
+  exists for it to land in.
+  **Only pieces in the inventory grid are moved.** The hotbar is a collection of
+  its own, and the game's quick-move does not take it here: a call on it took the
+  game down on a device (its auto-place order is not registered for that
+  collection in this screen). A piece in the hotbar is therefore reported on the
+  HUD - "move it into your inventory and it will be worn" - and the module goes
+  on equipping whatever the inventory itself holds. An earlier build also tried
+  the screen's cursor calls (`_handleTakeHalf`/`_handlePlaceAll`) as a second
+  route, located by scanning the vtable for the entry that calls the quick-move;
+  those two do not share one argument list, so calling them that way crashed the
+  game and the route is gone.
   The module never calls into the game from an event - opening, closing and
   tapping a screen only record state, so the game's own click and teardown paths
   are never re-entered - and a move is issued only after the inventory has been
@@ -184,8 +192,7 @@ already exist here:
   The candidate is picked with the same material/durability comparison
   ChestStealer uses (the armor rules live in `cheststealer.hpp` so both modules
   share one definition), a worn elytra is kept unless **Keep Elytra** is turned
-  off, **Swap Worn Armor** turns the take-off step off entirely, and **Include
-  Hotbar** decides whether hotbar pieces take part. When a build
+  off, and **Swap Worn Armor** turns the take-off step off entirely. When a build
   does not let the module read item identifiers at all, it fills empty armor
   slots only and says so. Every decision - which screen was recognized, what the
   best piece is, each move that is issued, whether it landed and why the module

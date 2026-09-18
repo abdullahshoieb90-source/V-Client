@@ -60,6 +60,12 @@ struct ContainerSlotSelectedEvent;
 // occupied by that piece. If a build does not let the module read item
 // identifiers at all, it fills empty armor slots only and says so.
 //
+// Only pieces in the player's inventory grid are moved. The hotbar is a
+// collection of its own and the game's quick-move does not take it here - a call
+// on it took the game down on a device - so a piece in the hotbar is reported to
+// the player (one line on the HUD, one in the log) instead of being moved, and
+// the module goes on equipping what the inventory itself holds.
+//
 // What happens is written to logcat under the "AutoArmor" tag and, while "Debug
 // Log" is on, drawn as a two-line status under the mod menu's HUD overlay, so a
 // build that behaves differently can be diagnosed from what it says.
@@ -160,9 +166,9 @@ private:
     // The strongest piece the inventory holds that is worth a move. Reads only.
     bool findCandidate(const WornArmor& worn, void* player, Candidate& candidate) const;
 
-    // Is the screen showing a piece in the hotbar at all? Used to explain the
-    // "nothing to equip" case when Include Hotbar is off, since the hotbar is
-    // where a player's spare armor often sits.
+    // Does the player's hotbar hold a wearable piece? What is in the hotbar
+    // cannot be moved by the module (see the class comment), so this is what
+    // turns "nothing to equip" into an instruction the player can act on.
     bool hotbarHoldsArmor(void* player) const;
 
     // Which collection of the screen holds the inventory stack `stackIndex`, and
@@ -194,10 +200,6 @@ private:
 
     // Pause between two moves, in milliseconds. A swap is two moves.
     int m_delayMs = 250;
-    // Look at the hotbar as well as the inventory grid. Every move is confirmed
-    // with the screen before it is made, so a build whose hotbar collection
-    // cannot be used answers "no" instead of being called blindly.
-    bool m_includeHotbar = true;
     // Take a weaker worn piece off to make room for a better one.
     bool m_swapWorn = true;
     // Never replace a worn elytra with a chestplate.
@@ -218,6 +220,8 @@ private:
     // This build does not let the module read item identifiers.
     bool m_namesUnreadable = false;
     bool m_digestLogged = false;
+    // The "move it out of the hotbar" instruction was logged for this screen.
+    bool m_hotbarNoticed = false;
     void* m_controller = nullptr;
 
     TimePoint m_nextStepAt{};

@@ -309,18 +309,15 @@ void AutoArmorModule::loadConfig(const nlohmann::json& json) {
     Module::loadConfig(json);
 
     int delay = m_delayMs;
-    bool includeHotbar = m_includeHotbar;
     bool swapWorn = m_swapWorn;
     bool keepElytra = m_keepElytra;
     bool debugLog = m_debugLog;
     if (json.contains("delay")) delay = std::clamp(json["delay"].get<int>(), kMinDelayMs, kMaxDelayMs);
-    if (json.contains("includeHotbar")) includeHotbar = json["includeHotbar"].get<bool>();
     if (json.contains("swapWorn")) swapWorn = json["swapWorn"].get<bool>();
     if (json.contains("keepElytra")) keepElytra = json["keepElytra"].get<bool>();
     if (json.contains("debugLog")) debugLog = json["debugLog"].get<bool>();
 
-    if (delay != m_delayMs || includeHotbar != m_includeHotbar || swapWorn != m_swapWorn ||
-        keepElytra != m_keepElytra) {
+    if (delay != m_delayMs || swapWorn != m_swapWorn || keepElytra != m_keepElytra) {
         // Start over with the new rules: nothing is in flight, so the next step
         // only looks at the game state.
         m_issued = IssuedMove{};
@@ -329,7 +326,6 @@ void AutoArmorModule::loadConfig(const nlohmann::json& json) {
         m_failedKey.clear();
     }
     m_delayMs = delay;
-    m_includeHotbar = includeHotbar;
     m_swapWorn = swapWorn;
     m_keepElytra = keepElytra;
     m_debugLog = debugLog;
@@ -338,7 +334,6 @@ void AutoArmorModule::loadConfig(const nlohmann::json& json) {
 void AutoArmorModule::saveConfig(nlohmann::json& json) {
     Module::saveConfig(json);
     json["delay"] = clampedDelayMs();
-    json["includeHotbar"] = m_includeHotbar;
     json["swapWorn"] = m_swapWorn;
     json["keepElytra"] = m_keepElytra;
     json["debugLog"] = m_debugLog;
@@ -372,6 +367,7 @@ void AutoArmorModule::onScreenState(const bedrocktools::events::ScreenStateEvent
     m_inventoryScreen = false;
     m_armorBound = false;
     m_digestLogged = false;
+    m_hotbarNoticed = false;
     m_snapshot = Snapshot{};
     m_issued = IssuedMove{};
     m_repeats = 0;
@@ -548,12 +544,20 @@ void AutoArmorModule::step() {
             m_digestLogged = true;
             logInventoryDigest(player);
         }
-        if (!m_includeHotbar && hotbarHoldsArmor(player)) {
-            if (m_statusState != "stopped") {
-                setStatus("working (Include Hotbar is off)", "your armor is in the hotbar");
+        if (m_statusState != "stopped") {
+            if (hotbarHoldsArmor(player)) {
+                // What is in the hotbar cannot be moved by the module, so say
+                // what to do about it instead of going quiet.
+                if (!m_hotbarNoticed) {
+                    m_hotbarNoticed = true;
+                    logLine(ANDROID_LOG_WARN,
+                            "AutoArmor: the hotbar holds armor, which this module does not move - "
+                            "move it into the inventory and it will be worn");
+                }
+                setStatus("working", "armor in your hotbar: move it into your inventory");
+            } else {
+                setStatus("working", "nothing left to equip");
             }
-        } else if (m_statusState != "stopped") {
-            setStatus("working", "nothing left to equip");
         }
         reschedule();
         return;
@@ -631,47 +635,21 @@ AutoArmorModule::Snapshot AutoArmorModule::takeSnapshot(void* player) const {
 bool AutoArmorModule::locateInScreen(void* player, int stackIndex, const std::string& name,
                                       std::string& collection, int& index) const {
     if (stackIndex < 0 || !player) return false;
+    // Only the inventory grid is moved: the hotbar is a collection of its own
+    // whose quick-move is not safe to call (see the class comment), and a piece
+    // in it is reported to the player instead.
+    if (stackIndex < static_cast<int>(kHotbarSlots)) return false;
 
-    // The inventory collection of the screen is the one the game's quick-move is
-    // meant for. Its numbering is asked for rather than assumed (a build can
-    // list the hotbar inside it or start it at the first grid slot), and the
-    // hotbar's own collection is the second choice, so a piece that lives in the
-    // hotbar can still be moved on a build that keeps it separate.
-    struct Location {
-        const char* collection;
-        int index;
-    };
-    Location candidates[3];
-    int candidateCount = 0;
-    if (stackIndex < static_cast<int>(kHotbarSlots)) {
-        candidates[candidateCount++] = {kInventoryCollection, stackIndex};
-        candidates[candidateCount++] = {kHotbarCollection, stackIndex};
-    } else {
-        candidates[candidateCount++] = {kInventoryCollection, stackIndex - static_cast<int>(kHotbarSlots)};
-        candidates[candidateCount++] = {kInventoryCollection, stackIndex};
-        candidates[candidateCount++] = {kHotbarCollection, stackIndex};
-    }
-
-    for (int choice = 0; choice < candidateCount; ++choice) {
-        const Location& candidate = candidates[choice];
-        if (candidate.index < 0) continue;
-        const ScreenSlot slot = screenSlot(m_controller, candidate.collection, candidate.index);
-        if (!slot) continue;
-        if (name.empty()) {
-            // Identifiers are unreadable on this build: a filled slot of a named
-            // collection is still proof that the collection is bound, which is
-            // what keeps the auto-place call from being handed a collection it
-            // cannot look up.
-            collection = candidate.collection;
-            index = candidate.index;
-            return true;
-        }
-        if (!slot.name.empty() && slot.name != name) continue;
-        collection = candidate.collection;
-        index = candidate.index;
-        return true;
-    }
-    return false;
+    const int gridIndex = stackIndex - static_cast<int>(kHotbarSlots);
+    const ScreenSlot slot = screenSlot(m_controller, kInventoryCollection, gridIndex);
+    if (!slot) return false;
+    // The screen's answer is compared with the player's own view of the slot, so
+    // a build whose collections are laid out differently is caught here - before
+    // any call is made.
+    if (!name.empty() && !slot.name.empty() && slot.name != name) return false;
+    collection = kInventoryCollection;
+    index = gridIndex;
+    return true;
 }
 
 bool AutoArmorModule::hotbarHoldsArmor(void* player) const {
@@ -705,7 +683,8 @@ bool AutoArmorModule::findCandidate(const WornArmor& worn, void* player, Candida
         }
     }
 
-    const std::size_t first = m_includeHotbar ? 0 : kHotbarSlots;
+    // The grid only. Hotbar slots (0-8) are not moved - see the class comment.
+    const std::size_t first = kHotbarSlots;
     bool found = false;
     for (std::size_t index = first; index < inventory.count && index < kInventorySlots; ++index) {
         const ReadStack piece = readStack(player, static_cast<int>(index));
@@ -901,6 +880,8 @@ void AutoArmorModule::issueUnequip(const Candidate& candidate, const Snapshot& b
         m_stopped = true;
         return;
     }
+    logLine(ANDROID_LOG_WARN, "AutoArmor: taking the worn %s off (armor_items[%d])",
+            candidate.wornName.empty() ? "piece" : candidate.wornName.c_str(), index);
     if (!quickMove(m_controller, kArmorCollection, index)) {
         m_stopped = true;
         setStatus("stopped", "the quick-move call failed");
