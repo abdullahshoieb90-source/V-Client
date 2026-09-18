@@ -22,6 +22,7 @@ game launch:
 | **AutoSprint** | Holds Minecraft's native sprint input for you, so you keep sprinting without holding the button. |
 | **ChestStealer** | Quick-moves items from an opened storage container (chest, barrel, shulker box, hopper, dispenser, dropper), with independently selectable **Blocks**, **Armor**, **Tools**, and **Other Items** types plus **Auto Close** and a move **Delay**. Armor can be narrowed down to the strongest piece of each slot (**Best Armor Only**) and to pieces that beat what you already wear (**Armor Upgrade Only**). |
 | **AutoArmor** | Equips the strongest armor piece of every slot from your own inventory screen, using the game's own quick-move - the call a shift-click makes, which routes a wearable item into the armor slot it belongs to. A worn piece it beats is taken off first (a quick-move never replaces an occupied armor slot). Every move is confirmed against the screen and the player's slots before it is made and verified afterwards. Pieces in the inventory **and in the hotbar** are equipped; which collection of the screen holds a piece is asked of the screen itself. Move **Delay**, **Swap Worn Armor** (only fill empty slots when off), **Keep Elytra** and **Debug Log**; the module also draws its state and its last action on the HUD while **Debug Log** is on. |
+| **AutoTotem** | Keeps a totem of undying in the chest armor slot while the inventory screen is open, with the same quick-move mechanics as AutoArmor: it equips the freshest totem when the chest slot is empty, swaps a damaged worn totem for a fresher one carried in the inventory (a two-move swap - the worn totem comes off first, and it needs a free inventory slot to land in), and puts a totem over a plain chestplate. A pristine totem already worn is left alone, and a worn elytra is never touched, with no setting to change that. Move **Delay**, **Swap Worn Totem**, **Replace Chestplate** and **Debug Log**; the module also draws its state and its last action on the HUD while **Debug Log** is on, just below AutoArmor's own status line. |
 
 ## Provenance
 
@@ -201,6 +202,45 @@ already exist here:
   on, and the same setting draws the module's state and its last action as a
   two-line status under the mod menu's HUD overlay, so a build where the module
   does nothing says why without a logcat reader.
+- `src/modules/player/autototem.{hpp,cpp}` keeps the totem of undying in the
+  chest armor slot. It runs while the player's **own inventory screen** is
+  open and uses the exact same screen recognition and quick-move machinery as
+  AutoArmor - the same read-back-before-calling rule, the same settle wait
+  (the fingerprint covers all 36 inventory stacks **and** all four armor slots,
+  so a move by AutoArmor or by the player anywhere makes it wait), the same
+  per-move retry with a stop and a reason, and the same two-line status under
+  the mod menu's HUD overlay while **Debug Log** is on, drawn just below
+  AutoArmor's own lines so both can run at the same time. What differs is the
+  rule for what to move, all of it about the totem (the identifier `totem`, the
+  same one the Totem Counter counts):
+
+  - a **pristine totem worn**: nothing is done, even while the inventory is
+    full of more totems;
+  - a **damaged totem worn** (its `getDamageValue` is above 0) and a totem
+    with less of it in the inventory: the worn one comes off with the quick-
+    move on the chest's `armor_items` slot and the fresher one goes on - the
+    same two-move swap AutoArmor makes for armor. The take-off needs a free
+    inventory slot for the worn totem to land in; without one the module waits
+    and says so. **Swap Worn Totem** turns the swap off; when it is off, a
+    damaged worn totem stays on.
+  - an **empty chest slot**: the freshest totem the inventory holds (the one
+    with the least damage; of two equally fresh ones the earlier one in the
+    inventory, so the choice is stable) is put on, from the inventory grid or
+    the hotbar, the way AutoArmor equips pieces.
+  - a **plain chestplate worn**: a totem goes over it - in a fight the totem is
+    the stronger of the two - with the same two-move swap, unless
+    **Replace Chestplate** is off.
+  - an **elytra worn**: never touched, with no setting to change that.
+
+  The totem is recognized by its identifier only. When a build does not let the
+  module read item identifiers, a totem cannot be told from any other item -
+  unlike AutoArmor it has no class-name fallback, because the wearable class
+  covers every armor piece, not just the totem - so the module does nothing at
+  all and says so on the status line and under the `AutoTotem` log tag. The
+  offhand is not reached: it is a container of its own and is where the player
+  keeps a totem to use by hand. Settings: move **Delay** (250 ms by default,
+  1-1000 ms), **Swap Worn Totem** (on), **Replace Chestplate** (on) and
+  **Debug Log** (on), the same shape and the same defaults as AutoArmor's.
 - `src/launcher/KeyInjection.{hpp,cpp}` is the bridge the module closes a
   container with: it resolves the launcher class through the Android class
   loader, then asks `MoreButtonsMod.closeCurrentScreen` to dispatch the normal
