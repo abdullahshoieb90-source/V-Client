@@ -174,12 +174,27 @@ ScreenSlot screenSlot(void* controller, const std::string& collection, int index
     return slot;
 }
 
+// Does this screen bind that slot of a collection at all? A bound slot answers
+// even when it is empty - which is exactly the state the armor slots are in when
+// there is something to equip - so this is asked separately from "does the slot
+// hold something".
+bool screenSlotExists(void* controller, const std::string& collection, int index) {
+    if (!controller || !ContainerScreenController::available()) return false;
+    try {
+        const ContainerScreenController screen(controller);
+        return screen.itemStack(collection, index) != nullptr;
+    } catch (...) {
+        // A collection the screen does not bind.
+        return false;
+    }
+}
+
 // Does this screen bind the armor collection at all? Only the player's own
 // inventory screen and the crafting table do; a storage screen does not, and it
 // is also the screen where a quick-move would mean "put it into the container".
 bool armorCollectionBound(void* controller) {
     for (int slot = 0; slot < cheststealer::kArmorSlotCount; ++slot) {
-        if (screenSlot(controller, kArmorCollection, slot)) return true;
+        if (screenSlotExists(controller, kArmorCollection, slot)) return true;
     }
     return false;
 }
@@ -362,6 +377,10 @@ void AutoArmorModule::onScreenState(const bedrocktools::events::ScreenStateEvent
     m_repeats = 0;
     m_moves = 0;
     m_failedKey.clear();
+    m_settleWaits = 0;
+    m_settleWarned = false;
+    m_touchBlockedSince = TimePoint{};
+    m_touchWarned = false;
     m_openSettleUntil = Clock::now() + std::chrono::milliseconds(kOpenSettleMs);
     reschedule();
 }
@@ -372,6 +391,36 @@ void AutoArmorModule::onScreenState(const bedrocktools::events::ScreenStateEvent
 void AutoArmorModule::onSlotSelected(const bedrocktools::events::ContainerSlotSelectedEvent& event) {
     if (!enabled || !event.controller || event.afterSelection) return;
     m_lastTouchAt = Clock::now();
+
+    // The tap names the collection the player touched, so a screen whose class
+    // name and armor collection could not be read is still recognized when the
+    // player taps their own inventory: the game itself is saying which
+    // collection belongs to this screen.
+    const bool ownCollection = event.collectionName == kInventoryCollection ||
+                               event.collectionName == kHotbarCollection ||
+                               event.collectionName == kArmorCollection;
+    if (!ownCollection) return;
+    if (m_active && m_controller == event.controller) return;
+
+    if (m_active) endSession();
+    m_controller = event.controller;
+    m_active = true;
+    m_inventoryScreen = true;
+    m_armorBound = true;
+    m_stopped = false;
+    m_digestLogged = false;
+    m_snapshot = Snapshot{};
+    m_issued = IssuedMove{};
+    m_repeats = 0;
+    m_moves = 0;
+    m_failedKey.clear();
+    // The tap is the player's own move; the module waits the same moment it
+    // waits after any other tap before it does anything.
+    m_openSettleUntil = Clock::now() + std::chrono::milliseconds(kTouchQuietMs);
+    logLine(ANDROID_LOG_WARN, "AutoArmor: inventory screen taken over from a tap (%s[%d])",
+            event.collectionName.c_str(), event.index);
+    setStatus("working", "looking at your inventory");
+    reschedule();
 }
 
 void AutoArmorModule::onUpdate() {
@@ -415,9 +464,19 @@ void AutoArmorModule::step() {
         m_inventoryScreen = true;
         m_armorBound = armorBound;
         m_snapshot = Snapshot{};
-        logLine(ANDROID_LOG_WARN, "AutoArmor: inventory screen taken over (class=%s, armor-collection=%s)",
-                className.empty() ? "unreadable" : className.c_str(),
-                armorBound ? "bound" : "not-bound");
+        // What the screen reports, so a build whose collections differ can be
+        // read off the log instead of guessed at.
+        int armorSlots = 0;
+        for (int slot = 0; slot < cheststealer::kArmorSlotCount; ++slot) {
+            if (screenSlotExists(m_controller, kArmorCollection, slot)) ++armorSlots;
+        }
+        const bool inventorySlot = screenSlotExists(m_controller, kInventoryCollection, 0);
+        const bool hotbarSlot = screenSlotExists(m_controller, kHotbarCollection, 0);
+        logLine(ANDROID_LOG_WARN,
+                "AutoArmor: inventory screen taken over (class=%s, armor-slots=%d/4, "
+                "inventory_items=%s, hotbar_items=%s)",
+                className.empty() ? "unreadable" : className.c_str(), armorSlots,
+                inventorySlot ? "bound" : "not-bound", hotbarSlot ? "bound" : "not-bound");
         setStatus("working", "looking at your inventory");
         reschedule();
         return;
@@ -442,18 +501,45 @@ void AutoArmorModule::step() {
     if (!snapshot.sameAs(m_snapshot)) {
         m_snapshot = snapshot;
         debug("AutoArmor: the inventory changed; waiting for it to settle");
+        if (++m_settleWaits >= 8 && !m_settleWarned) {
+            // Eight steps (two seconds by default) of change after change: say
+            // so, because "nothing happens" and "something else is moving items"
+            // look the same from the outside.
+            m_settleWarned = true;
+            logLine(ANDROID_LOG_WARN,
+                    "AutoArmor: the inventory keeps changing - is another module or the player "
+                    "moving items?");
+            setStatus("waiting", "the inventory keeps changing");
+        }
         reschedule();
         return;
     }
+    m_settleWaits = 0;
+    m_settleWarned = false;
 
     if (now < m_openSettleUntil) {
         reschedule();
         return;
     }
     if (now - m_lastTouchAt < std::chrono::milliseconds(kTouchQuietMs)) {
-        setStatus(m_statusState.empty() ? "working" : m_statusState, "waiting for you to stop tapping");
-        reschedule();
-        return;
+        if (m_touchBlockedSince == TimePoint{}) m_touchBlockedSince = now;
+        // A screen that reports slot selections over and over on its own would
+        // otherwise keep the module quiet forever, so the wait is bounded.
+        if (now - m_touchBlockedSince > std::chrono::seconds(3)) {
+            if (!m_touchWarned) {
+                m_touchWarned = true;
+                logLine(ANDROID_LOG_WARN,
+                        "AutoArmor: the screen keeps reporting slot selections; carrying on");
+            }
+        } else {
+            setStatus(m_statusState.empty() ? "working" : m_statusState,
+                      "waiting for you to stop tapping");
+            reschedule();
+            return;
+        }
+    } else {
+        m_touchBlockedSince = TimePoint{};
+        m_touchWarned = false;
     }
 
     Candidate candidate;
@@ -462,7 +548,13 @@ void AutoArmorModule::step() {
             m_digestLogged = true;
             logInventoryDigest(player);
         }
-        if (m_statusState != "stopped") setStatus("working", "nothing left to equip");
+        if (!m_includeHotbar && hotbarHoldsArmor(player)) {
+            if (m_statusState != "stopped") {
+                setStatus("working (Include Hotbar is off)", "your armor is in the hotbar");
+            }
+        } else if (m_statusState != "stopped") {
+            setStatus("working", "nothing left to equip");
+        }
         reschedule();
         return;
     }
@@ -574,10 +666,26 @@ bool AutoArmorModule::locateInScreen(void* player, int stackIndex, const std::st
             index = candidate.index;
             return true;
         }
-        if (slot.name.empty() || slot.name != name) continue;
+        if (!slot.name.empty() && slot.name != name) continue;
         collection = candidate.collection;
         index = candidate.index;
         return true;
+    }
+    return false;
+}
+
+bool AutoArmorModule::hotbarHoldsArmor(void* player) const {
+    const bedrocktools::huditems::ContainerSlots inventory =
+        bedrocktools::huditems::playerInventory(player);
+    if (!inventory) return false;
+    for (std::size_t index = 0; index < inventory.count && index < kHotbarSlots; ++index) {
+        const ReadStack piece = readStack(player, static_cast<int>(index));
+        if (!piece.filled) continue;
+        if (cheststealer::isArmorSlot(cheststealer::armorSlotOf(piece.name))) return true;
+        if (piece.name.empty() &&
+            isArmorItemClass(shortClassName(objectClassName(ItemStack(inventory.stack(index)).item())))) {
+            return true;
+        }
     }
     return false;
 }

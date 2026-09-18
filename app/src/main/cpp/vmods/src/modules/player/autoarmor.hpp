@@ -160,6 +160,11 @@ private:
     // The strongest piece the inventory holds that is worth a move. Reads only.
     bool findCandidate(const WornArmor& worn, void* player, Candidate& candidate) const;
 
+    // Is the screen showing a piece in the hotbar at all? Used to explain the
+    // "nothing to equip" case when Include Hotbar is off, since the hotbar is
+    // where a player's spare armor often sits.
+    bool hotbarHoldsArmor(void* player) const;
+
     // Which collection of the screen holds the inventory stack `stackIndex`, and
     // at which index inside it - asked of the screen itself, and only accepted
     // when the screen reports the piece the module is about to move there. This
@@ -189,10 +194,10 @@ private:
 
     // Pause between two moves, in milliseconds. A swap is two moves.
     int m_delayMs = 250;
-    // Look at the hotbar as well as the inventory grid. Off by default: the
-    // grid is the case the module's mechanism is proven on, and a build whose
-    // hotbar collection behaves differently is something to turn on knowingly.
-    bool m_includeHotbar = false;
+    // Look at the hotbar as well as the inventory grid. Every move is confirmed
+    // with the screen before it is made, so a build whose hotbar collection
+    // cannot be used answers "no" instead of being called blindly.
+    bool m_includeHotbar = true;
     // Take a weaker worn piece off to make room for a better one.
     bool m_swapWorn = true;
     // Never replace a worn elytra with a chestplate.
@@ -216,6 +221,12 @@ private:
     void* m_controller = nullptr;
 
     TimePoint m_nextStepAt{};
+    // When the module started waiting because the screen kept reporting slot
+    // selections, and when the inventory kept changing without settling.
+    TimePoint m_touchBlockedSince{};
+    int m_settleWaits = 0;
+    bool m_settleWarned = false;
+    bool m_touchWarned = false;
     // No move before this: the screen needs a moment to build itself after it
     // opens, and the player needs a moment to stop moving things by hand.
     TimePoint m_openSettleUntil{};

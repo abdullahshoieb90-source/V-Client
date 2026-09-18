@@ -21,7 +21,7 @@ game launch:
 | **Reach Counter** | Displays the reach distance of your last attack on the HUD. |
 | **AutoSprint** | Holds Minecraft's native sprint input for you, so you keep sprinting without holding the button. |
 | **ChestStealer** | Quick-moves items from an opened storage container (chest, barrel, shulker box, hopper, dispenser, dropper), with independently selectable **Blocks**, **Armor**, **Tools**, and **Other Items** types plus **Auto Close** and a move **Delay**. Armor can be narrowed down to the strongest piece of each slot (**Best Armor Only**) and to pieces that beat what you already wear (**Armor Upgrade Only**). |
-| **AutoArmor** | Equips the strongest armor piece of every slot from the inventory while your own inventory screen is open, using the game's own quick-move - the call a shift-click makes, which routes a wearable item into the armor slot it belongs to. A worn piece it beats is taken off first (a quick-move never replaces an occupied armor slot). Every move is confirmed against the screen and the player's slots before it is made and verified afterwards. Move **Delay**, **Include Hotbar** (off by default), **Swap Worn Armor** (only fill empty slots when off), **Keep Elytra** and **Debug Log**; the module also draws its state and its last action on the HUD while **Debug Log** is on. |
+| **AutoArmor** | Equips the strongest armor piece of every slot from the inventory while your own inventory screen is open, using the game's own quick-move - the call a shift-click makes, which routes a wearable item into the armor slot it belongs to. A worn piece it beats is taken off first (a quick-move never replaces an occupied armor slot). Every move is confirmed against the screen and the player's slots before it is made and verified afterwards. Move **Delay**, **Include Hotbar**, **Swap Worn Armor** (only fill empty slots when off), **Keep Elytra** and **Debug Log**; the module also draws its state and its last action on the HUD while **Debug Log** is on. |
 
 ## Provenance
 
@@ -185,7 +185,7 @@ already exist here:
   ChestStealer uses (the armor rules live in `cheststealer.hpp` so both modules
   share one definition), a worn elytra is kept unless **Keep Elytra** is turned
   off, **Swap Worn Armor** turns the take-off step off entirely, and **Include
-  Hotbar** (off by default) decides whether hotbar pieces take part. When a build
+  Hotbar** decides whether hotbar pieces take part. When a build
   does not let the module read item identifiers at all, it fills empty armor
   slots only and says so. Every decision - which screen was recognized, what the
   best piece is, each move that is issued, whether it landed and why the module
