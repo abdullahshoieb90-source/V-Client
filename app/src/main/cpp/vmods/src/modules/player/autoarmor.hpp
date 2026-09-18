@@ -6,88 +6,69 @@
 #include <chrono>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace bedrocktools::events {
 struct ScreenStateEvent;
+struct ContainerSlotSelectedEvent;
 }
 
-// Equips the best armor pieces that are lying in the player's own inventory.
+// Equips the best armor the player carries, while the player's own inventory
+// screen is open.
 //
-// Armor is the one inventory action that needs a screen to be legitimate: while
-// the player's own inventory screen is open, the game binds the four armor slots
-// and the inventory in one screen, so a piece can move from a backpack slot into
-// the slot it belongs in through the calls the screen's own buttons are bound to
-// - the same ones a player uses by hand:
+// Why the inventory screen: it is the one screen that binds the four armor slots
+// next to the player's inventory, so a piece can move from a backpack slot into
+// the slot it belongs to through the screen's own machinery - the game merges,
+// validates and animates the move and sends the matching inventory transaction.
+// A chest, barrel or furnace screen binds the player's inventory too, but a move
+// there means "put it into the container", which is ChestStealer's job; those
+// screens do not bind the armor slots at all.
 //
-//     _handleTakeHalf(collection, index)             picks a stack up onto the
-//                                                    player's cursor (half of an
-//                                                    armor piece is the whole
-//                                                    piece - armor never stacks)
-//     _handlePlaceAll(collection, index)             puts the cursor stack into
-//                                                    that slot
-//     _handleAutoPlace(amount, collection, index)    quick-moves a stack, the
-//                                                    call a shift-click makes
+// How the piece moves, in the order the module tries:
 //
-// The game then merges, validates and animates the move and sends the matching
-// inventory transaction to the server. Nothing is built by hand, so nothing can
-// desync the inventory and no packet is invented.
+//  1. The game's own quick-move - `ContainerScreenController::_handleAutoPlace`,
+//     the call a shift-click makes, resolved from the launcher's signature table
+//     and used with the collection names the screen binds. It needs no screen
+//     internals at all: the game itself routes a wearable item into the armor
+//     slot it belongs to. This is the module's primary route, and ChestStealer
+//     already proves the call works on this build.
+//  2. The screen's cursor calls, for what a quick-move cannot do (a piece whose
+//     armor slot is already taken - a quick-move never replaces an occupied
+//     slot): `_handleTakeHalf(collection, index)` picks the piece up onto the
+//     player's cursor and `_handlePlaceAll("armor_items", slot)` sets it down in
+//     the armor slot, which is the pair the shipped implementations of this
+//     module use. Those two are vtable members, so their slots are *found in the
+//     running game* instead of being hard-coded: the launcher's signature table
+//     gives the address of the quick-move, the module walks the live screen
+//     controller's vtable for the one function that calls it (`_handleTakePlace`,
+//     the entry point the touch UI uses for "move the whole stack"), and the two
+//     cursor calls sit three and two slots before it in every game version this
+//     was checked against. When that search does not find a single, unambiguous
+//     entry, the module simply stays on route 1 instead of calling into a slot it
+//     cannot identify.
 //
-// A piece gets onto the player in one of two ways:
+// A piece gets on in one of two ways, and both are what a player does by hand:
+// an empty armor slot is filled directly, while a worn piece this module can
+// measure and that the new piece beats is taken off first (the game's own
+// quick-move out of the armor slot) and the better piece put on after.
 //
-//   * the armor slot is empty: the piece is picked up from the inventory
-//     (hotbar_items / inventory_items) and placed into the armor slot
-//     (armor_items), one move each;
-//   * the armor slot holds a piece this module can measure and that the new
-//     piece beats: the worn piece is quick-moved off first (ArmorSlot and the
-//     armor collection index are the same 0-3), and the two moves above follow.
+// What gets picked: the strongest piece of the four slots that beats what the
+// player wears in the same slot, compared exactly like ChestStealer compares
+// armor (material rank, then total durability, then the durability left). A worn
+// elytra is kept unless "Keep Elytra" is off; armor the module cannot measure (a
+// carved pumpkin on the head, an addon item whose name does not end in one of the
+// four armor names) is never taken off; "Swap Worn Armor" off means only empty
+// slots are ever filled.
 //
-// That is the same three-part swap a player performs by hand, and it is the
-// route the shipped implementations of this module use: a quick-move on its own
-// does not reliably reach an armor slot, while placing the cursor stack into the
-// armor collection always goes through the armor container's own validation
-// (only the piece that belongs into that slot is accepted, and only into a free
-// one).
+// If the game build does not let the module read item identifiers at all, the
+// module says so and switches to filling empty armor slots only: it can still see
+// which pieces are wearable (their item class) and the game itself chooses the
+// slot, so nothing is ever taken off and nothing has to be compared.
 //
-// All three calls above are made with the argument shape the game's own UI uses
-// for them, and through call sites that stay valid across game versions: the two
-// cursor calls are the plain (collection, index) pair every version of the class
-// has, and the quick-move is resolved from the launcher's signature table, which
-// is checked before it is used (an unresolved function is never called, it only
-// ends the session).
-//
-// The player's own inventory screen is the only screen the module acts on. A
-// chest, barrel or furnace screen binds the player's inventory as well, but a
-// quick-move there means "put it into the container" - depositing armor is never
-// what an auto-equipping module may do - and those screens do not bind the armor
-// slots at all. ChestStealer is the module for them, and the two are meant to be
-// used together: it takes what a container holds, this one puts the best of it
-// on.
-//
-// While the screen is open, the module looks at the inventory every few hundred
-// milliseconds (the Delay setting) and equips one piece at a time, always the
-// strongest piece of the four slots that beats the piece worn in the same slot.
-// Armor is compared exactly like ChestStealer compares it - material rank first
-// (leather ... netherite, an addon's own set ranking above them), then the total
-// durability, then the durability that is left - so both modules agree on what a
-// better piece is. Enchantments are not part of the comparison, so a plain
-// diamond piece beats an enchanted leather one.
-//
-// A worn elytra is left alone while "Keep Elytra" is on (the default): the
-// module has no armor strength for an elytra and does not throw one away for a
-// chestplate the player may not want. Turn the setting off and a chestplate
-// replaces it like any worn piece. Armor the module cannot measure (a carved
-// pumpkin on the head, an addon item that does not end in one of the four armor
-// names) is never taken off. "Swap Worn Armor" (on by default) turns the
-// take-off step off entirely, so only empty armor slots are ever filled, and
-// "Include Hotbar" decides whether hotbar pieces take part.
-//
-// If a move does not land - the same move is chosen again with what it was meant
-// to change unchanged - the module stops for that screen after a few attempts
-// instead of moving the same stack over and over, and picks the work up again
-// the next time the inventory screen is opened. Every decision is written to
-// logcat under the "AutoArmor" tag (visible in the launcher's log overlay) while
-// "Debug Log" is on, so a game build whose collections or slots moved can be
-// diagnosed from the log.
+// Whatever happens is written to logcat under the "AutoArmor" tag (visible in
+// the launcher's log overlay) and, while "Debug Log" is on, on the screen as a
+// two-line status under the mod menu's HUD overlay, so a build that differs can
+// be diagnosed from what it says instead of from guesswork.
 class AutoArmorModule final : public Module {
 public:
     AutoArmorModule();
@@ -102,10 +83,18 @@ private:
     using Clock = std::chrono::steady_clock;
     using TimePoint = Clock::time_point;
 
+    // How a piece is moved. The quick-move route is the game's own shift-click
+    // and needs nothing but the signature-resolved call; the cursor route is the
+    // screen's take/place pair, for the cases a quick-move cannot handle.
+    enum class Route {
+        QuickMove,
+        Cursor,
+    };
+
     // One piece in the player's inventory that is worth a move.
     struct Candidate {
-        // Equip picks the piece up and puts it into an empty armor slot;
-        // Unequip takes the weaker worn piece off so the step after it can.
+        // Equip moves the piece into its armor slot; Unequip takes the weaker
+        // worn piece off so the step after it can.
         enum class Action {
             Equip,
             Unequip,
@@ -114,23 +103,34 @@ private:
         Action action = Action::Equip;
         cheststealer::ArmorSlot slot = cheststealer::ArmorSlot::None;
         cheststealer::ArmorScore score;
-        // The base identifier of the piece (for the log and for telling a piece
-        // apart from another one of the same kind).
+        // The base identifier of the piece (empty when this build does not let
+        // the module read identifiers).
         std::string name;
-        // Where the piece is: a collection of the inventory screen and an index
-        // inside it, plus the same slot as an index into the player's 36-stack
-        // inventory container (0-8 hotbar, 9-35 grid).
-        std::string collection;
-        int index = -1;
+        // The identifier of the piece worn in that slot, when the candidate is
+        // an unequip: the screen has to show it there before it is taken off.
+        std::string wornName;
+        // Where the piece is: an index into the player's 36-stack inventory
+        // container (0-8 hotbar, 9-35 grid). Which collection of the screen
+        // that is, and at which index inside it, is asked of the screen itself
+        // when the move is made.
         int stackIndex = -1;
+        // For the identifier-less mode: the piece is wearable, and the armor
+        // slot it belongs in could not be read - the game picks it.
+        bool slotUnknown = false;
     };
 
     // What the player wears: the pieces that can be measured, and which of the
     // four slots hold anything at all.
     struct WornArmor {
         cheststealer::ArmorSet scored;
+        // The identifier of the piece in each slot, so a take-off can be checked
+        // against what the screen shows.
+        std::string names[cheststealer::kArmorSlotCount];
         bool occupied[cheststealer::kArmorSlotCount]{};
         bool elytra = false;
+        // How many of the four slots hold a piece this module can measure; the
+        // identifier-less mode answers "did a piece land?" with it.
+        int measuredCount = 0;
     };
 
     // The move that was issued last, kept until the step after it can tell
@@ -138,123 +138,153 @@ private:
     struct IssuedMove {
         enum class Kind {
             None,
-            TakeToCursor,     // a stack picked up onto the cursor
-            PlaceFromCursor,  // ... and put into the slot it was chosen for
-            Unequip,          // worn piece quick-moved off
-            AutoEquip,        // fallback: piece quick-moved out of the inventory
+            QuickMoveEquip,   // quick-move a piece out of the inventory
+            QuickMoveUnequip, // quick-move the worn piece out of its slot
+            TakeToCursor,     // cursor route: piece onto the cursor
+            PlaceFromCursor,  // cursor route: cursor stack into a slot
         };
 
         Kind kind = Kind::None;
         cheststealer::ArmorSlot slot = cheststealer::ArmorSlot::None;
         std::string collection;
         int index = -1;
-        // The identifier of the piece the move is about, when it is known.
-        std::string name;
-        // Set when a stack was taken out of the player's inventory container.
-        int stackIndex = -1;
-        // Set when the move took the stack out of the armor slots instead.
-        bool fromArmorSlot = false;
-        // Set for a place: where the cursor stack was meant to go.
+        std::string name;      // identifier of the piece the move is about
+        int stackIndex = -1;   // the inventory slot it came from, when it did
+        bool fromArmorSlot = false;  // ... or out of an armor slot
+        // Set on a place: where the cursor stack was meant to go.
         bool armorDestination = true;
         int destinationStackIndex = -1;
-        // The armor slot's state before the move, so "did it land?" is a
-        // comparison and not a guess.
+        // The armor slot as it was before the move, so "did it land?" is a
+        // comparison instead of a guess.
         bool wornOccupied = false;
         bool wornKnown = false;
+        int wornMeasuredCount = 0;
         cheststealer::ArmorScore wornScore;
-        // The strength of the piece the move is about (the cursor moves).
         cheststealer::ArmorScore expected;
     };
 
-    // The piece that was picked up on the step before: it is on the player's
-    // cursor and has to be put into the slot it was chosen for.
+    // The piece the last take picked up: it is on the player's cursor and has to
+    // be set down next.
     struct CursorPlan {
         bool active = false;
-        // Armor slot destination (the chestplate, helmet, ...) or an inventory
-        // stack the piece is carried over to.
-        bool toArmorSlot = true;
         cheststealer::ArmorSlot slot = cheststealer::ArmorSlot::None;
+        cheststealer::ArmorScore expected;
+        std::string name;
+        // Where the piece came from, so a place that does not work can put it
+        // back instead of leaving it on the cursor.
+        std::string sourceCollection;
+        int sourceIndex = -1;
+        int sourceStackIndex = -1;
+        // The slot the cursor stack is meant to go into now.
+        bool toArmorSlot = true;
         std::string destinationCollection;
         int destinationIndex = -1;
         int destinationStackIndex = -1;
-        // The strength of the piece on the cursor, so a placed piece can be
-        // checked against it.
-        cheststealer::ArmorScore expected;
-        std::string name;
+        bool returning = false;
     };
 
     void onScreenState(const bedrocktools::events::ScreenStateEvent& event);
+    void onSlotSelected(const bedrocktools::events::ContainerSlotSelectedEvent& event);
     void onUpdate();
     void step();
 
+    // Opens (or adopts) a session for one screen controller.
+    void beginSession(void* controller, const char* how);
+
     WornArmor readWornArmor(void* player) const;
 
-    // The strongest piece the inventory holds that is worth a move. Reads only;
-    // nothing moves until step() asks for it.
+    // The strongest piece the inventory holds that is worth a move. Reads only.
     bool findCandidate(const WornArmor& worn, void* player, Candidate& candidate) const;
 
-    // Did the move issued last change what it was meant to change? Remembers a
-    // move that did not land, so issuing it again can be counted.
-    void judgeLastMove(const WornArmor& worn, void* player);
+    // Which collection of the screen holds the player's inventory stack
+    // `stackIndex`, and at which index inside it - asked of the screen itself, so
+    // a build whose collections are laid out differently is caught instead of
+    // being assumed. False when no collection of the screen shows that stack.
+    bool locateStackInScreen(void* player, int stackIndex, const std::string& name,
+                             std::string& collection, int& index) const;
 
-    // Counts a move that is issued again after not landing; false when the same
-    // move failed too often and the screen is given up.
+    // Did the move issued last change what it was meant to change?
+    void judgeLastMove(const WornArmor& worn, void* player);
+    // Steps the route ladder down when a route cannot do the move at all.
+    void advanceRoute(const char* why);
+    // Counts a quick-move that moved a piece without putting it on: the game
+    // sent it somewhere else, which means this build does not route wearables
+    // into their armor slot and the other route has to be tried.
+    void noteMoveWithoutWearing(const std::string& name, cheststealer::ArmorSlot slot);
+    // Counts a move that is issued again after not landing; false when it failed
+    // too often and the screen is given up.
     bool noteMoveAttempt(IssuedMove::Kind kind, const Candidate& candidate,
                          const std::string& collection, int index);
 
-    void issueTake(const Candidate& candidate, bool fromArmorSlot, const CursorPlan& destination);
+    void issueQuickEquip(const Candidate& candidate, const std::string& collection, int index);
+    void issueQuickUnequip(const Candidate& candidate);
+    void issueTake(const Candidate& candidate, const CursorPlan& destination);
     void issuePlaceFromCursor();
-    void issueUnequip(const Candidate& candidate, const WornArmor& worn);
-    void issueAutoEquip(const Candidate& candidate, const WornArmor& worn);
 
     int freeInventorySlot(void* player) const;
+    void logInventoryDigest(void* player);
     void endSession();
 
     void resetMove();
     void reschedule();
 
+    void setStatus(const std::string& state, const std::string& action);
+    void refreshStatus();
+
     int clampedDelayMs() const;
+    void debug(const char* format, ...) const __attribute__((format(printf, 2, 3)));
 
     // --- Settings -----------------------------------------------------------
 
     // Pause between two moves, in milliseconds. Up to three moves put one piece
-    // on, so this is also how fast a full set goes on; 250 ms keeps a move per
-    // server round trip at the default and is gentle on rate-limited servers.
+    // on, so this is also how fast a full set goes on.
     int m_delayMs = 250;
-    // Look at the hotbar as well as the inventory grid. On a phone the hotbar is
-    // part of the inventory screen, and a piece the player just picked up often
-    // sits there.
+    // Look at the hotbar as well as the inventory grid.
     bool m_includeHotbar = true;
-    // Take a weaker worn piece off to make room for a better one. Turn it off to
-    // only ever fill empty armor slots and never touch what the player wears.
+    // Take a weaker worn piece off to make room for a better one.
     bool m_swapWorn = true;
     // Never replace a worn elytra with a chestplate.
     bool m_keepElytra = true;
-    // Write the module's decisions to logcat (visible in the launcher's log
-    // overlay under the "AutoArmor" tag). On by default: it is the only way to
-    // tell where a game build differs.
+    // Write the module's decisions to logcat and to the on-screen status line.
     bool m_debugLog = true;
 
     // --- Session state ------------------------------------------------------
 
-    // The player's inventory screen is open and its controller is known.
     bool m_active = false;
-    // ... and that screen really is the inventory one, which is what makes a
-    // move equip instead of deposit.
+    // The screen is the player's own inventory screen (the only one acted on).
     bool m_inventoryScreen = false;
-    // Moves did not land too often for this screen; stay quiet until it is
-    // closed and opened again.
+    // Moves did not land; stay quiet until the screen is closed and opened again.
     bool m_stopped = false;
+    // This build does not let the module read item identifiers.
+    bool m_namesUnreadable = false;
+    bool m_digestLogged = false;
     void* m_controller = nullptr;
+    void* m_adoptedFrom = nullptr;
     TimePoint m_nextStepAt{};
 
+    Route m_route = Route::QuickMove;
     IssuedMove m_issued;
-    // The move that did not land last, so a repeat of it can be counted.
     IssuedMove m_lastFailed;
+    // The piece whose quick-move did not put it on, and how often.
+    std::string m_softKey;
+    int m_softRepeats = 0;
+    // Set by noteMoveWithoutWearing when the route has to change.
+    bool m_softFailure = false;
     CursorPlan m_cursor;
     int m_repeats = 0;
     int m_moves = 0;
-    // The piece the last log line was about, so a repeated look at an unchanged
-    // inventory does not fill the log.
-    std::string m_loggedCandidate;
+
+    // The route that last worked in this process, so a build that only supports
+    // one of the two is not re-probed on every screen.
+    static int s_lastGoodRoute;
+    // How often the route was switched for this screen. A build where neither
+    // route works would otherwise keep switching between them.
+    int m_routeSwitches = 0;
+
+    // --- Status line --------------------------------------------------------
+
+    std::string m_statusState;
+    std::string m_statusAction;
+    TimePoint m_statusUntil{};
+    bool m_statusSubmitted = false;
 };
