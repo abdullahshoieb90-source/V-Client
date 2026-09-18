@@ -7,6 +7,7 @@
 #include <dlfcn.h>
 
 #include <bedrocktools/events/EventBus.hpp>
+#include <bedrocktools/memory/Signatures.hpp>
 #include <bedrocktools/sdk/Memory.hpp>
 #include <bedrocktools/sdk/Offsets.hpp>
 #include <bedrocktools/sdk/client/ContainerScreenController.hpp>
@@ -22,6 +23,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace {
 
@@ -45,22 +47,17 @@ void logLine(int priority, const char* format, ...) {
 constexpr int kMinDelayMs = 1;
 constexpr int kMaxDelayMs = 1000;
 
-// The player's inventory container holds 36 stacks: the nine hotbar slots first,
-// the 27-slot grid behind them. The inventory collection of the screen is the
-// same list with the same indices - that is the collection the game's own
-// quick-move is given, and it is the collection AutoArmor already moves items
-// in and out of on a device.
-constexpr std::size_t kInventorySlots = 36;
-constexpr std::size_t kHotbarSlots = 9;
+using bedrocktools::autototem::kHotbarSlots;
+using bedrocktools::autototem::kInventorySlots;
 
 constexpr const char* kInventoryCollection = "inventory_items";
 constexpr const char* kHotbarCollection = "hotbar_items";
 constexpr const char* kArmorCollection = "armor_items";
 
-// The offhand slot of the inventory screen. The game does not name that
-// collection the same way in every build, so these are the names the screen is
-// asked for, each one confirmed against the item the player actually holds
-// before it is used for a move.
+// The collection names builds give the offhand slot of the inventory screen,
+// tried in turn until one of them turns out to be it. A wall of names is not a
+// guess: each one is only believed after the tap on it did what it was meant to
+// do, and a slot that answers with something else stops the sequence.
 struct OffhandLocation {
     const char* collection;
     int index;
@@ -70,7 +67,7 @@ constexpr OffhandLocation kOffhandLocations[] = {
     {"offhand", 0},
     {"offhand_slot", 0},
     {"offhand_item", 0},
-    // Some builds show the offhand as a fifth slot of the armor panel.
+    // Builds that show the offhand as a fifth slot of the armor panel.
     {kArmorCollection, 4},
 };
 
@@ -78,24 +75,23 @@ constexpr OffhandLocation kOffhandLocations[] = {
 // the item is not spelled the same in every build - "totem", "totem_of_undying",
 // a namespaced form - so the identifier is searched for the word instead of
 // being compared whole: the same test the Totem Counter makes, so what the
-// module moves and what the counter counts agree. No other item in the game
-// carries it.
+// module moves and what the counter counts agree. No other item carries it.
 constexpr std::string_view kTotemName = "totem";
 
 bool isTotemName(std::string_view name) {
     return name.find(kTotemName) != std::string_view::npos;
 }
 
-// Time the screen is given to build itself before the first move.
+// Time the screen is given to build itself before the first tap.
 constexpr int kOpenSettleMs = 500;
-// Time the module stays quiet after the player taps a slot, so it never moves a
-// totem while the player is moving one by hand.
+// Time the module stays quiet after the player taps a slot.
 constexpr int kTouchQuietMs = 1000;
-// How often the same move may not land before the module stops for this screen.
-constexpr int kMaxRepeats = 4;
-// How many moves one visit to the inventory screen may take. A swap is two
-// moves, so this allows several of them without risking a loop.
-constexpr int kMaxMovesPerScreen = 12;
+// How often the same tap may do nothing before the sequence stops.
+constexpr int kMaxRepeats = 3;
+// How many taps one visit to the inventory screen may take. Moving a totem is
+// two taps and swapping a worn one is four, so this allows several of them
+// without risking a loop.
+constexpr int kMaxTapsPerScreen = 16;
 // How long the status line stays up after the inventory screen is closed.
 constexpr int kStatusHoldMs = 8000;
 
@@ -112,6 +108,30 @@ void* localPlayer() {
     if (!getLocalPlayer) return nullptr;
     return reinterpret_cast<void* (*)(void*)>(getLocalPlayer)(client);
 }
+
+// --- The game's own slot handler --------------------------------------------
+
+// The screen's slot-selection entry point, exactly as the launcher's own hook
+// declares it:
+//
+//     std::uint32_t ContainerScreenController::_onContainerSlotSelected(
+//         std::string const& collection, int index);
+//
+// It is what the game runs when a slot is clicked: with the screen's cursor
+// empty it picks the slot's item up, with the cursor holding an item it puts it
+// down. The launcher already installs its detour on this function, so the
+// signature is proven on the game builds the launcher runs on.
+using SlotSelectedFn = std::uint32_t (*)(void*, const std::string&, int);
+
+// Set while this module is the one tapping: the launcher's hook publishes the
+// same slot-selected event for a synthetic tap as for a real one, and the
+// module's own taps must not be mistaken for the player's.
+bool g_tappingSynthetic = false;
+
+struct SyntheticTapScope {
+    SyntheticTapScope() { g_tappingSynthetic = true; }
+    ~SyntheticTapScope() { g_tappingSynthetic = false; }
+};
 
 // --- Looking at the running game --------------------------------------------
 
@@ -197,8 +217,7 @@ ScreenSlot screenSlot(void* controller, const std::string& collection, int index
 
 // Does this screen bind that slot of a collection at all? A bound slot answers
 // even when it is empty - which is exactly the state the offhand is in when
-// there is a totem to put there - so this is asked separately from "does the
-// slot hold something".
+// there is a totem to put there.
 bool screenSlotExists(void* controller, const std::string& collection, int index) {
     if (!controller || !ContainerScreenController::available()) return false;
     try {
@@ -212,25 +231,12 @@ bool screenSlotExists(void* controller, const std::string& collection, int index
 
 // Does this screen bind the armor collection at all? Only the player's own
 // inventory screen and the crafting table do; a storage screen does not, and it
-// is also the screen where a quick-move would mean "put it into the container".
+// is also the screen where a totem must never be tapped.
 bool armorCollectionBound(void* controller) {
     for (int slot = 0; slot < cheststealer::kArmorSlotCount; ++slot) {
         if (screenSlotExists(controller, kArmorCollection, slot)) return true;
     }
     return false;
-}
-
-// The one quick-move, wrapped: false when the build does not expose it, and a
-// collection the screen does not bind cannot take the game down (the game's
-// lookup throws and is caught here).
-bool quickMove(void* controller, const std::string& collection, int index) {
-    if (!controller || !ContainerScreenController::available()) return false;
-    try {
-        const ContainerScreenController screen(controller);
-        return screen.autoPlace(collection, index);
-    } catch (...) {
-        return false;
-    }
 }
 
 // The stack of one slot of the player's inventory container, null when the slot
@@ -245,6 +251,7 @@ void* inventoryStack(void* player, int stackIndex) {
 struct ReadStack {
     bool filled = false;
     std::string name;
+    std::uint8_t count = 0;
     int maxDamage = 0;
     int damage = 0;
 };
@@ -257,6 +264,7 @@ ReadStack readStack(void* player, int stackIndex) {
     if (stack.empty()) return result;
     result.filled = true;
     result.name = cheststealer::unqualifiedItemName(stack.rawNameId());
+    result.count = stack.count();
     result.maxDamage = stack.maxDamage();
     result.damage = stack.damage();
     return result;
@@ -302,7 +310,10 @@ void AutoTotemModule::onInit() {
     bus().subscribe<ContainerSlotSelectedEvent>([this](auto& event) { onSlotSelected(event); });
     bus().subscribe<ClientInstanceUpdateEvent>([this](auto&) { onUpdate(); });
 
-    logLine(ANDROID_LOG_WARN, "AutoTotem: quick-move=%s",
+    const bool tapAvailable = bedrocktools::memory::resolve(
+        bedrocktools::memory::SignatureId::ContainerScreenControllerOnContainerSlotSelected) != 0;
+    logLine(ANDROID_LOG_WARN, "AutoTotem: the game's slot handler is %s, the screen reads are %s",
+            tapAvailable ? "available" : "missing",
             ContainerScreenController::available() ? "available" : "missing");
 }
 
@@ -329,10 +340,8 @@ void AutoTotemModule::loadConfig(const nlohmann::json& json) {
     if (delay != m_delayMs || swapWorn != m_swapWornTotem || clearOffhand != m_clearOffhand) {
         // Start over with the new rules: nothing is in flight, so the next step
         // only looks at the game state.
-        m_issued = IssuedMove{};
+        forgetMove();
         m_snapshot = Snapshot{};
-        m_repeats = 0;
-        m_failedKey.clear();
     }
     m_delayMs = delay;
     m_swapWornTotem = swapWorn;
@@ -361,7 +370,18 @@ void AutoTotemModule::onScreenState(const bedrocktools::events::ScreenStateEvent
     if (event.screen != ScreenKind::Container) return;
 
     if (event.phase == ScreenPhase::Closed) {
-        if (m_active && (event.controller == m_controller || !event.controller)) endSession();
+        if (m_active && (event.controller == m_controller || !event.controller)) {
+            if (m_move.kind != Move::Kind::None && m_move.pickedUp) {
+                // The screen went away in the middle of a move: the item was on
+                // the screen's cursor. The game puts a held item back when its
+                // screen closes; say so, because the player can see it.
+                logLine(ANDROID_LOG_WARN,
+                        "AutoTotem: the screen closed while a %s was held; the game puts it back "
+                        "in the inventory",
+                        m_move.itemName.empty() ? "n item" : m_move.itemName.c_str());
+            }
+            endSession();
+        }
         return;
     }
 
@@ -378,10 +398,8 @@ void AutoTotemModule::onScreenState(const bedrocktools::events::ScreenStateEvent
     m_digestLogged = false;
     m_namesNoticed = false;
     m_snapshot = Snapshot{};
-    m_issued = IssuedMove{};
-    m_repeats = 0;
-    m_moves = 0;
-    m_failedKey.clear();
+    forgetMove();
+    m_taps = 0;
     m_settleWaits = 0;
     m_settleWarned = false;
     m_touchBlockedSince = TimePoint{};
@@ -391,11 +409,19 @@ void AutoTotemModule::onScreenState(const bedrocktools::events::ScreenStateEvent
 }
 
 // A tap inside a screen is the player moving something by hand. The module does
-// not call into the game here either - it only notes the time, and stays quiet
-// for a moment afterwards.
+// not call into the game here either - it only notes the time and the slot, and
+// stays quiet for a moment afterwards. The slot is looked at on the next step,
+// never here.
 void AutoTotemModule::onSlotSelected(const bedrocktools::events::ContainerSlotSelectedEvent& event) {
+    // The module's own taps come back through the same hook: they are not the
+    // player moving something.
+    if (g_tappingSynthetic) return;
     if (!enabled || !event.controller || event.afterSelection) return;
+
     m_lastTouchAt = Clock::now();
+    m_lastPlayerTapAt = m_lastTouchAt;
+    m_lastPlayerTap.collection = event.collectionName;
+    m_lastPlayerTap.index = event.index;
 
     // The tap names the collection the player touched, so a screen whose class
     // name and armor collection could not be read is still recognized when the
@@ -404,10 +430,10 @@ void AutoTotemModule::onSlotSelected(const bedrocktools::events::ContainerSlotSe
     const bool ownCollection = event.collectionName == kInventoryCollection ||
                                event.collectionName == kHotbarCollection ||
                                event.collectionName == kArmorCollection;
-    if (!ownCollection) return;
     if (m_active && m_controller == event.controller) return;
-
     if (m_active) endSession();
+    if (!ownCollection) return;
+
     m_controller = event.controller;
     m_active = true;
     m_inventoryScreen = true;
@@ -416,10 +442,8 @@ void AutoTotemModule::onSlotSelected(const bedrocktools::events::ContainerSlotSe
     m_digestLogged = false;
     m_namesNoticed = false;
     m_snapshot = Snapshot{};
-    m_issued = IssuedMove{};
-    m_repeats = 0;
-    m_moves = 0;
-    m_failedKey.clear();
+    forgetMove();
+    m_taps = 0;
     // The tap is the player's own move; the module waits the same moment it
     // waits after any other tap before it does anything.
     m_openSettleUntil = Clock::now() + std::chrono::milliseconds(kTouchQuietMs);
@@ -470,54 +494,47 @@ void AutoTotemModule::step() {
         m_inventoryScreen = true;
         m_armorBound = armorBound;
         m_snapshot = Snapshot{};
-        // What the screen reports, so a build whose collections differ can be
-        // read off the log instead of guessed at.
         int armorSlots = 0;
         for (int slot = 0; slot < cheststealer::kArmorSlotCount; ++slot) {
             if (screenSlotExists(m_controller, kArmorCollection, slot)) ++armorSlots;
         }
         const bool inventorySlot = screenSlotExists(m_controller, kInventoryCollection, 0);
         const bool hotbarSlot = screenSlotExists(m_controller, kHotbarCollection, 0);
-        const Offhand offhand = readOffhand(player);
-        std::string offhandCollection = "not-bound";
-        int offhandIndex = -1;
-        if (locateOffhandInScreen(offhand, offhandCollection, offhandIndex)) {
-            offhandCollection += "[" + std::to_string(offhandIndex) + "]";
-        }
         logLine(ANDROID_LOG_WARN,
                 "AutoTotem: inventory screen taken over (class=%s, armor-slots=%d/4, "
-                "inventory_items=%s, hotbar_items=%s, offhand=%s)",
+                "inventory_items=%s, hotbar_items=%s)",
                 className.empty() ? "unreadable" : className.c_str(), armorSlots,
-                inventorySlot ? "bound" : "not-bound", hotbarSlot ? "bound" : "not-bound",
-                offhandCollection.c_str());
+                inventorySlot ? "bound" : "not-bound", hotbarSlot ? "bound" : "not-bound");
         setStatus("working", "looking at your inventory");
         reschedule();
         return;
     }
 
     const Offhand offhand = readOffhand(player);
+    const SlotPicture picture = takePicture(player);
     const Snapshot snapshot = takeSnapshot(player);
 
-    // A move that was issued is judged here, from the game's state only.
-    if (m_issued.kind != IssuedMove::Kind::None) {
-        judgeLastMove(offhand, player, snapshot);
+    // A move that is being carried out: judge the tap it is waiting on, and go
+    // on from there. One tap per step.
+    if (m_move.kind != Move::Kind::None) {
         m_snapshot = snapshot;
-        if (m_stopped) return;
-        // The step after a move never issues another one.
-        reschedule();
+        continueMove(offhand, picture);
         return;
     }
 
-    // The game has to sit still for a whole step before anything is moved: no
-    // move lands on top of another move, or on top of something the player just
+    // What the player last tapped may be the offhand slot; the read that tells
+    // is made here, outside the event.
+    if (m_lastPlayerTap.valid() && now - m_lastPlayerTapAt < std::chrono::seconds(5)) {
+        learnOffhandSlot(player);
+    }
+
+    // The game has to sit still for a whole step before anything is tapped: no
+    // tap lands on top of another move, or on top of something the player just
     // did by hand.
     if (!snapshot.sameAs(m_snapshot)) {
         m_snapshot = snapshot;
         debug("AutoTotem: the inventory changed; waiting for it to settle");
         if (++m_settleWaits >= 8 && !m_settleWarned) {
-            // Eight steps (two seconds by default) of change after change: say
-            // so, because "nothing happens" and "something else is moving
-            // items" look the same from the outside.
             m_settleWarned = true;
             logLine(ANDROID_LOG_WARN,
                     "AutoTotem: the inventory keeps changing - is another module or the player "
@@ -534,92 +551,76 @@ void AutoTotemModule::step() {
         reschedule();
         return;
     }
-    if (now - m_lastTouchAt < std::chrono::milliseconds(kTouchQuietMs)) {
-        if (m_touchBlockedSince == TimePoint{}) m_touchBlockedSince = now;
-        // A screen that reports slot selections over and over on its own would
-        // otherwise keep the module quiet forever, so the wait is bounded.
-        if (now - m_touchBlockedSince > std::chrono::seconds(3)) {
-            if (!m_touchWarned) {
-                m_touchWarned = true;
-                logLine(ANDROID_LOG_WARN,
-                        "AutoTotem: the screen keeps reporting slot selections; carrying on");
-            }
-        } else {
-            setStatus(m_statusState.empty() ? "working" : m_statusState,
-                      "waiting for you to stop tapping");
-            reschedule();
-            return;
-        }
-    } else {
-        m_touchBlockedSince = TimePoint{};
-        m_touchWarned = false;
+    if (!touchQuietNow(now)) {
+        reschedule();
+        return;
     }
 
     NoMove reason = NoMove::Done;
-    Candidate candidate;
-    if (!findCandidate(offhand, player, candidate, reason)) {
+    Move::Kind kind = Move::Kind::None;
+    std::string itemName;
+    Slot source;
+    std::vector<Slot> destinations;
+    if (!findCandidate(offhand, player, kind, itemName, source, destinations, reason)) {
         if (!m_digestLogged) {
             m_digestLogged = true;
             logInventoryDigest(player);
         }
-        if (reason == NoMove::NoNames) {
-            // A totem cannot be told from any other item on this build. The
-            // reason is said once, on the status line and in the log.
-            m_namesUnreadable = true;
-            if (!m_namesNoticed) {
-                m_namesNoticed = true;
-                logLine(ANDROID_LOG_WARN,
-                        "AutoTotem: this build does not let the module read item identifiers; "
-                        "it cannot tell a totem from anything else and does nothing");
-            }
-            setStatus("identifiers unreadable", "the module cannot find the totems");
-        } else {
-            switch (reason) {
-                case NoMove::Done:
-                    // Reachable only with a totem in the offhand: an empty
-                    // offhand with a totem carried is an equip, one holding
-                    // another item is OffhandOccupied.
-                    setStatus("working",
-                              offhand.damage > 0 ? "damaged totem in your offhand: swapping is off"
-                                                 : "a fresh totem is in your offhand");
-                    break;
-                case NoMove::NoFreeSlot:
-                    setStatus("waiting", "the offhand item needs a free inventory slot");
-                    break;
-                case NoMove::NoBetter:
-                    setStatus("working", "the worn totem is already the freshest one");
-                    break;
-                case NoMove::NoTotem:
-                    // Say what the module can see, so a build whose identifiers
-                    // differ is not a guessing game.
-                    setStatus("no totem found", describeInventory(player));
-                    break;
-                case NoMove::OffhandOccupied:
-                    setStatus("nothing to do", "your offhand holds " +
-                                                   (offhand.name.empty() ? std::string("something else")
-                                                                         : offhand.name));
-                    break;
-                case NoMove::NoNames:
-                    break; // handled above
-            }
+        switch (reason) {
+            case NoMove::NoNames:
+                m_namesUnreadable = true;
+                if (!m_namesNoticed) {
+                    m_namesNoticed = true;
+                    logLine(ANDROID_LOG_WARN,
+                            "AutoTotem: this build does not let the module read item identifiers; "
+                            "it cannot tell a totem from anything else and does nothing");
+                }
+                setStatus("identifiers unreadable", "the module cannot find the totems");
+                break;
+            case NoMove::Done:
+                // Reachable only with a totem in the offhand: an empty offhand
+                // with a totem carried is an equip, one holding another item is
+                // OffhandOccupied.
+                setStatus("working",
+                          offhand.damage > 0 ? "damaged totem in your offhand: swapping is off"
+                                             : "a fresh totem is in your offhand");
+                break;
+            case NoMove::NoFreeSlot:
+                setStatus("waiting", "the offhand item needs a free inventory slot");
+                break;
+            case NoMove::NoBetter:
+                setStatus("working", "the worn totem is already the freshest one");
+                break;
+            case NoMove::NoTotem:
+                setStatus("no totem found", describeInventory(player));
+                break;
+            case NoMove::OffhandOccupied:
+                setStatus("nothing to do", "your offhand holds " +
+                                               (offhand.name.empty() ? std::string("something else")
+                                                                     : offhand.name));
+                break;
+            case NoMove::SourceHidden:
+                setStatus("waiting", "the screen does not show that totem");
+                break;
+            case NoMove::OffhandHidden:
+                setStatus("waiting", "the screen does not show the offhand slot");
+                break;
         }
         reschedule();
         return;
     }
 
-    if (m_moves >= kMaxMovesPerScreen) {
-        debug("AutoTotem: move limit reached for this screen");
+    if (m_taps >= kMaxTapsPerScreen) {
+        debug("AutoTotem: tap limit reached for this screen");
         m_stopped = true;
-        setStatus("stopped", "too many moves for one screen");
+        setStatus("stopped", "too many taps for one screen");
         return;
     }
 
-    if (candidate.action == Candidate::Action::Clear) {
-        issueClear(offhand, candidate, snapshot);
-        return;
-    }
-    issueEquip(candidate, player, snapshot);
+    startMove(kind, std::move(itemName), source, std::move(destinations), picture);
 }
+
+// --- Reading the game -------------------------------------------------------
 
 AutoTotemModule::Offhand AutoTotemModule::readOffhand(void* player) const {
     Offhand offhand;
@@ -640,6 +641,38 @@ AutoTotemModule::Offhand AutoTotemModule::readOffhand(void* player) const {
     return offhand;
 }
 
+AutoTotemModule::SlotPicture AutoTotemModule::takePicture(void* player) const {
+    SlotPicture picture;
+    if (!player) return picture;
+    const bedrocktools::huditems::ContainerSlots inventory =
+        bedrocktools::huditems::playerInventory(player);
+    if (!inventory) return picture;
+
+    picture.valid = true;
+    for (std::size_t index = 0; index < kInventorySlots; ++index) {
+        const ReadStack stack = readStack(player, static_cast<int>(index));
+        if (!stack.filled) continue;
+        picture.names[index] = stack.name;
+        picture.counts[index] = stack.count;
+    }
+    const bedrocktools::huditems::EquipmentStacks equipment =
+        bedrocktools::huditems::getEquipmentStacks(player);
+    const ReadStack offhand = [&] {
+        ReadStack result;
+        const ItemStack stack(equipment.offhand);
+        if (stack.empty()) return result;
+        result.filled = true;
+        result.name = cheststealer::unqualifiedItemName(stack.rawNameId());
+        result.count = stack.count();
+        return result;
+    }();
+    if (offhand.filled) {
+        picture.names[SlotPicture::kOffhand] = offhand.name;
+        picture.counts[SlotPicture::kOffhand] = offhand.count;
+    }
+    return picture;
+}
+
 AutoTotemModule::Snapshot AutoTotemModule::takeSnapshot(void* player) const {
     Snapshot snapshot;
     snapshot.valid = true;
@@ -653,9 +686,7 @@ AutoTotemModule::Snapshot AutoTotemModule::takeSnapshot(void* player) const {
     }
 
     // The armor slots take part so a move by AutoArmor or by the player among
-    // the armor makes this module wait for the game to settle too. The offhand
-    // is not part of the fingerprint: it is read straight from the player and is
-    // what the module's own moves are judged by.
+    // the armor makes this module wait for the game to settle too.
     const bedrocktools::huditems::EquipmentStacks equipment =
         bedrocktools::huditems::getEquipmentStacks(player);
     for (int index = 0; index < cheststealer::kArmorSlotCount; ++index) {
@@ -668,18 +699,11 @@ AutoTotemModule::Snapshot AutoTotemModule::takeSnapshot(void* player) const {
     return snapshot;
 }
 
-bool AutoTotemModule::hasFreeSlot(void* player) const {
-    const bedrocktools::huditems::ContainerSlots inventory =
-        bedrocktools::huditems::playerInventory(player);
-    if (!inventory) return false;
-    for (std::size_t index = 0; index < inventory.count && index < kInventorySlots; ++index) {
-        if (ItemStack(inventory.stack(index)).empty()) return true;
-    }
-    return false;
-}
+// --- Deciding ---------------------------------------------------------------
 
-bool AutoTotemModule::findCandidate(const Offhand& offhand, void* player, Candidate& candidate,
-                                    NoMove& reason) const {
+bool AutoTotemModule::findCandidate(const Offhand& offhand, void* player, Move::Kind& kind,
+                                    std::string& itemName, Slot& source,
+                                    std::vector<Slot>& destinations, NoMove& reason) const {
     // One pass over the player's inventory: the freshest totem it carries (the
     // one with the least damage; of two equally fresh ones the earlier one in
     // the inventory, which keeps the choice stable), whether any stack is
@@ -701,8 +725,6 @@ bool AutoTotemModule::findCandidate(const Offhand& offhand, void* player, Candid
             if (bestIndex < 0 || stack.damage < bestDamage) {
                 bestIndex = static_cast<int>(index);
                 bestDamage = stack.damage;
-                // The identifier exactly as the game spells it: the same string
-                // the screen is asked to confirm before the totem is moved.
                 bestName = stack.name;
             }
         }
@@ -731,19 +753,26 @@ bool AutoTotemModule::findCandidate(const Offhand& offhand, void* player, Candid
             return false;
         }
         if (bestDamage >= offhand.damage) {
-            // The carried totems are as used or more used than the worn one:
-            // swapping would only trade one used totem for another.
             reason = NoMove::NoBetter;
             return false;
         }
-        if (!hasFreeSlot(player)) {
+        // The worn totem comes out first - the same two moves AutoArmor makes
+        // for a worn armor piece: the slot has to be empty before a totem can
+        // go in.
+        Slot worn;
+        if (!locateOffhandInScreen(offhand, worn)) {
+            reason = NoMove::OffhandHidden;
+            return false;
+        }
+        Slot free;
+        if (!freeInventorySlot(player, free)) {
             reason = NoMove::NoFreeSlot;
             return false;
         }
-        candidate.action = Candidate::Action::Clear;
-        candidate.name = offhand.name;
-        candidate.stackIndex = -1; // the offhand, not an inventory slot
-        candidate.damage = offhand.damage;
+        kind = Move::Kind::ClearOffhand;
+        itemName = offhand.name;
+        source = worn;
+        collectFreeDestinations(free, destinations);
         return true;
     }
 
@@ -753,34 +782,69 @@ bool AutoTotemModule::findCandidate(const Offhand& offhand, void* player, Candid
     }
 
     if (offhand.occupied) {
+        // An item the module cannot name is an item it cannot check anything
+        // about afterwards, so it is left alone - the same rule AutoArmor keeps
+        // for a worn piece it cannot measure.
+        if (offhand.name.empty()) {
+            reason = NoMove::NoNames;
+            return false;
+        }
         // Something else is in the offhand - a shield, arrows, a map. It is the
         // player's, so it stays unless the module is told to make room.
         if (!m_clearOffhand) {
             reason = NoMove::OffhandOccupied;
             return false;
         }
-        if (!hasFreeSlot(player)) {
+        Slot worn;
+        if (!locateOffhandInScreen(offhand, worn)) {
+            reason = NoMove::OffhandHidden;
+            return false;
+        }
+        Slot free;
+        if (!freeInventorySlot(player, free)) {
             reason = NoMove::NoFreeSlot;
             return false;
         }
-        candidate.action = Candidate::Action::Clear;
-        candidate.name = offhand.name;
-        candidate.stackIndex = -1;
-        candidate.damage = 0;
+        kind = Move::Kind::ClearOffhand;
+        itemName = offhand.name;
+        source = worn;
+        collectFreeDestinations(free, destinations);
         return true;
     }
 
-    candidate.action = Candidate::Action::Equip;
-    candidate.name = bestName;
-    candidate.stackIndex = bestIndex;
-    candidate.damage = bestDamage;
+    bool hotbar = false;
+    if (!locateInScreen(bestIndex, bestName, source, hotbar)) {
+        reason = NoMove::SourceHidden;
+        return false;
+    }
+    if (hotbar) {
+        debug("AutoTotem: the totem is in the hotbar's own collection (hotbar_items[%d])",
+              source.index);
+    }
+    kind = Move::Kind::EquipTotem;
+    itemName = bestName;
+    collectOffhandDestinations(destinations);
     return true;
 }
 
-bool AutoTotemModule::locateInScreen(void* player, int stackIndex, const std::string& name,
-                                      std::string& collection, int& index, bool& hotbar) const {
+bool AutoTotemModule::freeInventorySlot(void* player, Slot& slot) const {
+    const bedrocktools::huditems::ContainerSlots inventory =
+        bedrocktools::huditems::playerInventory(player);
+    if (!inventory) return false;
+    for (std::size_t index = 0; index < inventory.count && index < kInventorySlots; ++index) {
+        if (!ItemStack(inventory.stack(index)).empty()) continue;
+        slot.collection = kInventoryCollection;
+        slot.index = static_cast<int>(index);
+        slot.stackIndex = static_cast<int>(index);
+        return true;
+    }
+    return false;
+}
+
+bool AutoTotemModule::locateInScreen(int stackIndex, const std::string& name, Slot& slot,
+                                     bool& hotbar) const {
     hotbar = false;
-    if (stackIndex < 0 || !player) return false;
+    if (stackIndex < 0) return false;
 
     struct Location {
         const char* collection;
@@ -791,13 +855,13 @@ bool AutoTotemModule::locateInScreen(void* player, int stackIndex, const std::st
     int candidateCount = 0;
 
     if (stackIndex < static_cast<int>(kHotbarSlots)) {
-        // A hotbar totem: the screen's own inventory collection may list the
-        // hotbar first (the totem is at the hotbar's own index there), and
-        // otherwise the totem is in the hotbar's own collection.
+        // A hotbar item: the screen's own inventory collection may list the
+        // hotbar first (the item is at the hotbar's own index there), and
+        // otherwise it is in the hotbar's own collection.
         candidates[candidateCount++] = {kInventoryCollection, stackIndex, true};
         candidates[candidateCount++] = {kHotbarCollection, stackIndex, false};
     } else {
-        // A totem in the grid: the inventory collection, numbered from the
+        // An item in the grid: the inventory collection, numbered from the
         // first grid slot or from the hotbar, whichever the screen answers
         // with.
         candidates[candidateCount++] = {kInventoryCollection, stackIndex - static_cast<int>(kHotbarSlots), true};
@@ -807,186 +871,396 @@ bool AutoTotemModule::locateInScreen(void* player, int stackIndex, const std::st
     for (int choice = 0; choice < candidateCount; ++choice) {
         const Location& candidate = candidates[choice];
         if (candidate.index < 0) continue;
-        const ScreenSlot slot = screenSlot(m_controller, candidate.collection, candidate.index);
-        if (!slot) continue;
+        const ScreenSlot onScreen = screenSlot(m_controller, candidate.collection, candidate.index);
+        if (!onScreen) continue;
         // The screen's answer is compared with the player's own view of the
         // slot, so a build whose collections are laid out differently is caught
-        // here - before any call is made.
-        if (!name.empty() && !slot.name.empty() && slot.name != name) continue;
-        collection = candidate.collection;
-        index = candidate.index;
+        // here - before any tap is made.
+        if (!name.empty() && !onScreen.name.empty() && onScreen.name != name) continue;
+        slot.collection = candidate.collection;
+        slot.index = candidate.index;
+        slot.stackIndex = stackIndex;
         hotbar = !candidate.ownCollection;
         return true;
     }
     return false;
 }
 
-bool AutoTotemModule::locateOffhandInScreen(const Offhand& offhand, std::string& collection,
-                                             int& index) const {
+bool AutoTotemModule::locateOffhandInScreen(const Offhand& offhand, Slot& slot) const {
     if (!offhand.occupied) return false;
+
+    // The slot the module already learned, first.
+    if (m_offhandSlot.valid()) {
+        const ScreenSlot learned = screenSlot(m_controller, m_offhandSlot.collection, m_offhandSlot.index);
+        if (learned && (offhand.name.empty() || learned.name.empty() || learned.name == offhand.name)) {
+            slot = m_offhandSlot;
+            return true;
+        }
+    }
+
     for (const OffhandLocation& candidate : kOffhandLocations) {
-        const ScreenSlot slot = screenSlot(m_controller, candidate.collection, candidate.index);
-        if (!slot) continue;
+        const ScreenSlot onScreen = screenSlot(m_controller, candidate.collection, candidate.index);
+        if (!onScreen) continue;
         // Only a slot that reports the item the player actually holds in the
         // offhand is taken for the offhand slot: a name out of a table is never
         // trusted on its own.
-        if (!offhand.name.empty() && !slot.name.empty() && slot.name != offhand.name) continue;
-        collection = candidate.collection;
-        index = candidate.index;
+        if (!offhand.name.empty() && !onScreen.name.empty() && onScreen.name != offhand.name) continue;
+        slot.collection = candidate.collection;
+        slot.index = candidate.index;
+        slot.stackIndex = -1; // not one of the player's inventory stacks
         return true;
     }
     return false;
 }
 
-void AutoTotemModule::judgeLastMove(const Offhand& offhand, void* player, const Snapshot& snapshot) {
-    const IssuedMove move = m_issued;
-    m_issued = IssuedMove{};
-
-    bool landed = false;
-    bool movedWithoutArriving = false;
-
-    if (move.kind == IssuedMove::Kind::Equip) {
-        // The totem is worn when the offhand holds it. That is read straight
-        // from the player, so it cannot be confused by where else the game put
-        // the stack.
-        landed = offhand.totem && (move.name.empty() || offhand.name == move.name);
-        if (!landed) {
-            // Did the totem leave the stack it was in at all? Its only other
-            // destinations are inventory stacks (a totem does not stack, so the
-            // game cannot merge it somewhere else).
-            const ReadStack after = readStack(player, move.stackIndex);
-            const bool left = !after.filled || after.name != move.name;
-            if (left) {
-                movedWithoutArriving = true;
-                debug("AutoTotem: the totem left its slot but the offhand did not take it "
-                      "(offhand now: %s)",
-                      offhand.occupied ? offhand.name.c_str() : "nothing");
-            }
-        }
-    } else {
-        // The offhand no longer holds that item - by name, so taking a worn
-        // totem off and clearing a shield out of the way are judged the same
-        // way.
-        landed = !offhand.occupied || offhand.name != move.name;
-    }
-
-    if (landed) {
-        m_repeats = 0;
-        m_failedKey.clear();
-        debug("AutoTotem: %s landed", move.kind == IssuedMove::Kind::Equip ? "the move into the offhand"
-                                                                           : "the take-off");
-        return;
-    }
-
-    // The move did not change anything. Retry it a few times, then give up on
-    // this screen with a message instead of looping.
-    const std::string key = std::string(move.kind == IssuedMove::Kind::Equip ? "equip#" : "clear#") +
-                            std::to_string(move.stackIndex);
-    if (key == m_failedKey) {
-        ++m_repeats;
-    } else {
-        m_failedKey = key;
-        m_repeats = 1;
-    }
-
-    debug("AutoTotem: the move did not land (time %d)", m_repeats);
-    const int limit = movedWithoutArriving ? 2 : kMaxRepeats;
-    if (m_repeats >= limit) {
-        m_stopped = true;
-        setStatus("stopped", movedWithoutArriving
-                                 ? "the game moves the totem but not into your offhand"
-                                 : "the game does not move this totem");
-        logLine(ANDROID_LOG_WARN,
-                "AutoTotem: giving up on this screen - the quick-move on %s#%d did not %s",
-                move.kind == IssuedMove::Kind::Equip ? "inventory" : "offhand", move.stackIndex,
-                movedWithoutArriving ? "put the totem in the offhand" : "change anything");
+void AutoTotemModule::collectOffhandDestinations(std::vector<Slot>& destinations) const {
+    destinations.clear();
+    // What the module has learned is what a build says its offhand slot is.
+    if (m_offhandSlot.valid()) destinations.push_back(m_offhandSlot);
+    for (const OffhandLocation& candidate : kOffhandLocations) {
+        const bool known = std::any_of(destinations.begin(), destinations.end(),
+                                       [&](const Slot& slot) {
+                                           return slot.collection == candidate.collection &&
+                                                  slot.index == candidate.index;
+                                       });
+        if (known) continue;
+        Slot slot;
+        slot.collection = candidate.collection;
+        slot.index = candidate.index;
+        slot.stackIndex = -1;
+        destinations.push_back(std::move(slot));
     }
 }
 
-void AutoTotemModule::issueEquip(const Candidate& candidate, void* player, const Snapshot& before) {
-    if (!ContainerScreenController::available()) {
+void AutoTotemModule::collectFreeDestinations(const Slot& freeSlot, std::vector<Slot>& destinations) const {
+    destinations.clear();
+    if (freeSlot.index < 0) return;
+
+    // An empty slot reads the same wherever it is in the collection, so the two
+    // ways builds number that collection are both offered; the check after the
+    // tap is what decides whether the item ended up in the inventory at all.
+    const int playerIndex = freeSlot.stackIndex >= 0 ? freeSlot.stackIndex : freeSlot.index;
+    if (playerIndex < static_cast<int>(kHotbarSlots)) {
+        Slot first;
+        first.collection = kInventoryCollection;
+        first.index = playerIndex;
+        first.stackIndex = playerIndex;
+        destinations.push_back(std::move(first));
+        Slot second;
+        second.collection = kHotbarCollection;
+        second.index = playerIndex;
+        second.stackIndex = playerIndex;
+        destinations.push_back(std::move(second));
+    } else {
+        Slot first;
+        first.collection = kInventoryCollection;
+        first.index = playerIndex - static_cast<int>(kHotbarSlots);
+        first.stackIndex = playerIndex;
+        destinations.push_back(std::move(first));
+        Slot second;
+        second.collection = kInventoryCollection;
+        second.index = playerIndex;
+        second.stackIndex = playerIndex;
+        destinations.push_back(std::move(second));
+    }
+}
+
+// --- Carrying a move out ----------------------------------------------------
+
+void AutoTotemModule::startMove(Move::Kind kind, std::string itemName, const Slot& source,
+                                std::vector<Slot> destinations, const SlotPicture& picture) {
+    if (!source.valid() || destinations.empty()) {
         m_stopped = true;
-        setStatus("stopped", "this build has no quick-move");
+        setStatus("stopped", "there is nowhere to put that");
+        return;
+    }
+    if (!bedrocktools::memory::resolve(
+            bedrocktools::memory::SignatureId::ContainerScreenControllerOnContainerSlotSelected)) {
+        m_stopped = true;
+        setStatus("stopped", "this build has no slot handler to use");
         return;
     }
 
-    // Ask the screen where the totem is first: the module never hands the
-    // game's auto-place a collection and index it has not just read back, and a
-    // totem the screen does not show where the module thinks it is stays where
-    // it is.
-    std::string collection;
-    int index = -1;
-    bool hotbar = false;
-    if (!locateInScreen(player, candidate.stackIndex, candidate.name, collection, index, hotbar)) {
-        debug("AutoTotem: the screen does not show inventory slot %d%s", candidate.stackIndex,
-              candidate.name.empty() ? "" : (std::string(" (") + candidate.name + ")").c_str());
-        setStatus(m_statusState.empty() ? "working" : m_statusState,
-                  candidate.stackIndex < static_cast<int>(kHotbarSlots)
-                      ? "totem in your hotbar: move it into your inventory"
-                      : "the screen does not show that totem");
+    m_move = Move{};
+    m_move.kind = kind;
+    m_move.itemName = std::move(itemName);
+    m_move.source = source;
+    m_move.destinations = std::move(destinations);
+    m_move.before = picture;
+    m_move.expect = picture;
+    m_move.judging = Move::Judging::Pickup;
+
+    tapScreen(m_move.source, "pick-up");
+    setStatus("working", kind == Move::Kind::EquipTotem ? "putting a totem in your offhand"
+                                                        : "clearing your offhand");
+    reschedule();
+}
+
+void AutoTotemModule::continueMove(const Offhand& offhand, const SlotPicture& picture) {
+    if (!picture.valid) {
+        // The player container could not be read this step; wait for another.
         reschedule();
         return;
     }
-    if (hotbar) {
-        // The totem is only in the hotbar's own collection. The game's
-        // quick-move resolves a collection through the map the screen
-        // registered for it, so this is the one collection the screen may not
-        // know; the call is named on its own line, so a failure points at
-        // itself in the log.
+
+    const TimePoint now = Clock::now();
+    const Move::Judging judging = m_move.judging;
+    m_move.judging = Move::Judging::Nothing;
+
+    if (judging == Move::Judging::Pickup) {
+        if (picture.sameAs(m_move.expect)) {
+            // The tap did nothing. Try again a couple of times, then stop.
+            if (++m_move.repeats >= kMaxRepeats) {
+                debug("AutoTotem: the tap on %s[%d] does nothing", m_move.source.collection.c_str(),
+                      m_move.source.index);
+                stopMove("the screen does not answer the tap on that slot", false);
+                return;
+            }
+            debug("AutoTotem: the pick-up tap did nothing; trying again");
+            tapScreen(m_move.source, "pick-up");
+            // The retry is judged the same way the first tap was.
+            m_move.judging = Move::Judging::Pickup;
+            reschedule();
+            return;
+        }
+        // The only thing a pick-up may change is its own slot being emptied.
+        if (!sourceBecameEmpty(m_move.expect, picture, m_move.source)) {
+            const std::string changes = describeChanges(m_move.expect, picture);
+            logLine(ANDROID_LOG_WARN, "AutoTotem: the pick-up tap changed the wrong thing: %s",
+                    changes.c_str());
+            stopMove("the screen did something unexpected", false);
+            return;
+        }
+
+        m_move.repeats = 0;
+        m_move.pickedUp = true;
+        m_move.afterPickup = picture;
+        debug("AutoTotem: %s is on the cursor", m_move.itemName.empty() ? "the item"
+                                                                       : m_move.itemName.c_str());
+
+        // The offhand may already hold it (a build that takes it straight).
+        if (offhand.totem && m_move.kind == Move::Kind::EquipTotem) {
+            finishMove("the totem went into your offhand");
+            return;
+        }
+    } else if (judging == Move::Judging::Place) {
+        if (placedCorrectly(offhand, picture)) {
+            if (m_move.kind == Move::Kind::EquipTotem) {
+                m_offhandSlot = m_move.tapped; // learned: this is where the offhand is
+                debug("AutoTotem: the offhand slot is %s[%d]", m_move.tapped.collection.c_str(),
+                      m_move.tapped.index);
+                finishMove("a totem is in your offhand");
+            } else {
+                finishMove("the offhand is clear");
+            }
+            return;
+        }
+        if (picture.sameAs(m_move.afterPickup)) {
+            // That destination did nothing; try the next one. The item is still
+            // on the cursor, so nothing is lost.
+            debug("AutoTotem: %s[%d] did not take the item", m_move.tapped.collection.c_str(),
+                  m_move.tapped.index);
+        } else {
+            const std::string changes = describeChanges(m_move.afterPickup, picture);
+            logLine(ANDROID_LOG_WARN, "AutoTotem: the put-down tap went its own way: %s",
+                    changes.c_str());
+            stopMove(m_move.itemName.empty() ? "the item went somewhere unexpected"
+                                             : (m_move.itemName + " went somewhere unexpected"),
+                     false);
+            return;
+        }
+    } else if (judging == Move::Judging::Rollback) {
+        // The put-back is judged by the picture being what it was before the
+        // sequence started.
+        if (picture.sameAs(m_move.before)) {
+            m_stopped = true;
+            setStatus("stopped", m_move.itemName.empty() ? "the item is back where it was"
+                                                         : (m_move.itemName + " is back where it was"));
+            forgetMove();
+            return;
+        }
+        logLine(ANDROID_LOG_WARN, "AutoTotem: %s is still on the screen's cursor",
+                m_move.itemName.empty() ? "an item" : m_move.itemName.c_str());
+        forgetMove();
+        m_stopped = true;
+        setStatus("stopped", "an item is on your cursor: tap your inventory");
+        return;
+    }
+
+    // Nothing may be put down before the item has actually been picked up: with
+    // an empty cursor a tap on a slot *takes* what is in it, which would grab
+    // the player's item instead of placing one.
+    if (!m_move.pickedUp) {
+        reschedule();
+        return;
+    }
+
+    // The item is on the cursor: put it down at the next destination, or give
+    // up and put it back where it came from.
+    if (m_move.nextDestination >= m_move.destinations.size()) {
+        if (!m_move.destinations.empty()) {
+            logLine(ANDROID_LOG_WARN,
+                    "AutoTotem: none of the offhand slots the module knows took the item "
+                    "(tried %zu); putting it back", m_move.destinations.size());
+        }
+        stopMove(m_move.kind == Move::Kind::EquipTotem
+                     ? "this build does not take a totem into the offhand"
+                     : "the offhand item could not be put in the inventory",
+                 true);
+        return;
+    }
+
+    if (now - m_lastTouchAt < std::chrono::milliseconds(kTouchQuietMs)) {
+        // The player is moving something by hand; wait rather than fight them.
+        reschedule();
+        return;
+    }
+
+    m_move.tapped = m_move.destinations[m_move.nextDestination++];
+    m_move.expect = picture;
+    tapScreen(m_move.tapped, "put-down");
+    m_move.judging = Move::Judging::Place;
+    reschedule();
+}
+
+void AutoTotemModule::tapScreen(const Slot& slot, const char* what) {
+    ++m_taps;
+    const auto address = bedrocktools::memory::resolve(
+        bedrocktools::memory::SignatureId::ContainerScreenControllerOnContainerSlotSelected);
+    if (!address || !m_controller || !slot.valid()) {
+        m_stopped = true;
+        setStatus("stopped", "this build has no slot handler to use");
+        return;
+    }
+    debug("AutoTotem: %s tap on %s[%d]", what, slot.collection.c_str(), slot.index);
+    try {
+        // The module's own tap comes back through the launcher's hook; the flag
+        // keeps it from looking like the player's.
+        const SyntheticTapScope scope;
+        reinterpret_cast<SlotSelectedFn>(address)(m_controller, slot.collection, slot.index);
+    } catch (...) {
+        m_stopped = true;
+        setStatus("stopped", "the tap call failed");
+    }
+}
+
+void AutoTotemModule::finishMove(const char* message) {
+    const std::string item = m_move.itemName;
+    debug("AutoTotem: done (%s)", message);
+    forgetMove();
+    // The state changed, so the next step waits for the game to settle again
+    // before a new move is started.
+    m_snapshot = Snapshot{};
+    setStatus("working", message);
+    reschedule();
+}
+
+void AutoTotemModule::stopMove(const std::string& message, bool rollback) {
+    if (!rollback && m_move.pickedUp) {
+        // The item was picked up and something the module did not expect
+        // happened: tapping again could make it worse, so it stops and says
+        // where to look instead.
         logLine(ANDROID_LOG_WARN,
-                "AutoTotem: quick-moving from the hotbar's own collection (hotbar_items[%d])", index);
-    }
-
-    if (!quickMove(m_controller, collection, index)) {
+                "AutoTotem: stopping on this screen - %s (%s may be on the screen's cursor)",
+                message.c_str(), m_move.itemName.empty() ? "an item" : m_move.itemName.c_str());
+        forgetMove();
         m_stopped = true;
-        setStatus("stopped", "the quick-move call failed");
+        setStatus("stopped", message + ": check your cursor");
         return;
     }
-
-    m_issued.kind = IssuedMove::Kind::Equip;
-    m_issued.name = candidate.name;
-    m_issued.stackIndex = candidate.stackIndex;
-    m_issued.before = before;
-    m_issued.armorBefore = before.armor;
-    ++m_moves;
-    debug("AutoTotem: quick-moving the totem (damage %d) from %s[%d] toward the offhand",
-          candidate.damage, collection.c_str(), index);
-    setStatus("working", "putting a totem in your offhand");
-    reschedule();
+    if (rollback && m_move.pickedUp && m_move.source.valid()) {
+        // The item is on the cursor: put it back where it came from, so nothing
+        // is left in the air.
+        m_move.judging = Move::Judging::Rollback;
+        m_move.expect = m_move.afterPickup;
+        tapScreen(m_move.source, "put-back");
+        setStatus("working", "putting the item back");
+        reschedule();
+        return;
+    }
+    logLine(ANDROID_LOG_WARN, "AutoTotem: stopping on this screen - %s", message.c_str());
+    forgetMove();
+    m_stopped = true;
+    setStatus("stopped", message);
 }
 
-void AutoTotemModule::issueClear(const Offhand& offhand, const Candidate& candidate,
-                                 const Snapshot& before) {
-    // The take-off runs on the offhand's own slot of the screen, so that
-    // collection is asked for first - by name, and confirmed against the item
-    // the player holds there.
-    std::string collection;
-    int index = -1;
-    if (!locateOffhandInScreen(offhand, collection, index)) {
-        debug("AutoTotem: the screen does not show the offhand slot");
-        m_stopped = true;
-        setStatus("stopped", "the screen does not show the offhand slot");
-        return;
-    }
-
-    logLine(ANDROID_LOG_WARN, "AutoTotem: taking the %s out of the offhand (%s[%d])",
-            candidate.name.empty() ? "item" : candidate.name.c_str(), collection.c_str(), index);
-    if (!quickMove(m_controller, collection, index)) {
-        m_stopped = true;
-        setStatus("stopped", "the quick-move call failed");
-        return;
-    }
-
-    m_issued.kind = IssuedMove::Kind::Clear;
-    m_issued.name = candidate.name;
-    m_issued.stackIndex = index;
-    m_issued.before = before;
-    ++m_moves;
-    debug("AutoTotem: quick-moving the offhand item out (%s[%d])", collection.c_str(), index);
-    setStatus("working", isTotemName(candidate.name) ? "taking the worn totem off"
-                                                     : "clearing your offhand");
-    reschedule();
+void AutoTotemModule::forgetMove() {
+    m_move = Move{};
 }
+
+// The item has to be exactly where it was meant to go, and nothing else may
+// have changed.
+bool AutoTotemModule::placedCorrectly(const Offhand& offhand, const SlotPicture& picture) const {
+    if (m_move.kind == Move::Kind::EquipTotem) {
+        return offhand.totem && (m_move.itemName.empty() || offhand.name == m_move.itemName);
+    }
+    // Clearing the offhand: the item left the offhand's slot and is now in the
+    // inventory, which is all the move was for.
+    if (picture.names[SlotPicture::kOffhand] == m_move.itemName) return false;
+    if (offhand.occupied && offhand.name == m_move.itemName) return false;
+    return !m_move.itemName.empty() && itemInInventory(picture, m_move.itemName);
+}
+
+bool AutoTotemModule::itemInInventory(const SlotPicture& picture, const std::string& name) const {
+    for (std::size_t index = 0; index < kInventorySlots; ++index) {
+        if (picture.names[index] == name) return true;
+    }
+    return false;
+}
+
+// The only change between the two pictures has to be the source slot becoming
+// empty - anything else means the tap did something the module did not intend.
+bool AutoTotemModule::sourceBecameEmpty(const SlotPicture& before, const SlotPicture& after,
+                                        const Slot& source) const {
+    // The picture is numbered the way the player's own inventory is, so the
+    // slot's own stack index is what is compared - not the index it has in the
+    // screen's collection, which a build may number differently.
+    const std::size_t sourceIndex = source.stackIndex >= 0
+                                        ? static_cast<std::size_t>(source.stackIndex)
+                                        : SlotPicture::kOffhand;
+    if (sourceIndex > SlotPicture::kOffhand) return false;
+    if (before.names[sourceIndex].empty() || !after.names[sourceIndex].empty()) return false;
+
+    for (std::size_t index = 0; index <= SlotPicture::kOffhand; ++index) {
+        if (index == sourceIndex) continue;
+        if (before.names[index] != after.names[index]) return false;
+        if (before.counts[index] != after.counts[index]) return false;
+    }
+    return true;
+}
+
+std::string AutoTotemModule::slotLabel(std::size_t index) const {
+    if (index == SlotPicture::kOffhand) return "your offhand";
+    if (index < kHotbarSlots) return "hotbar[" + std::to_string(index) + "]";
+    return "inventory[" + std::to_string(index) + "]";
+}
+
+std::string AutoTotemModule::describeChanges(const SlotPicture& before, const SlotPicture& after) const {
+    std::string text;
+    for (std::size_t index = 0; index <= SlotPicture::kOffhand; ++index) {
+        if (before.names[index] == after.names[index] && before.counts[index] == after.counts[index]) {
+            continue;
+        }
+        if (!text.empty()) text += "; ";
+        const std::string beforeText =
+            before.names[index].empty()
+                ? std::string("(empty)")
+                : before.names[index] + " x" + std::to_string(before.counts[index]);
+        const std::string afterText =
+            after.names[index].empty()
+                ? std::string("(empty)")
+                : after.names[index] + " x" + std::to_string(after.counts[index]);
+        text += slotLabel(index) + ": " + beforeText + " -> " + afterText;
+        if (text.size() > 160) {
+            text += "; ...";
+            break;
+        }
+    }
+    if (text.empty()) text = "nothing changed";
+    return text;
+}
+
+// --- Reports ----------------------------------------------------------------
 
 // The distinct identifiers of the filled inventory slots, so the player can
 // read off the screen what the module actually sees. This is what turns "it
@@ -1020,6 +1294,34 @@ std::string AutoTotemModule::describeInventory(void* player) const {
     std::string line = "sees: " + names;
     if (unnamed > 0) line += " (+" + std::to_string(unnamed) + " unnamed)";
     return line;
+}
+
+// The slot the player tapped may be the offhand slot: if it holds what the
+// offhand holds, it is. Read here, on the step - never inside the tap event.
+void AutoTotemModule::learnOffhandSlot(void* player) {
+    if (m_lastPlayerTapAt == TimePoint{} || m_offhandSlot.valid()) {
+        m_lastPlayerTap = Slot{};
+        return;
+    }
+    // The offhand is never one of the inventory's own collections: a tap there
+    // says nothing about where the offhand is, even if the item matches.
+    if (m_lastPlayerTap.collection == kInventoryCollection ||
+        m_lastPlayerTap.collection == kHotbarCollection) {
+        m_lastPlayerTap = Slot{};
+        return;
+    }
+
+    const Offhand offhand = readOffhand(player);
+    const ScreenSlot tapped = screenSlot(m_controller, m_lastPlayerTap.collection, m_lastPlayerTap.index);
+    m_lastPlayerTap = Slot{};
+    if (!offhand.occupied) return;
+    if (!tapped || tapped.name != offhand.name) return;
+
+    // The player tapped the slot that holds what they are holding in the
+    // offhand: that is the offhand slot, straight from the game.
+    m_offhandSlot = m_lastPlayerTap;
+    logLine(ANDROID_LOG_WARN, "AutoTotem: the offhand slot is %s[%d] (from your tap)",
+            m_offhandSlot.collection.c_str(), m_offhandSlot.index);
 }
 
 // What the inventory holds, in one line. This is what a report about the module
@@ -1071,11 +1373,9 @@ void AutoTotemModule::endSession() {
     m_digestLogged = false;
     m_namesNoticed = false;
     m_controller = nullptr;
-    m_moves = 0;
-    m_repeats = 0;
-    m_failedKey.clear();
+    m_taps = 0;
     m_snapshot = Snapshot{};
-    m_issued = IssuedMove{};
+    forgetMove();
     m_statusUntil = Clock::now() + std::chrono::milliseconds(kStatusHoldMs);
 }
 
@@ -1089,6 +1389,29 @@ void AutoTotemModule::setStatus(const std::string& state, const std::string& act
     // The line stays up after the screen closes, so the outcome can be read.
     m_statusUntil = Clock::now() + std::chrono::milliseconds(kStatusHoldMs);
     m_statusSubmitted = false;
+}
+
+// True when the player has been quiet long enough for the module to act. A
+// screen that reports selections over and over on its own would otherwise keep
+// the module quiet forever, so the wait is bounded and says so once.
+bool AutoTotemModule::touchQuietNow(const TimePoint& now) {
+    if (now - m_lastTouchAt >= std::chrono::milliseconds(kTouchQuietMs)) {
+        m_touchBlockedSince = TimePoint{};
+        m_touchWarned = false;
+        return true;
+    }
+    if (m_touchBlockedSince == TimePoint{}) m_touchBlockedSince = now;
+    if (now - m_touchBlockedSince > std::chrono::seconds(3)) {
+        if (!m_touchWarned) {
+            m_touchWarned = true;
+            logLine(ANDROID_LOG_WARN,
+                    "AutoTotem: the screen keeps reporting slot selections; carrying on");
+        }
+        return true;
+    }
+    setStatus(m_statusState.empty() ? "working" : m_statusState,
+              "waiting for you to stop tapping");
+    return false;
 }
 
 // Two lines of text under the mod menu's overlay: the state of the module and

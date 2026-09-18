@@ -3,18 +3,30 @@
 #include "../Module.hpp"
 #include "cheststealer.hpp"
 
+#include <array>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace bedrocktools::events {
 struct ScreenStateEvent;
 struct ContainerSlotSelectedEvent;
 }
 
+namespace bedrocktools::autototem {
+
+// The player's inventory container holds 36 stacks: the nine hotbar slots
+// first, the 27-slot grid behind them. Shared with the module so the slots it
+// reads and the slots it talks about are numbered the same way.
+inline constexpr std::size_t kInventorySlots = 36;
+inline constexpr std::size_t kHotbarSlots = 9;
+
+} // namespace bedrocktools::autototem
+
 // Keeps a totem of undying in the player's offhand while the player's own
-// inventory screen is open - the slot a totem works from, filled with the same
-// move AutoArmor equips armor with.
+// inventory screen is open - the slot a totem works from.
 //
 // What gets done, in order of what the offhand holds:
 //
@@ -22,45 +34,63 @@ struct ContainerSlotSelectedEvent;
 //     case that matters: a totem is used up when it saves the player, and the
 //     offhand is left empty.
 //   * a totem that has taken damage: if the inventory carries a totem with
-//     less of it, the worn one comes off and the fresher one goes in - the
-//     same two-move swap AutoArmor makes for armor. A pristine totem is left
-//     alone, even while the inventory is full of more totems.
+//     less of it, the worn one comes out and the fresher one goes in. A
+//     pristine totem is left alone, even while the inventory is full of more
+//     totems.
 //   * any other item (a shield, arrows, a map): left alone and reported, unless
 //     "Clear Offhand" is on, which moves that item into the inventory to make
 //     room for the totem.
 //
-// The move it makes is the one AutoArmor makes: the game's own quick-move,
+// The move is the two taps a player makes, run through the game's own
+// slot-selection handler:
 //
-//     ContainerScreenController::_handleAutoPlace(amount, collection, index)
+//     ContainerScreenController::_onContainerSlotSelected(collection, index)
 //
-// called on an inventory slot the screen just reported to hold that exact
-// totem, and on the offhand's own slot for a take-off. The game decides where
-// a quick-moved item lands: for the totem that is the offhand on a build that
-// routes offhand-usable items there, and the module checks that it did. When
-// the totem moves but the offhand does not take it, the module says so plainly
-// and stops for that screen instead of shuffling the inventory - nothing else
-// is ever called. The screen's cursor calls are not used: they crashed the
-// game on a device and that route was removed from AutoArmor.
+// the function the launcher itself already hooks to see the player tap a slot.
+// The first tap on an occupied slot picks its item up onto the screen's cursor,
+// the second tap puts the cursor's item down - so a totem is picked up from its
+// inventory slot and put down in the offhand, and taking a worn totem out is
+// the same pair the other way round. The game's own quick-move
+// (_handleAutoPlace, the call a shift-click makes) is *not* used for this: it
+// picks the destination itself, and on this game it does not pick the offhand
+// (a totem quick-moved from the inventory is routed to an inventory slot, which
+// is what the first version of this module did). The screen cursor's own
+// handlers are not called either - they crashed the game on a device and that
+// route was removed from AutoArmor.
 //
-// When it acts, and when it does not:
+// Every tap is verified, and the sequence stops rather than guessing:
 //
-//   * The module never calls into the game from an event. Opening, closing and
-//     tapping a screen only record state.
-//   * A move is issued only after the game's inventory has been unchanged for a
-//     whole step, so a move never lands on top of another one (AutoArmor's
-//     moves included) or on top of something the player just did.
-//   * No move is issued for a moment after the screen opens and for a moment
-//     after the player taps a slot.
-//   * A move that does not land is retried a few times, then the module stops
-//     and says so for that screen instead of looping.
+//   * A tap is only issued on a slot the screen has just reported: the totem's
+//     own slot, holding that exact totem, for a pick-up; a slot the module can
+//     see is empty for a put-down.
+//   * After each tap the whole visible state - all 36 inventory stacks, the
+//     offhand and the armor - is compared with what it was before the tap. A
+//     pick-up has to have emptied exactly its own slot and changed nothing
+//     else; a put-down has to have put the item exactly where it belongs. Any
+//     other outcome stops the sequence with the change written out, so a build
+//     whose screens behave differently is read off the log instead of being
+//     guessed at.
+//   * If a tap does nothing, the next candidate slot is tried; if the item ends
+//     up back where it came from, nothing was lost. If it ends up somewhere
+//     else, the module says exactly which slot it is in and stops.
+//   * The module never taps while the player is tapping, while the game's
+//     inventory is still changing, or for a moment after the screen opens.
+//   * Nothing calls into the game from an event: opening, closing and tapping a
+//     screen only record state.
 //
 // Which item is a totem is decided by its identifier: the identifier is
 // searched for the word "totem", the same test the Totem Counter makes, so an
 // item the game spells "totem_of_undying" is recognized just as well. When a
 // build does not let the module read identifiers at all, nothing can be told
-// apart - unlike AutoArmor there is no class-name fallback, because the
-// wearable class covers every armor piece - so the module does nothing and
-// says so, and the status line lists what it can see.
+// apart - there is no class-name fallback, because the wearable class covers
+// every armor piece - so the module does nothing and says so, and the status
+// line lists what it can see.
+//
+// The offhand's own screen slot is learned rather than assumed: a successful
+// put-down, a slot the player tapped that holds what the offhand holds, or a
+// worn offhand item found by name all teach the module where that slot is, and
+// it is tried first from then on. Until it is known, the names builds use for
+// that collection are tried in turn, each one verified after the tap.
 //
 // What happens is written to logcat under the "AutoTotem" tag and, while
 // "Debug Log" is on, drawn as a two-line status under the mod menu's HUD
@@ -91,24 +121,71 @@ private:
         int damage = 0;
     };
 
-    // One move worth making.
-    struct Candidate {
-        // Equip moves a totem from the inventory into the offhand; Clear takes
-        // what the offhand holds off, so the step after it can put a totem
-        // there.
-        enum class Action {
-            Equip,
-            Clear,
+    // A slot of the open screen: the collection name the game knows it by, the
+    // index inside that collection, and the index of the same slot in the
+    // player's own 36-stack inventory (-1 when the slot is not one of them,
+    // which is how the offhand is told apart).
+    struct Slot {
+        std::string collection;
+        int index = -1;
+        int stackIndex = -1;
+
+        bool valid() const { return !collection.empty() && index >= 0; }
+    };
+
+    // What every slot the module can see holds: the player's 36 inventory
+    // stacks and the offhand, by identifier and count. Two of these are
+    // compared after each tap, so "the tap did exactly what it was meant to do"
+    // is checked instead of assumed.
+    struct SlotPicture {
+        static constexpr std::size_t kOffhand = bedrocktools::autototem::kInventorySlots;
+
+        std::array<std::string, bedrocktools::autototem::kInventorySlots + 1> names{};
+        std::array<std::uint8_t, bedrocktools::autototem::kInventorySlots + 1> counts{};
+        bool valid = false;
+
+        bool sameAs(const SlotPicture& other) const {
+            return valid && other.valid && names == other.names && counts == other.counts;
+        }
+    };
+
+    // One totem move, carried out as the game's own taps - at most one tap per
+    // step, and every tap judged on the step after it.
+    struct Move {
+        // What the sequence is for.
+        enum class Kind {
+            None,
+            EquipTotem,   // a totem from the inventory into the offhand
+            ClearOffhand, // whatever the offhand holds, out into the inventory
         };
 
-        Action action = Action::Equip;
+        // Which tap of the sequence is waiting to be judged.
+        enum class Judging {
+            Nothing,
+            Pickup,   // the tap on the slot the item is taken from
+            Place,    // the tap on the slot the item is put into
+            Rollback, // the tap that puts the item back after a failure
+        };
+
+        Kind kind = Kind::None;
+        Judging judging = Judging::Nothing;
         // The item's identifier as the game spells it.
-        std::string name;
-        // Index into the player's 36-stack inventory container (0-8 hotbar,
-        // 9-35 grid); the same index inside the inventory collection.
-        int stackIndex = -1;
-        // The totem's damage, so the log can say which one is going in.
-        int damage = 0;
+        std::string itemName;
+        // Where the item is taken from.
+        Slot source;
+        // Where it may be put down, in the order they are tried.
+        std::vector<Slot> destinations;
+        std::size_t nextDestination = 0;
+        // The destination the pending tap was issued on.
+        Slot tapped;
+        // The state when the sequence began, right before the pending tap, and
+        // right after the pick-up landed.
+        SlotPicture before;
+        SlotPicture expect;
+        SlotPicture afterPickup;
+        bool pickedUp = false;
+        // How often the same tap has not landed.
+        int repeats = 0;
     };
 
     // Why no move is due. What is not a failure says so on the status line,
@@ -116,19 +193,21 @@ private:
     enum class NoMove {
         Done,            // the desired state: a fresh totem in the offhand, or
                          // nothing to do because the module is told not to.
-        NoFreeSlot,      // taking the offhand item off needs a free stack to
-                         // land in.
+        NoFreeSlot,      // taking the offhand item out needs a free stack.
         NoBetter,        // the worn totem is as fresh as the freshest carried.
         NoTotem,         // the inventory holds no totem.
         NoNames,         // identifiers unreadable: a totem cannot be found.
         OffhandOccupied, // the offhand holds something else, left untouched.
+        // The screen does not show the slot the item would have to be taken
+        // from - the totem's own inventory slot, or the offhand's.
+        SourceHidden,
+        OffhandHidden,
     };
 
     // A cheap fingerprint of everything a move changes: the player's 36
     // inventory stacks and the four armor slots. Two identical fingerprints in
     // a row mean the game has settled - AutoArmor's moves included, so the two
-    // modules never land on top of each other. (The offhand is not part of it:
-    // it is read straight from the player and is what a move is judged by.)
+    // modules never land on top of each other.
     struct Snapshot {
         std::uint64_t inventory = 0;
         std::uint64_t armor = 0;
@@ -139,80 +218,96 @@ private:
         }
     };
 
-    // The move that was issued last, kept until the step after it can tell
-    // whether it landed.
-    struct IssuedMove {
-        enum class Kind {
-            None,
-            Equip, // quick-move a totem out of the inventory
-            Clear, // quick-move whatever the offhand holds into the inventory
-        };
-
-        Kind kind = Kind::None;
-        std::string name; // identifier the move is about
-        int stackIndex = -1;
-        // What the state was when the move was issued, so the step after it can
-        // tell whether it changed anything.
-        Snapshot before;
-        // The armor fingerprint before the move (used by the settle check).
-        std::uint64_t armorBefore = 0;
-    };
-
     void onScreenState(const bedrocktools::events::ScreenStateEvent& event);
     void onSlotSelected(const bedrocktools::events::ContainerSlotSelectedEvent& event);
     void onUpdate();
     void step();
+
+    // --- Reading the game ---------------------------------------------------
 
     // Reads the offhand; no game call beyond the read-only ones the HUD modules
     // already make.
     Offhand readOffhand(void* player) const;
     // Fingerprints the player's inventory and armor slots.
     Snapshot takeSnapshot(void* player) const;
+    // Reads every slot the module can see, by name and count.
+    SlotPicture takePicture(void* player) const;
+
+    // --- Deciding ----------------------------------------------------------
 
     // The move that is due right now, or the reason none is. Reads only.
-    bool findCandidate(const Offhand& offhand, void* player, Candidate& candidate, NoMove& reason) const;
-    // A swap needs a place for the taken-off item to land.
-    bool hasFreeSlot(void* player) const;
+    bool findCandidate(const Offhand& offhand, void* player, Move::Kind& kind, std::string& itemName,
+                       Slot& source, std::vector<Slot>& destinations, NoMove& reason) const;
+    // A put-down needs a place for the item to land in the inventory.
+    bool freeInventorySlot(void* player, Slot& slot) const;
 
-    // Which collection of the screen holds the inventory stack `stackIndex`,
-    // and at which index inside it - asked of the screen itself, and only
-    // accepted when the screen reports the totem the module is about to move
-    // there. The same guard AutoArmor uses for its quick-move calls.
-    //
-    // `hotbar` is set when the totem had to be looked up in the hotbar's own
-    // collection, which the game's quick-move may not support at all.
-    bool locateInScreen(void* player, int stackIndex, const std::string& name,
-                        std::string& collection, int& index, bool& hotbar) const;
+    // Did the pending pick-up change the picture in exactly the one way it was
+    // meant to: its own slot emptied and nothing else touched?
+    bool sourceBecameEmpty(const SlotPicture& before, const SlotPicture& after, const Slot& source) const;
+    // Is the item where the pending put-down was meant to put it?
+    bool placedCorrectly(const Offhand& offhand, const SlotPicture& picture) const;
+    bool itemInInventory(const SlotPicture& picture, const std::string& name) const;
 
-    // The offhand's own slot of the screen, for a take-off. The name the game
-    // gives that collection is not fixed, so the candidates are asked of the
-    // screen and only the one that reports the offhand's item is used.
-    bool locateOffhandInScreen(const Offhand& offhand, std::string& collection, int& index) const;
+    // Where the screen keeps the inventory stack `stackIndex`, confirmed to
+    // hold `name` on the screen itself before it is handed back. The same
+    // read-back-before-acting rule AutoArmor uses.
+    bool locateInScreen(int stackIndex, const std::string& name, Slot& slot, bool& hotbar) const;
+    // Where the screen keeps the offhand slot, found by name among the
+    // collections builds use for it. Only a slot that reports the item the
+    // player actually holds is accepted.
+    bool locateOffhandInScreen(const Offhand& offhand, Slot& slot) const;
+    // Where the screen keeps an *empty* inventory slot: the module can only ask
+    // which of the two ways builds number that collection the screen answers
+    // to, so both are offered.
+    void collectFreeDestinations(const Slot& freeSlot, std::vector<Slot>& destinations) const;
+    // The offhand destination candidates: the slot the module has learned, then
+    // the collection names builds use for it.
+    void collectOffhandDestinations(std::vector<Slot>& destinations) const;
 
-    // Did the move issued last change what it was meant to change?
-    void judgeLastMove(const Offhand& offhand, void* player, const Snapshot& snapshot);
+    // --- Carrying a move out ------------------------------------------------
 
-    void issueEquip(const Candidate& candidate, void* player, const Snapshot& before);
-    void issueClear(const Offhand& offhand, const Candidate& candidate, const Snapshot& before);
+    // Issues the tap that starts the sequence (the pick-up) and remembers what
+    // to check on the next step.
+    void startMove(Move::Kind kind, std::string itemName, const Slot& source,
+                   std::vector<Slot> destinations, const SlotPicture& picture);
+    // Judges the pending tap and either issues the next one, finishes the
+    // sequence, or stops it. One tap per call.
+    void continueMove(const Offhand& offhand, const SlotPicture& picture);
+    // Runs one tap through the game's own slot handler and logs it.
+    void tapScreen(const Slot& slot, const char* what);
+    // The item is where it was meant to go.
+    void finishMove(const char* message);
+    // The sequence cannot go on. With `rollback` the item is put back where it
+    // came from first.
+    void stopMove(const std::string& message, bool rollback);
+    void forgetMove();
+    // Issues the tap that puts the item back where it came from.
+    void issueRollback();
 
     void logInventoryDigest(void* player);
     // A short "what the module can actually read right now" line: the distinct
     // identifiers of the filled inventory slots, so a build whose names differ
     // from the expected ones can be read off the screen instead of guessed at.
     std::string describeInventory(void* player) const;
+    // The slots whose contents differ between two pictures.
+    std::string describeChanges(const SlotPicture& before, const SlotPicture& after) const;
+    std::string slotLabel(std::size_t index) const;
+
+    void learnOffhandSlot(void* player);
     void endSession();
 
     void reschedule();
     void setStatus(const std::string& state, const std::string& action);
     void refreshStatus();
+    bool touchQuietNow(const TimePoint& now);
     int clampedDelayMs() const;
     void debug(const char* format, ...) const __attribute__((format(printf, 2, 3)));
 
     // --- Settings -----------------------------------------------------------
 
-    // Pause between two moves, in milliseconds. A swap is two moves.
+    // Pause between two taps, in milliseconds.
     int m_delayMs = 250;
-    // Take a damaged worn totem off to make room for a fresher one.
+    // Take a damaged worn totem out to make room for a fresher one.
     bool m_swapWornTotem = true;
     // Move whatever else the offhand holds into the inventory to make room for
     // a totem (off by default: the item there is the player's).
@@ -228,8 +323,8 @@ private:
     // The armor collection of the screen was found - the module's proof that
     // this screen is the player's own and not a chest.
     bool m_armorBound = false;
-    // Moves did not land; stay quiet until the screen is closed and opened
-    // again.
+    // A tap or a check did not go as expected; stay quiet until the screen is
+    // closed and opened again.
     bool m_stopped = false;
     // This build does not let the module read item identifiers.
     bool m_namesUnreadable = false;
@@ -239,6 +334,13 @@ private:
     bool m_namesNoticed = false;
     void* m_controller = nullptr;
 
+    // The offhand slot of the screen, once the module has learned it.
+    Slot m_offhandSlot;
+    // The slot the player last tapped, checked on the next step: a tap on the
+    // slot that holds what the offhand holds teaches where the offhand is.
+    Slot m_lastPlayerTap;
+    TimePoint m_lastPlayerTapAt{};
+
     TimePoint m_nextStepAt{};
     // When the module started waiting because the screen kept reporting slot
     // selections, and when the inventory kept changing without settling.
@@ -246,17 +348,14 @@ private:
     int m_settleWaits = 0;
     bool m_settleWarned = false;
     bool m_touchWarned = false;
-    // No move before this: the screen needs a moment to build itself after it
+    // No tap before this: the screen needs a moment to build itself after it
     // opens, and the player needs a moment to stop moving things by hand.
     TimePoint m_openSettleUntil{};
     TimePoint m_lastTouchAt{};
 
     Snapshot m_snapshot;
-    IssuedMove m_issued;
-    // The same move failing again and again, and how often.
-    std::string m_failedKey;
-    int m_repeats = 0;
-    int m_moves = 0;
+    Move m_move;
+    int m_taps = 0;
 
     // --- Status line --------------------------------------------------------
 
