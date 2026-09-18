@@ -213,32 +213,39 @@ already exist here:
     quick-moved out of the inventory is routed to an inventory slot, which is
     what the first version of this module did and why a totem never arrived.
   - Instead the module **takes the item up with a tap and puts it down with the
-    handler the game places items with**, both from the game's own class:
+    select half of a tap**, both from the game's own class:
 
         ContainerScreenController::_onContainerSlotSelected(collection, index)
         ContainerScreenController::_onContainerSlotPressed(collection, index)
+
+    A tap runs the first two, in that order. The select half is the one the
+    launcher hooks to see the player tap a slot, so its signature is proven on
+    the builds the launcher runs on; the press half sits right after it in the
+    class. Calling the select half with an empty cursor takes nothing up, which
+    is what the first version of this module did - the totem never left the
+    inventory - and calling the pair is what takes an item up.
+
+    Once the totem is on the cursor the two halves do different things: **the
+    select half puts an item down, the press half takes one up**. Running the
+    whole pair on the offhand slot therefore put the totem down and picked it
+    straight back up, which on a device looks exactly like the module grabbing
+    the totem and never wearing it. So the pick-up - which ends with the item on
+    the cursor - is made with the pair, and the put-down with the select half
+    alone.
+
+    Three ways to put the item down are tried in turn, cheapest first: the
+    select half, then the handlers the game's own class places items with, then
+    the whole tap. The handlers are
+
         ContainerScreenController::_handlePlaceAll(collection, index)
         ContainerScreenController::_handlePlaceOne(collection, index)
-        ContainerScreenController::_handleTakePlace(collection, index, allItems)
+        ContainerScreenController::_handleTakePlace(collection, index, allItems),
 
-    A tap runs the first two, in that order: the first records which slot the
-    screen is working with - it is also the one the launcher hooks to see the
-    player tap a slot, so its signature is proven on the builds the launcher
-    runs on - and the second takes the slot's item up onto the screen's cursor.
-    Calling only the first moves nothing at all, which is what an earlier
-    version of this module did.
-
-    The tap does not put an item **down** on this game: with the totem on the
-    cursor, a tap on the empty offhand slot leaves it exactly where it was. That
-    is the second thing this module learned the hard way, and why the put-down
-    is a handler of its own, the one the game's own class uses to put the
-    cursor's item into a slot.
-
-    None of the three has a signature in the launcher's table, so all of them
-    are found from the one that does, by walking its vtable: the game's class
-    declares its slot handlers together, so they sit a fixed number of entries
-    apart, and the press handler is the entry right after the resolved one. The
-    put-down handlers are the family just before it:
+    none of which has a signature in the launcher's table either, so they are
+    found the way the press half is: from the resolved select half, by walking
+    its vtable. The game's class declares its slot handlers together, so the
+    press half is the entry right after the resolved one and the place handlers
+    are the family just before it:
 
         1.20.51 class layout                current class layout
         -12 _isStillValid                   -12 _handleTakeHalf
@@ -283,6 +290,12 @@ already exist here:
     put-down must have put the item exactly where it belongs. Anything else
     stops the sequence with the change written to logcat ("hotbar[3]: (empty) ->
     totem x1" and the like) rather than guessing.
+  - A totem counts as worn when either read says so: what the player's offhand
+    holds, or what the **screen** shows in the slot the totem was put into. The
+    screen is where a placement shows up first, so a build whose offhand stack
+    read lags a step behind - or reads the hands container in a different order -
+    cannot turn a totem that went into the offhand into one that "did not
+    move".
   - Nothing is ever put down before the item has actually been picked up: with
     an empty cursor a tap on a slot takes what is in it. Nothing is ever put
     down into a slot that the screen has just said holds a different item

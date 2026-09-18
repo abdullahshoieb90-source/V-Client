@@ -55,15 +55,26 @@ inline constexpr std::size_t kHotbarSlots = 9;
 // candidate is checked to be aligned code inside the game library before it is
 // ever called, and if it does not hold up the module does nothing and says so.
 //
-// A tap takes an item up but does not put one down: with the totem on the
-// cursor, a tap on the offhand slot leaves it there. Putting an item down is a
-// handler of its own - the game's own `_handlePlaceAll` / `_handlePlaceOne` /
-// `_handleTakePlace` - which sits in the same vtable a fixed number of entries
-// before the tap notification (see kPlaceOffsets in the .cpp). The module calls
-// those first and the tap last, checks the slots after every one of them, and
-// remembers the entry that worked, so a build whose class is laid out
-// differently costs a step instead of a wrong move. Nothing below the entries
-// that are slot handlers is ever called.
+// The two halves do not do the same thing once an item is on the cursor: the
+// select half puts an item down, the press half takes one up. Running the whole
+// pair on the offhand slot therefore put the totem down and picked it straight
+// back up, which on a device looks exactly like the module grabbing the totem
+// and never wearing it. The pick-up (which ends with the item on the cursor) is
+// made with the pair; the put-down is made with the select half alone.
+//
+// Two more ways to put the item down are tried after it: the handlers the game's
+// own class places items with (`_handlePlaceAll` / `_handlePlaceOne` /
+// `_handleTakePlace`, which sit in the same vtable a fixed number of entries
+// before the tap notification - see kPlaceOffsets in the .cpp), and the whole
+// tap as the last thing. The slots are read back after every attempt and the way
+// that worked is remembered, so a build whose class is laid out differently
+// costs a step instead of a wrong move. Nothing below the entries that are slot
+// handlers is ever called.
+//
+// "The totem is worn" is read from two places - what the player's offhand holds,
+// and what the screen shows in the slot the totem was put into - so a build
+// whose offhand stack read lags behind the screen does not turn a totem that
+// went into the offhand into one that "did not move".
 //
 // The game's own quick-move (_handleAutoPlace, the call a shift-click makes) is
 // *not* used for this: it picks the destination itself, and on this game it
@@ -200,12 +211,12 @@ private:
         bool pickedUp = false;
         // How often the same tap has not landed.
         int repeats = 0;
-        // How many put-down handlers have been tried on the pending destination,
-        // and whether the tap on it has been tried as well.
-        std::size_t nextHandler = 0;
-        bool tapTried = false;
+        // How many put-down attempts have been made on the pending destination,
+        // and how many put-back attempts on the source (see placeStep).
+        std::size_t nextAttempt = 0;
+        std::size_t rollbackAttempt = 0;
         // The handler the pending put-down went through, as a distance from the
-        // tap notification; 0 when the pending attempt was a tap.
+        // tap notification; 0 when the pending attempt was not a handler.
         int handlerOffset = 0;
     };
 
@@ -268,6 +279,8 @@ private:
     // Is the item where the pending put-down was meant to put it?
     bool placedCorrectly(const Offhand& offhand, const SlotPicture& picture) const;
     bool itemInInventory(const SlotPicture& picture, const std::string& name) const;
+    // Does the screen now show the item in that slot?
+    bool screenHolds(const Slot& slot, const std::string& name) const;
 
     // Where the screen keeps the inventory stack `stackIndex`, confirmed to
     // hold `name` on the screen itself before it is handed back. The same
@@ -294,14 +307,33 @@ private:
     // Judges the pending tap and either issues the next one, finishes the
     // sequence, or stops it. One tap per call.
     void continueMove(const Offhand& offhand, const SlotPicture& picture);
-    // Runs one tap through the game's own slot handler and logs it.
+    // Runs one tap through the game's own slot handlers and logs it: the select
+    // half, then the press half. This is how an item is taken up.
     void tapScreen(const Slot& slot, const char* what);
+    // Runs the select half of a tap alone. With an item on the cursor this is
+    // what puts the item down, and it is the one call in the ladder that needs
+    // no lookup: the launcher resolves it by signature.
+    void selectSlot(const Slot& slot, const char* what);
     // Runs one put-down through a slot handler of the game's own - the entry the
     // game places items with, `offset` vtable slots before the tap notification.
     void callSlotHandler(const Slot& slot, int offset, const char* what);
+
+    // The ways an item is put down on one slot, in the order they are tried.
+    enum class PlaceMethod {
+        Select,  // the select half of a tap, on its own
+        Handler, // one of the game's place handlers, `offset` before the tap notification
+        Tap,     // the whole tap: the select half and the press half
+    };
+    // Which attempt of the ladder attempt number `attempt` is, or false when the
+    // slot has had every attempt there is.
+    bool placeStep(std::size_t attempt, PlaceMethod& method, int& offset) const;
     // The put-down handler to try as attempt number `attempt` on one slot, or 0
-    // when the handlers are used up and the tap is next.
+    // when the handlers are used up.
     int nextPlaceOffset(std::size_t attempt) const;
+    // Makes one put-down attempt on a slot and arms the check that judges it.
+    // False when there is no attempt left for that slot.
+    bool placeAttempt(const Slot& slot, std::size_t attempt, Move::Judging judging,
+                      const char* what);
     // The item is where it was meant to go.
     void finishMove(const char* message);
     // The sequence cannot go on. With `rollback` the item is put back where it
