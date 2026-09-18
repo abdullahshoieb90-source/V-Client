@@ -145,6 +145,11 @@ private:
         cheststealer::ArmorSlot slot = cheststealer::ArmorSlot::None;
         std::string name; // identifier of the piece the move is about
         int stackIndex = -1;
+        // The collection and index the move was made on, so the verdict can tell
+        // which one it was (the hotbar's own collection is reported to the player
+        // instead of being retried).
+        std::string collection;
+        int index = -1;
         // What the state was when the move was issued, so the step after it can
         // tell whether it changed anything.
         Snapshot before;
@@ -174,11 +179,15 @@ private:
     // Which collection of the screen holds the inventory stack `stackIndex`, and
     // at which index inside it - asked of the screen itself, and only accepted
     // when the screen reports the piece the module is about to move there. This
-    // is what makes the quick-move safe to call: the game's own auto-place
-    // dereferences its slot lookup without a null check, so it is only ever
-    // called on a collection and index that were just read back successfully.
+    // is what keeps the quick-move call safe: the game's auto-place dereferences
+    // its slot lookup without a null check and resolves the collection through a
+    // map of the collections the screen registered, so it is only ever called on
+    // a collection and index that were just read back successfully.
+    //
+    // `hotbar` is set when the piece had to be looked up in the hotbar's own
+    // collection, which the game's quick-move may not support at all.
     bool locateInScreen(void* player, int stackIndex, const std::string& name,
-                        std::string& collection, int& index) const;
+                        std::string& collection, int& index, bool& hotbar) const;
 
     // Did the move issued last change what it was meant to change? False when it
     // did not and the module has to try again or give up on the screen.
@@ -202,6 +211,11 @@ private:
     int m_delayMs = 250;
     // Take a weaker worn piece off to make room for a better one.
     bool m_swapWorn = true;
+    // Also try to move a piece that sits in the hotbar. The game's quick-move
+    // only knows the collections the screen registered for it, so the direct
+    // attempt on the hotbar's own collection is what this switch is for; the
+    // attempt is made once per screen and is reported.
+    bool m_tryHotbar = true;
     // Never replace a worn elytra with a chestplate.
     bool m_keepElytra = true;
     // Write the module's decisions to logcat and to the on-screen status line.
@@ -222,6 +236,9 @@ private:
     bool m_digestLogged = false;
     // The "move it out of the hotbar" instruction was logged for this screen.
     bool m_hotbarNoticed = false;
+    // The hotbar's own collection was tried for this screen, so it is not tried
+    // again and again.
+    bool m_hotbarTried = false;
     void* m_controller = nullptr;
 
     TimePoint m_nextStepAt{};

@@ -310,14 +310,17 @@ void AutoArmorModule::loadConfig(const nlohmann::json& json) {
 
     int delay = m_delayMs;
     bool swapWorn = m_swapWorn;
+    bool tryHotbar = m_tryHotbar;
     bool keepElytra = m_keepElytra;
     bool debugLog = m_debugLog;
     if (json.contains("delay")) delay = std::clamp(json["delay"].get<int>(), kMinDelayMs, kMaxDelayMs);
     if (json.contains("swapWorn")) swapWorn = json["swapWorn"].get<bool>();
+    if (json.contains("tryHotbar")) tryHotbar = json["tryHotbar"].get<bool>();
     if (json.contains("keepElytra")) keepElytra = json["keepElytra"].get<bool>();
     if (json.contains("debugLog")) debugLog = json["debugLog"].get<bool>();
 
-    if (delay != m_delayMs || swapWorn != m_swapWorn || keepElytra != m_keepElytra) {
+    if (delay != m_delayMs || swapWorn != m_swapWorn || keepElytra != m_keepElytra ||
+        tryHotbar != m_tryHotbar) {
         // Start over with the new rules: nothing is in flight, so the next step
         // only looks at the game state.
         m_issued = IssuedMove{};
@@ -327,6 +330,7 @@ void AutoArmorModule::loadConfig(const nlohmann::json& json) {
     }
     m_delayMs = delay;
     m_swapWorn = swapWorn;
+    m_tryHotbar = tryHotbar;
     m_keepElytra = keepElytra;
     m_debugLog = debugLog;
 }
@@ -335,6 +339,7 @@ void AutoArmorModule::saveConfig(nlohmann::json& json) {
     Module::saveConfig(json);
     json["delay"] = clampedDelayMs();
     json["swapWorn"] = m_swapWorn;
+    json["tryHotbar"] = m_tryHotbar;
     json["keepElytra"] = m_keepElytra;
     json["debugLog"] = m_debugLog;
 }
@@ -368,6 +373,7 @@ void AutoArmorModule::onScreenState(const bedrocktools::events::ScreenStateEvent
     m_armorBound = false;
     m_digestLogged = false;
     m_hotbarNoticed = false;
+    m_hotbarTried = false;
     m_snapshot = Snapshot{};
     m_issued = IssuedMove{};
     m_repeats = 0;
@@ -551,8 +557,8 @@ void AutoArmorModule::step() {
                 if (!m_hotbarNoticed) {
                     m_hotbarNoticed = true;
                     logLine(ANDROID_LOG_WARN,
-                            "AutoArmor: the hotbar holds armor, which this module does not move - "
-                            "move it into the inventory and it will be worn");
+                            "AutoArmor: the hotbar holds armor - move the piece into the inventory "
+                            "and it will be worn");
                 }
                 setStatus("working", "armor in your hotbar: move it into your inventory");
             } else {
@@ -633,23 +639,50 @@ AutoArmorModule::Snapshot AutoArmorModule::takeSnapshot(void* player) const {
 }
 
 bool AutoArmorModule::locateInScreen(void* player, int stackIndex, const std::string& name,
-                                      std::string& collection, int& index) const {
+                                      std::string& collection, int& index, bool& hotbar) const {
+    hotbar = false;
     if (stackIndex < 0 || !player) return false;
-    // Only the inventory grid is moved: the hotbar is a collection of its own
-    // whose quick-move is not safe to call (see the class comment), and a piece
-    // in it is reported to the player instead.
-    if (stackIndex < static_cast<int>(kHotbarSlots)) return false;
 
-    const int gridIndex = stackIndex - static_cast<int>(kHotbarSlots);
-    const ScreenSlot slot = screenSlot(m_controller, kInventoryCollection, gridIndex);
-    if (!slot) return false;
-    // The screen's answer is compared with the player's own view of the slot, so
-    // a build whose collections are laid out differently is caught here - before
-    // any call is made.
-    if (!name.empty() && !slot.name.empty() && slot.name != name) return false;
-    collection = kInventoryCollection;
-    index = gridIndex;
-    return true;
+    struct Location {
+        const char* collection;
+        int index;
+        bool ownCollection;
+    };
+    Location candidates[3];
+    int candidateCount = 0;
+
+    const bool inHotbar = stackIndex < static_cast<int>(kHotbarSlots);
+    // The screen's own inventory collection first. Where the hotbar sits inside
+    // it is a question for the screen: the collection may list the hotbar first
+    // (so a hotbar piece is at its own index) or start at the first grid slot
+    // (so a hotbar piece is not in it at all). Both are asked, and only the one
+    // the screen answers with the piece itself is used.
+    candidates[candidateCount++] = {kInventoryCollection,
+                                    inHotbar ? stackIndex : stackIndex - static_cast<int>(kHotbarSlots),
+                                    true};
+    if (inHotbar) candidates[candidateCount++] = {kInventoryCollection, stackIndex, true};
+    // The hotbar's own collection is the last resort, and only when it is
+    // allowed: the game's quick-move only knows the collections the screen
+    // registered for it.
+    if (inHotbar && m_tryHotbar) {
+        candidates[candidateCount++] = {kHotbarCollection, stackIndex, false};
+    }
+
+    for (int choice = 0; choice < candidateCount; ++choice) {
+        const Location& candidate = candidates[choice];
+        if (candidate.index < 0) continue;
+        const ScreenSlot slot = screenSlot(m_controller, candidate.collection, candidate.index);
+        if (!slot) continue;
+        // The screen's answer is compared with the player's own view of the
+        // slot, so a build whose collections are laid out differently is caught
+        // here - before any call is made.
+        if (!name.empty() && !slot.name.empty() && slot.name != name) continue;
+        collection = candidate.collection;
+        index = candidate.index;
+        hotbar = !candidate.ownCollection;
+        return true;
+    }
+    return false;
 }
 
 bool AutoArmorModule::hotbarHoldsArmor(void* player) const {
@@ -683,8 +716,9 @@ bool AutoArmorModule::findCandidate(const WornArmor& worn, void* player, Candida
         }
     }
 
-    // The grid only. Hotbar slots (0-8) are not moved - see the class comment.
-    const std::size_t first = kHotbarSlots;
+    // The hotbar takes part only when the hotbar attempt is allowed (see the
+    // setting): the game's quick-move does not always know that collection.
+    const std::size_t first = m_tryHotbar ? 0 : kHotbarSlots;
     bool found = false;
     for (std::size_t index = first; index < inventory.count && index < kInventorySlots; ++index) {
         const ReadStack piece = readStack(player, static_cast<int>(index));
@@ -811,6 +845,14 @@ void AutoArmorModule::judgeLastMove(const WornArmor& worn, void* player, const S
         m_repeats = 1;
     }
 
+    if (move.collection == kHotbarCollection) {
+        // The one hotbar attempt for this screen: say what the player can do,
+        // and leave the piece alone rather than trying it again.
+        logLine(ANDROID_LOG_WARN,
+                "AutoArmor: the hotbar collection is not moved by the game's quick-move here - move "
+                "the piece into the inventory and it will be worn");
+        setStatus("working", "armor in your hotbar: move it into your inventory");
+    }
     debug("AutoArmor: the move did not land (time %d)", m_repeats);
     const int limit = movedWithoutWearing ? 2 : kMaxRepeats;
     if (m_repeats >= limit) {
@@ -837,13 +879,31 @@ void AutoArmorModule::issueEquip(const Candidate& candidate, void* player, const
     // it is.
     std::string collection;
     int index = -1;
-    if (!locateInScreen(player, candidate.stackIndex, candidate.name, collection, index)) {
+    bool hotbar = false;
+    if (!locateInScreen(player, candidate.stackIndex, candidate.name, collection, index, hotbar)) {
         debug("AutoArmor: the screen does not show inventory slot %d%s", candidate.stackIndex,
               candidate.name.empty() ? "" : (" (" + candidate.name + ")").c_str());
         setStatus(m_statusState.empty() ? "working" : m_statusState,
-                  "the screen does not show that piece");
+                  candidate.stackIndex < static_cast<int>(kHotbarSlots)
+                      ? "hotbar piece: move it into your inventory"
+                      : "the screen does not show that piece");
         reschedule();
         return;
+    }
+    if (hotbar) {
+        // A piece the screen only shows in the hotbar's own collection: the
+        // game's quick-move does not always know that collection, so it is tried
+        // once per screen, on a log line of its own, and if it does not move the
+        // piece the module says what the player can do instead.
+        if (m_hotbarTried) {
+            setStatus("working", "hotbar piece: move it into your inventory");
+            reschedule();
+            return;
+        }
+        m_hotbarTried = true;
+        logLine(ANDROID_LOG_WARN,
+                "AutoArmor: trying the game's quick-move on hotbar_items[%d] (the hotbar collection)",
+                index);
     }
 
     if (!quickMove(m_controller, collection, index)) {
@@ -856,6 +916,8 @@ void AutoArmorModule::issueEquip(const Candidate& candidate, void* player, const
     m_issued.slot = candidate.slot;
     m_issued.name = candidate.name;
     m_issued.stackIndex = candidate.stackIndex;
+    m_issued.collection = collection;
+    m_issued.index = index;
     m_issued.before = before;
     m_issued.armorBefore = before.armor;
     ++m_moves;
@@ -930,10 +992,20 @@ void AutoArmorModule::logInventoryDigest(void* player) {
         }
     }
 
+    std::string hotbarSample;
+    for (int index = 0; index < static_cast<int>(kHotbarSlots); ++index) {
+        const ReadStack stack = readStack(player, index);
+        if (!stack.filled) continue;
+        if (!hotbarSample.empty()) hotbarSample += ", ";
+        hotbarSample += stack.name.empty() ? std::string("(no identifier)") : stack.name;
+    }
+
     if (named == 0 && filled > 0) m_namesUnreadable = true;
     logLine(ANDROID_LOG_WARN,
             "AutoArmor: inventory %zu slots, %d filled, %d with an identifier, %d wearable [%s]",
             inventory.count, filled, named, wearable, sample.c_str());
+    logLine(ANDROID_LOG_WARN, "AutoArmor: hotbar [%s]",
+            hotbarSample.empty() ? "" : hotbarSample.c_str());
     if (m_namesUnreadable) {
         logLine(ANDROID_LOG_WARN,
                 "AutoArmor: this build does not let the module read item identifiers; only empty "

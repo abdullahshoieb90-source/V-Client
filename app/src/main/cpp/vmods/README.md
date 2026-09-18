@@ -21,7 +21,7 @@ game launch:
 | **Reach Counter** | Displays the reach distance of your last attack on the HUD. |
 | **AutoSprint** | Holds Minecraft's native sprint input for you, so you keep sprinting without holding the button. |
 | **ChestStealer** | Quick-moves items from an opened storage container (chest, barrel, shulker box, hopper, dispenser, dropper), with independently selectable **Blocks**, **Armor**, **Tools**, and **Other Items** types plus **Auto Close** and a move **Delay**. Armor can be narrowed down to the strongest piece of each slot (**Best Armor Only**) and to pieces that beat what you already wear (**Armor Upgrade Only**). |
-| **AutoArmor** | Equips the strongest armor piece of every slot from your own inventory screen, using the game's own quick-move - the call a shift-click makes, which routes a wearable item into the armor slot it belongs to. A worn piece it beats is taken off first (a quick-move never replaces an occupied armor slot). Every move is confirmed against the screen and the player's slots before it is made and verified afterwards; only pieces in the inventory grid are moved, and armor in the hotbar is reported with an instruction instead. Move **Delay**, **Swap Worn Armor** (only fill empty slots when off), **Keep Elytra** and **Debug Log**; the module also draws its state and its last action on the HUD while **Debug Log** is on. |
+| **AutoArmor** | Equips the strongest armor piece of every slot from your own inventory screen, using the game's own quick-move - the call a shift-click makes, which routes a wearable item into the armor slot it belongs to. A worn piece it beats is taken off first (a quick-move never replaces an occupied armor slot). Every move is confirmed against the screen and the player's slots before it is made and verified afterwards. Pieces in the inventory are moved through the collection the screen registered for the quick-move; a piece that only the hotbar shows is tried on the hotbar's own collection (**Try Hotbar**, once per screen, reported - the game does not always support that collection, in which case the module says to move the piece into the inventory). Move **Delay**, **Swap Worn Armor** (only fill empty slots when off), **Keep Elytra**, **Try Hotbar** and **Debug Log**; the module also draws its state and its last action on the HUD while **Debug Log** is on. |
 
 ## Provenance
 
@@ -172,12 +172,15 @@ already exist here:
   working implementations of this feature use for exactly that - and only after
   the screen has reported that worn piece in that slot and a free inventory stack
   exists for it to land in.
-  **Only pieces in the inventory grid are moved.** The hotbar is a collection of
-  its own, and the game's quick-move does not take it here: a call on it took the
-  game down on a device (its auto-place order is not registered for that
-  collection in this screen). A piece in the hotbar is therefore reported on the
-  HUD - "move it into your inventory and it will be worn" - and the module goes
-  on equipping whatever the inventory itself holds. An earlier build also tried
+  **A piece in the hotbar** is looked up in the screen's own inventory collection
+  first (a build whose `inventory_items` lists the hotbar first is answered by the
+  screen itself, and that call is the registered one), and only if the screen does
+  not show it there is the hotbar's own collection tried - the game's quick-move
+  only knows the collections the screen registered for its auto-place order, so
+  that attempt is made **once per screen**, on a log line of its own, and is what
+  **Try Hotbar** turns off. When the game does not move the piece, the module
+  says so on the HUD ("move it into your inventory and it will be worn") and goes
+  on equipping whatever else the inventory holds, instead of trying again. An earlier build also tried
   the screen's cursor calls (`_handleTakeHalf`/`_handlePlaceAll`) as a second
   route, located by scanning the vtable for the entry that calls the quick-move;
   those two do not share one argument list, so calling them that way crashed the
