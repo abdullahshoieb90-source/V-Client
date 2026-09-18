@@ -22,7 +22,7 @@ game launch:
 | **AutoSprint** | Holds Minecraft's native sprint input for you, so you keep sprinting without holding the button. |
 | **ChestStealer** | Quick-moves items from an opened storage container (chest, barrel, shulker box, hopper, dispenser, dropper), with independently selectable **Blocks**, **Armor**, **Tools**, and **Other Items** types plus **Auto Close** and a move **Delay**. Armor can be narrowed down to the strongest piece of each slot (**Best Armor Only**) and to pieces that beat what you already wear (**Armor Upgrade Only**). |
 | **AutoArmor** | Equips the strongest armor piece of every slot from your own inventory screen, using the game's own quick-move - the call a shift-click makes, which routes a wearable item into the armor slot it belongs to. A worn piece it beats is taken off first (a quick-move never replaces an occupied armor slot). Every move is confirmed against the screen and the player's slots before it is made and verified afterwards. Pieces in the inventory **and in the hotbar** are equipped; which collection of the screen holds a piece is asked of the screen itself. Move **Delay**, **Swap Worn Armor** (only fill empty slots when off), **Keep Elytra** and **Debug Log**; the module also draws its state and its last action on the HUD while **Debug Log** is on. |
-| **AutoTotem** | Keeps a totem of undying in your **offhand** - the slot a totem works from - while the inventory screen is open. It puts the freshest totem of your inventory there when the offhand is empty, and swaps a damaged worn totem for a fresher one carried. The move is the two taps a player makes, run through the game's own slot handler (the function the launcher already hooks to see a slot tapped): the totem is picked up from its slot and put down in the offhand, and every tap is verified against the slots before and after it - a tap that does nothing is retried or the next candidate slot is tried, and anything unexpected stops the sequence with the change written out instead of guessing. A pristine totem already there is left alone, and anything else in the offhand (a shield, arrows, a map) is left alone and reported unless **Clear Offhand** is on. Move **Delay**, **Swap Worn Totem**, **Clear Offhand** and **Debug Log**; the module also draws its state and its last action on the HUD while **Debug Log** is on, just below AutoArmor's own status line. |
+| **AutoTotem** | Keeps a totem of undying in your **offhand** - the slot a totem works from - while the inventory screen is open. It puts the freshest totem of your inventory there when the offhand is empty, and swaps a damaged worn totem for a fresher one carried. The move is the two taps a player makes, run through the game's own slot handlers (the tap notification the launcher already hooks, plus the press handler that actually takes and puts the item): the totem is picked up from its slot and put down in the offhand, and every tap is verified against the slots before and after it - a tap that does nothing is retried or the next candidate slot is tried, and anything unexpected stops the sequence with the change written out instead of guessing. A pristine totem already there is left alone, and anything else in the offhand (a shield, arrows, a map) is left alone and reported unless **Clear Offhand** is on. Move **Delay**, **Swap Worn Totem**, **Clear Offhand** and **Debug Log**; the module also draws its state and its last action on the HUD while **Debug Log** is on, just below AutoArmor's own status line. |
 
 ## Provenance
 
@@ -213,14 +213,26 @@ already exist here:
     quick-moved out of the inventory is routed to an inventory slot, which is
     what the first version of this module did and why a totem never arrived.
   - Instead the module runs the **two taps a player makes**, through the game's
-    own slot-selection handler
-    `ContainerScreenController::_onContainerSlotSelected(collection, index)` -
-    the function the launcher itself already hooks to see a slot tapped, so its
-    signature is proven on the builds the launcher runs on. The first tap on an
-    occupied slot picks its item up onto the screen's cursor, the second puts it
-    down. The screen cursor's own handlers (`_handleTakeHalf` /
-    `_handlePlaceAll`) are still never called - they crashed the game on a
-    device and that route was removed from AutoArmor.
+    own slot handlers, in the order a tap runs them:
+
+        ContainerScreenController::_onContainerSlotSelected(collection, index)
+        ContainerScreenController::_onContainerSlotPressed(collection, index)
+
+    The first records which slot the screen is working with - it is also the one
+    the launcher hooks to see the player tap a slot, so its signature is proven
+    on the builds the launcher runs on. The second is what actually takes the
+    slot's item up onto the screen's cursor or puts the cursor's item down.
+    Calling only the first moves nothing at all, which is exactly what the first
+    version of this module did.
+
+    The second is found from the first: the two are declared back to back in the
+    game's class, so they sit back to back in its vtable, and the entry right
+    after the one holding the resolved address is it. The candidate is checked
+    to be aligned code inside the game library before it is ever called, and if
+    that does not hold up the module does nothing and says so. The screen cursor's
+    own handlers (`_handleTakeHalf` / `_handlePlaceAll`) are still never called -
+    they crashed the game on a device and that route was removed from
+    AutoArmor.
 
   What is moved:
 

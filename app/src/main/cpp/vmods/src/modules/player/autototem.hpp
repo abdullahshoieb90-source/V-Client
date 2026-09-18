@@ -41,22 +41,33 @@ inline constexpr std::size_t kHotbarSlots = 9;
 //     "Clear Offhand" is on, which moves that item into the inventory to make
 //     room for the totem.
 //
-// The move is the two taps a player makes, run through the game's own
-// slot-selection handler:
+// The move is the two taps a player makes, run through the game's own slot
+// handlers:
 //
 //     ContainerScreenController::_onContainerSlotSelected(collection, index)
+//     ContainerScreenController::_onContainerSlotPressed(collection, index)
 //
-// the function the launcher itself already hooks to see the player tap a slot.
-// The first tap on an occupied slot picks its item up onto the screen's cursor,
-// the second tap puts the cursor's item down - so a totem is picked up from its
-// inventory slot and put down in the offhand, and taking a worn totem out is
-// the same pair the other way round. The game's own quick-move
-// (_handleAutoPlace, the call a shift-click makes) is *not* used for this: it
-// picks the destination itself, and on this game it does not pick the offhand
-// (a totem quick-moved from the inventory is routed to an inventory slot, which
-// is what the first version of this module did). The screen cursor's own
-// handlers are not called either - they crashed the game on a device and that
-// route was removed from AutoArmor.
+// A tap runs both: the first records which slot the screen is working with (it
+// is also the one the launcher hooks to see the player tap a slot), the second
+// is what actually takes the slot's item up onto the screen's cursor or puts
+// the cursor's item down. The first tap on an occupied slot picks its item up,
+// the second tap puts it down - so a totem is picked up from its inventory slot
+// and put down in the offhand, and taking a worn totem out is the same pair the
+// other way round.
+//
+// Only the first has a signature in the launcher's table; the second is found
+// from it, because the two are declared back to back in the game's class and so
+// sit back to back in its vtable - the entry right after the one holding the
+// resolved address. The candidate is checked to be aligned code inside the game
+// library before it is ever called, and if it does not hold up the module does
+// nothing and says so.
+//
+// The game's own quick-move (_handleAutoPlace, the call a shift-click makes) is
+// *not* used for this: it picks the destination itself, and on this game it
+// does not pick the offhand (a totem quick-moved from the inventory is routed
+// to an inventory slot, which is what the first version of this module did).
+// The screen cursor's own handlers are not called either - they crashed the
+// game on a device and that route was removed from AutoArmor.
 //
 // Every tap is verified, and the sequence stops rather than guessing:
 //
@@ -336,6 +347,9 @@ private:
 
     // The offhand slot of the screen, once the module has learned it.
     Slot m_offhandSlot;
+    // The game's slot press handler, looked up in the controller's vtable the
+    // first time a tap is made on this screen.
+    std::uintptr_t m_pressHandler = 0;
     // The slot the player last tapped, checked on the next step: a tap on the
     // slot that holds what the offhand holds teaches where the offhand is.
     Slot m_lastPlayerTap;

@@ -109,18 +109,26 @@ void* localPlayer() {
     return reinterpret_cast<void* (*)(void*)>(getLocalPlayer)(client);
 }
 
-// --- The game's own slot handler --------------------------------------------
+// --- The game's own slot handlers -------------------------------------------
 
-// The screen's slot-selection entry point, exactly as the launcher's own hook
-// declares it:
+// The screen's slot handlers, exactly as the game's own class declares them:
 //
-//     std::uint32_t ContainerScreenController::_onContainerSlotSelected(
-//         std::string const& collection, int index);
+//     ui::ViewRequest ContainerScreenController::_onContainerSlotSelected(
+//         std::string const& collectionName, int index);
+//     ui::ViewRequest ContainerScreenController::_onContainerSlotPressed(
+//         std::string const& collectionName, int index);
 //
-// It is what the game runs when a slot is clicked: with the screen's cursor
-// empty it picks the slot's item up, with the cursor holding an item it puts it
-// down. The launcher already installs its detour on this function, so the
-// signature is proven on the game builds the launcher runs on.
+// A tap on a slot runs both: "selected" records which slot the screen is
+// working with, "pressed" is the one that takes the slot's item up onto the
+// screen's cursor or puts the cursor's item down. Calling only the first is
+// what the first version of this module did, and it moves nothing.
+//
+// Only "selected" has a signature in the launcher's table (the launcher hooks
+// it to see the player tap a slot). "pressed" is found from it: the two are
+// declared back to back in the class, so they sit back to back in the vtable,
+// and the entry right after the one holding the resolved address is it. The
+// candidate is checked to be real code inside the game library before it is
+// ever called.
 using SlotSelectedFn = std::uint32_t (*)(void*, const std::string&, int);
 
 // Set while this module is the one tapping: the launcher's hook publishes the
@@ -147,6 +155,24 @@ bool insideGameLibrary(const void* address) {
 void** vtableOf(const void* object) {
     if (!object) return nullptr;
     return *reinterpret_cast<void***>(const_cast<void*>(object));
+}
+
+// Where the game's slot press handler sits: the vtable entry right after the
+// one holding the tap notification the launcher resolves. The two are declared
+// back to back in the game's class, so they are back to back in its vtable.
+std::uintptr_t slotPressedAddress(void* controller, std::uintptr_t selected) {
+    if (!controller || !selected) return 0;
+    auto** vtable = vtableOf(controller);
+    if (!vtable) return 0;
+    for (std::size_t index = 0; index < 256; ++index) {
+        if (reinterpret_cast<std::uintptr_t>(vtable[index]) != selected) continue;
+        const auto pressed = reinterpret_cast<std::uintptr_t>(vtable[index + 1]);
+        if (!pressed || pressed == selected) return 0;
+        if ((pressed & 0x3u) != 0) return 0; // not an aligned instruction address
+        if (!insideGameLibrary(reinterpret_cast<const void*>(pressed))) return 0;
+        return pressed;
+    }
+    return 0;
 }
 
 // The C++ class name of a live object, read from the type information the
@@ -391,6 +417,7 @@ void AutoTotemModule::onScreenState(const bedrocktools::events::ScreenStateEvent
 
     // The screen is looked at on the next step, not here.
     m_controller = event.controller;
+    m_pressHandler = 0;
     m_active = event.controller != nullptr;
     m_stopped = false;
     m_inventoryScreen = false;
@@ -1125,19 +1152,39 @@ void AutoTotemModule::continueMove(const Offhand& offhand, const SlotPicture& pi
 
 void AutoTotemModule::tapScreen(const Slot& slot, const char* what) {
     ++m_taps;
-    const auto address = bedrocktools::memory::resolve(
+    const auto selected = bedrocktools::memory::resolve(
         bedrocktools::memory::SignatureId::ContainerScreenControllerOnContainerSlotSelected);
-    if (!address || !m_controller || !slot.valid()) {
+    if (!selected || !m_controller || !slot.valid()) {
         m_stopped = true;
         setStatus("stopped", "this build has no slot handler to use");
         return;
     }
+
+    // The press handler is looked up once per screen and remembered.
+    if (!m_pressHandler) {
+        m_pressHandler = slotPressedAddress(m_controller, selected);
+        logLine(ANDROID_LOG_WARN, "AutoTotem: slot handlers - tap notification found, press %s",
+                m_pressHandler ? "found" : "not found");
+    }
+
     debug("AutoTotem: %s tap on %s[%d]", what, slot.collection.c_str(), slot.index);
     try {
-        // The module's own tap comes back through the launcher's hook; the flag
-        // keeps it from looking like the player's.
+        // The module's own taps come back through the launcher's hook; the flag
+        // keeps them from looking like the player's.
         const SyntheticTapScope scope;
-        reinterpret_cast<SlotSelectedFn>(address)(m_controller, slot.collection, slot.index);
+        // A tap is both calls, on the same slot, in the order a real tap makes
+        // them: the screen notes the slot, then the press takes the item up or
+        // puts it down. Only the second one moves anything.
+        reinterpret_cast<SlotSelectedFn>(selected)(m_controller, slot.collection, slot.index);
+        if (m_pressHandler) {
+            reinterpret_cast<SlotSelectedFn>(m_pressHandler)(m_controller, slot.collection, slot.index);
+        } else {
+            m_stopped = true;
+            setStatus("stopped", "this build does not show how a slot is tapped");
+            logLine(ANDROID_LOG_WARN,
+                    "AutoTotem: the press handler next to the tap notification is not usable in "
+                    "this build; nothing is moved");
+        }
     } catch (...) {
         m_stopped = true;
         setStatus("stopped", "the tap call failed");
@@ -1373,6 +1420,7 @@ void AutoTotemModule::endSession() {
     m_digestLogged = false;
     m_namesNoticed = false;
     m_controller = nullptr;
+    m_pressHandler = 0;
     m_taps = 0;
     m_snapshot = Snapshot{};
     forgetMove();
