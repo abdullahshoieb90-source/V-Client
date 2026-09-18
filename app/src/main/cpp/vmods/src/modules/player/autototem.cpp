@@ -57,13 +57,34 @@ constexpr const char* kInventoryCollection = "inventory_items";
 constexpr const char* kHotbarCollection = "hotbar_items";
 constexpr const char* kArmorCollection = "armor_items";
 
-// The totem of undying, the one item the module looks for. The same identifier
-// the Totem Counter counts, so what the module moves and what the counter
-// shows agree.
+// The offhand slot of the inventory screen. The game does not name that
+// collection the same way in every build, so these are the names the screen is
+// asked for, each one confirmed against the item the player actually holds
+// before it is used for a move.
+struct OffhandLocation {
+    const char* collection;
+    int index;
+};
+constexpr OffhandLocation kOffhandLocations[] = {
+    {"offhand_items", 0},
+    {"offhand", 0},
+    {"offhand_slot", 0},
+    {"offhand_item", 0},
+    // Some builds show the offhand as a fifth slot of the armor panel.
+    {kArmorCollection, 4},
+};
+
+// The word the totem of undying's identifier carries. The game's raw name for
+// the item is not spelled the same in every build - "totem", "totem_of_undying",
+// a namespaced form - so the identifier is searched for the word instead of
+// being compared whole: the same test the Totem Counter makes, so what the
+// module moves and what the counter counts agree. No other item in the game
+// carries it.
 constexpr std::string_view kTotemName = "totem";
 
-// The chest armor slot, the only armor slot the module ever reads or writes.
-constexpr int kChestSlot = static_cast<int>(cheststealer::ArmorSlot::Chestplate);
+bool isTotemName(std::string_view name) {
+    return name.find(kTotemName) != std::string_view::npos;
+}
 
 // Time the screen is given to build itself before the first move.
 constexpr int kOpenSettleMs = 500;
@@ -175,9 +196,9 @@ ScreenSlot screenSlot(void* controller, const std::string& collection, int index
 }
 
 // Does this screen bind that slot of a collection at all? A bound slot answers
-// even when it is empty - which is exactly the state the chest slot is in when
-// there is a totem to equip - so this is asked separately from "does the slot
-// hold something".
+// even when it is empty - which is exactly the state the offhand is in when
+// there is a totem to put there - so this is asked separately from "does the
+// slot hold something".
 bool screenSlotExists(void* controller, const std::string& collection, int index) {
     if (!controller || !ContainerScreenController::available()) return false;
     try {
@@ -260,9 +281,9 @@ std::uint64_t hashText(std::uint64_t hash, std::string_view text) {
 
 AutoTotemModule::AutoTotemModule()
     : Module("AutoTotem",
-             "Keeps a totem of undying in your chest armor slot while the inventory screen is "
-             "open: it equips one when the slot is empty and swaps a damaged totem for a fresher "
-             "one from your inventory.") {}
+             "Keeps a totem of undying in your offhand while the inventory screen is open: it "
+             "puts the freshest totem from your inventory there when the offhand is empty, and "
+             "swaps a damaged one for a fresher one.") {}
 
 AutoTotemModule::~AutoTotemModule() = default;
 
@@ -298,14 +319,14 @@ void AutoTotemModule::loadConfig(const nlohmann::json& json) {
 
     int delay = m_delayMs;
     bool swapWorn = m_swapWornTotem;
-    bool replaceChestplate = m_replaceChestplate;
+    bool clearOffhand = m_clearOffhand;
     bool debugLog = m_debugLog;
     if (json.contains("delay")) delay = std::clamp(json["delay"].get<int>(), kMinDelayMs, kMaxDelayMs);
     if (json.contains("swapWornTotem")) swapWorn = json["swapWornTotem"].get<bool>();
-    if (json.contains("replaceChestplate")) replaceChestplate = json["replaceChestplate"].get<bool>();
+    if (json.contains("clearOffhand")) clearOffhand = json["clearOffhand"].get<bool>();
     if (json.contains("debugLog")) debugLog = json["debugLog"].get<bool>();
 
-    if (delay != m_delayMs || swapWorn != m_swapWornTotem || replaceChestplate != m_replaceChestplate) {
+    if (delay != m_delayMs || swapWorn != m_swapWornTotem || clearOffhand != m_clearOffhand) {
         // Start over with the new rules: nothing is in flight, so the next step
         // only looks at the game state.
         m_issued = IssuedMove{};
@@ -315,7 +336,7 @@ void AutoTotemModule::loadConfig(const nlohmann::json& json) {
     }
     m_delayMs = delay;
     m_swapWornTotem = swapWorn;
-    m_replaceChestplate = replaceChestplate;
+    m_clearOffhand = clearOffhand;
     m_debugLog = debugLog;
 }
 
@@ -323,7 +344,7 @@ void AutoTotemModule::saveConfig(nlohmann::json& json) {
     Module::saveConfig(json);
     json["delay"] = clampedDelayMs();
     json["swapWornTotem"] = m_swapWornTotem;
-    json["replaceChestplate"] = m_replaceChestplate;
+    json["clearOffhand"] = m_clearOffhand;
     json["debugLog"] = m_debugLog;
 }
 
@@ -457,22 +478,29 @@ void AutoTotemModule::step() {
         }
         const bool inventorySlot = screenSlotExists(m_controller, kInventoryCollection, 0);
         const bool hotbarSlot = screenSlotExists(m_controller, kHotbarCollection, 0);
+        const Offhand offhand = readOffhand(player);
+        std::string offhandCollection = "not-bound";
+        int offhandIndex = -1;
+        if (locateOffhandInScreen(offhand, offhandCollection, offhandIndex)) {
+            offhandCollection += "[" + std::to_string(offhandIndex) + "]";
+        }
         logLine(ANDROID_LOG_WARN,
                 "AutoTotem: inventory screen taken over (class=%s, armor-slots=%d/4, "
-                "inventory_items=%s, hotbar_items=%s)",
+                "inventory_items=%s, hotbar_items=%s, offhand=%s)",
                 className.empty() ? "unreadable" : className.c_str(), armorSlots,
-                inventorySlot ? "bound" : "not-bound", hotbarSlot ? "bound" : "not-bound");
+                inventorySlot ? "bound" : "not-bound", hotbarSlot ? "bound" : "not-bound",
+                offhandCollection.c_str());
         setStatus("working", "looking at your inventory");
         reschedule();
         return;
     }
 
-    const WornChest worn = readWornChest(player);
+    const Offhand offhand = readOffhand(player);
     const Snapshot snapshot = takeSnapshot(player);
 
     // A move that was issued is judged here, from the game's state only.
     if (m_issued.kind != IssuedMove::Kind::None) {
-        judgeLastMove(worn, player, snapshot);
+        judgeLastMove(offhand, player, snapshot);
         m_snapshot = snapshot;
         if (m_stopped) return;
         // The step after a move never issues another one.
@@ -529,7 +557,7 @@ void AutoTotemModule::step() {
 
     NoMove reason = NoMove::Done;
     Candidate candidate;
-    if (!findCandidate(worn, player, candidate, reason)) {
+    if (!findCandidate(offhand, player, candidate, reason)) {
         if (!m_digestLogged) {
             m_digestLogged = true;
             logInventoryDigest(player);
@@ -548,32 +576,28 @@ void AutoTotemModule::step() {
         } else {
             switch (reason) {
                 case NoMove::Done:
-                    // Reachable only as: a pristine totem worn, a damaged
-                    // totem worn with swapping turned off, or a plain
-                    // chestplate worn with replacing turned off. (An empty
-                    // slot with no totem carried is NoTotem, an elytra is
-                    // Elytra.)
-                    if (worn.totem) {
-                        setStatus("working", worn.damage > 0 ? "damaged totem on you: swapping is off"
-                                                            : "a fresh totem is on you");
-                    } else {
-                        setStatus("working", "a chestplate is on you: replacing is off");
-                    }
+                    // Reachable only with a totem in the offhand: an empty
+                    // offhand with a totem carried is an equip, one holding
+                    // another item is OffhandOccupied.
+                    setStatus("working",
+                              offhand.damage > 0 ? "damaged totem in your offhand: swapping is off"
+                                                 : "a fresh totem is in your offhand");
                     break;
                 case NoMove::NoFreeSlot:
-                    setStatus("waiting", "the worn piece needs a free inventory slot");
+                    setStatus("waiting", "the offhand item needs a free inventory slot");
                     break;
                 case NoMove::NoBetter:
                     setStatus("working", "the worn totem is already the freshest one");
                     break;
                 case NoMove::NoTotem:
-                    setStatus("working", "no totem in your inventory");
+                    // Say what the module can see, so a build whose identifiers
+                    // differ is not a guessing game.
+                    setStatus("no totem found", describeInventory(player));
                     break;
-                case NoMove::Elytra:
-                    setStatus("working", "an elytra is on you: never touched");
-                    break;
-                case NoMove::WornUnmeasurable:
-                    setStatus("working", "the worn chest piece cannot be identified");
+                case NoMove::OffhandOccupied:
+                    setStatus("nothing to do", "your offhand holds " +
+                                                   (offhand.name.empty() ? std::string("something else")
+                                                                         : offhand.name));
                     break;
                 case NoMove::NoNames:
                     break; // handled above
@@ -590,34 +614,30 @@ void AutoTotemModule::step() {
         return;
     }
 
-    if (candidate.action == Candidate::Action::Unequip) {
-        issueUnequip(candidate, snapshot);
+    if (candidate.action == Candidate::Action::Clear) {
+        issueClear(offhand, candidate, snapshot);
         return;
     }
     issueEquip(candidate, player, snapshot);
 }
 
-AutoTotemModule::WornChest AutoTotemModule::readWornChest(void* player) const {
-    WornChest worn;
+AutoTotemModule::Offhand AutoTotemModule::readOffhand(void* player) const {
+    Offhand offhand;
 
     const bedrocktools::huditems::EquipmentStacks equipment =
         bedrocktools::huditems::getEquipmentStacks(player);
-    const ItemStack piece(equipment.armor[kChestSlot]);
-    if (piece.empty()) return worn;
+    const ItemStack piece(equipment.offhand);
+    if (piece.empty()) return offhand;
 
-    worn.occupied = true;
-    worn.name = cheststealer::unqualifiedItemName(piece.rawNameId());
-    if (worn.name.empty()) return worn;
+    offhand.occupied = true;
+    offhand.name = cheststealer::unqualifiedItemName(piece.rawNameId());
+    if (offhand.name.empty()) return offhand;
 
-    if (worn.name == "elytra" || worn.name.ends_with("_elytra")) {
-        worn.elytra = true;
-        return worn;
+    if (isTotemName(offhand.name)) {
+        offhand.totem = true;
+        offhand.damage = piece.damage(); // 0 for a pristine totem
     }
-    if (worn.name == kTotemName) {
-        worn.totem = true;
-        worn.damage = piece.damage();
-    }
-    return worn;
+    return offhand;
 }
 
 AutoTotemModule::Snapshot AutoTotemModule::takeSnapshot(void* player) const {
@@ -632,9 +652,10 @@ AutoTotemModule::Snapshot AutoTotemModule::takeSnapshot(void* player) const {
         snapshot.inventory = mix(snapshot.inventory, static_cast<std::uint64_t>(stack.damage));
     }
 
-    // All four armor slots take part, not just the chest: a move by AutoArmor
-    // or by the player in any of them changes the fingerprint, and the module
-    // waits for the game to settle again before it moves.
+    // The armor slots take part so a move by AutoArmor or by the player among
+    // the armor makes this module wait for the game to settle too. The offhand
+    // is not part of the fingerprint: it is read straight from the player and is
+    // what the module's own moves are judged by.
     const bedrocktools::huditems::EquipmentStacks equipment =
         bedrocktools::huditems::getEquipmentStacks(player);
     for (int index = 0; index < cheststealer::kArmorSlotCount; ++index) {
@@ -657,7 +678,7 @@ bool AutoTotemModule::hasFreeSlot(void* player) const {
     return false;
 }
 
-bool AutoTotemModule::findCandidate(const WornChest& worn, void* player, Candidate& candidate,
+bool AutoTotemModule::findCandidate(const Offhand& offhand, void* player, Candidate& candidate,
                                     NoMove& reason) const {
     // One pass over the player's inventory: the freshest totem it carries (the
     // one with the least damage; of two equally fresh ones the earlier one in
@@ -665,6 +686,7 @@ bool AutoTotemModule::findCandidate(const WornChest& worn, void* player, Candida
     // filled at all, and whether any of them can be named.
     int bestIndex = -1;
     int bestDamage = 0;
+    std::string bestName;
     bool anyFilled = false;
     bool anyNamed = false;
     const bedrocktools::huditems::ContainerSlots inventory =
@@ -675,10 +697,13 @@ bool AutoTotemModule::findCandidate(const WornChest& worn, void* player, Candida
             if (!stack.filled) continue;
             anyFilled = true;
             if (!stack.name.empty()) anyNamed = true;
-            if (stack.name != kTotemName) continue;
+            if (!isTotemName(stack.name)) continue;
             if (bestIndex < 0 || stack.damage < bestDamage) {
                 bestIndex = static_cast<int>(index);
                 bestDamage = stack.damage;
+                // The identifier exactly as the game spells it: the same string
+                // the screen is asked to confirm before the totem is moved.
+                bestName = stack.name;
             }
         }
     }
@@ -691,14 +716,9 @@ bool AutoTotemModule::findCandidate(const WornChest& worn, void* player, Candida
         return false;
     }
 
-    if (worn.elytra) {
-        reason = NoMove::Elytra;
-        return false;
-    }
-
-    if (worn.totem) {
-        if (worn.damage == 0) {
-            // A pristine totem is already on: nothing fresher can be put on it.
+    if (offhand.totem) {
+        if (offhand.damage == 0) {
+            // A pristine totem is already there: nothing fresher can be put in.
             reason = NoMove::Done;
             return false;
         }
@@ -710,7 +730,7 @@ bool AutoTotemModule::findCandidate(const WornChest& worn, void* player, Candida
             reason = NoMove::NoTotem;
             return false;
         }
-        if (bestDamage >= worn.damage) {
+        if (bestDamage >= offhand.damage) {
             // The carried totems are as used or more used than the worn one:
             // swapping would only trade one used totem for another.
             reason = NoMove::NoBetter;
@@ -720,43 +740,38 @@ bool AutoTotemModule::findCandidate(const WornChest& worn, void* player, Candida
             reason = NoMove::NoFreeSlot;
             return false;
         }
-        candidate.action = Candidate::Action::Unequip;
-        candidate.name = worn.name;
-        candidate.stackIndex = kChestSlot;
-        candidate.damage = worn.damage;
+        candidate.action = Candidate::Action::Clear;
+        candidate.name = offhand.name;
+        candidate.stackIndex = -1; // the offhand, not an inventory slot
+        candidate.damage = offhand.damage;
         return true;
     }
 
-    // The chest slot is empty or holds a plain chestplate.
     if (!hasTotem) {
         reason = NoMove::NoTotem;
         return false;
     }
-    if (worn.occupied) {
-        if (worn.name.empty()) {
-            // A piece the module cannot measure is never taken off (the same
-            // rule AutoArmor keeps): it might be anything, including a piece
-            // the player wants to keep wearing.
-            reason = NoMove::WornUnmeasurable;
-            return false;
-        }
-        if (!m_replaceChestplate) {
-            reason = NoMove::Done;
+
+    if (offhand.occupied) {
+        // Something else is in the offhand - a shield, arrows, a map. It is the
+        // player's, so it stays unless the module is told to make room.
+        if (!m_clearOffhand) {
+            reason = NoMove::OffhandOccupied;
             return false;
         }
         if (!hasFreeSlot(player)) {
             reason = NoMove::NoFreeSlot;
             return false;
         }
-        candidate.action = Candidate::Action::Unequip;
-        candidate.name = worn.name;
-        candidate.stackIndex = kChestSlot;
+        candidate.action = Candidate::Action::Clear;
+        candidate.name = offhand.name;
+        candidate.stackIndex = -1;
         candidate.damage = 0;
         return true;
     }
 
     candidate.action = Candidate::Action::Equip;
-    candidate.name = std::string(kTotemName);
+    candidate.name = bestName;
     candidate.stackIndex = bestIndex;
     candidate.damage = bestDamage;
     return true;
@@ -806,52 +821,66 @@ bool AutoTotemModule::locateInScreen(void* player, int stackIndex, const std::st
     return false;
 }
 
-void AutoTotemModule::judgeLastMove(const WornChest& worn, void* player, const Snapshot& snapshot) {
+bool AutoTotemModule::locateOffhandInScreen(const Offhand& offhand, std::string& collection,
+                                             int& index) const {
+    if (!offhand.occupied) return false;
+    for (const OffhandLocation& candidate : kOffhandLocations) {
+        const ScreenSlot slot = screenSlot(m_controller, candidate.collection, candidate.index);
+        if (!slot) continue;
+        // Only a slot that reports the item the player actually holds in the
+        // offhand is taken for the offhand slot: a name out of a table is never
+        // trusted on its own.
+        if (!offhand.name.empty() && !slot.name.empty() && slot.name != offhand.name) continue;
+        collection = candidate.collection;
+        index = candidate.index;
+        return true;
+    }
+    return false;
+}
+
+void AutoTotemModule::judgeLastMove(const Offhand& offhand, void* player, const Snapshot& snapshot) {
     const IssuedMove move = m_issued;
     m_issued = IssuedMove{};
 
     bool landed = false;
-    bool movedWithoutWearing = false;
+    bool movedWithoutArriving = false;
 
     if (move.kind == IssuedMove::Kind::Equip) {
-        if (move.name.empty()) {
-            // This build does not let the module read identifiers, so "the
-            // totem left its slot" cannot be asked by name; anything having
-            // changed at all is the answer.
-            landed = !snapshot.sameAs(move.before);
-        } else {
-            // The totem left the stack it was in. Its only destinations are the
-            // chest slot and an empty inventory stack (the totem does not
-            // stack, so the game cannot merge it somewhere else).
+        // The totem is worn when the offhand holds it. That is read straight
+        // from the player, so it cannot be confused by where else the game put
+        // the stack.
+        landed = offhand.totem && (move.name.empty() || offhand.name == move.name);
+        if (!landed) {
+            // Did the totem leave the stack it was in at all? Its only other
+            // destinations are inventory stacks (a totem does not stack, so the
+            // game cannot merge it somewhere else).
             const ReadStack after = readStack(player, move.stackIndex);
-            landed = !after.filled || after.name != move.name;
-        }
-        if (landed) {
-            movedWithoutWearing = snapshot.armor == move.armorBefore;
-            if (movedWithoutWearing) {
-                // It moved, but no armor slot changed: this build routes the
-                // totem elsewhere, and moving it again would only shuffle the
-                // inventory.
-                debug("AutoTotem: the totem left its slot but the chest slot did not take it");
+            const bool left = !after.filled || after.name != move.name;
+            if (left) {
+                movedWithoutArriving = true;
+                debug("AutoTotem: the totem left its slot but the offhand did not take it "
+                      "(offhand now: %s)",
+                      offhand.occupied ? offhand.name.c_str() : "nothing");
             }
         }
     } else {
-        // The chest slot is no longer occupied by that piece - by name, so the
-        // unequip of a chestplate and the unequip of the worn totem are judged
-        // the same way.
-        landed = !worn.occupied || worn.name != move.name;
+        // The offhand no longer holds that item - by name, so taking a worn
+        // totem off and clearing a shield out of the way are judged the same
+        // way.
+        landed = !offhand.occupied || offhand.name != move.name;
     }
 
-    if (landed && !movedWithoutWearing) {
+    if (landed) {
         m_repeats = 0;
         m_failedKey.clear();
-        debug("AutoTotem: %s landed", move.kind == IssuedMove::Kind::Equip ? "the equip" : "the unequip");
+        debug("AutoTotem: %s landed", move.kind == IssuedMove::Kind::Equip ? "the move into the offhand"
+                                                                           : "the take-off");
         return;
     }
 
     // The move did not change anything. Retry it a few times, then give up on
     // this screen with a message instead of looping.
-    const std::string key = std::string(move.kind == IssuedMove::Kind::Equip ? "equip#" : "unequip#") +
+    const std::string key = std::string(move.kind == IssuedMove::Kind::Equip ? "equip#" : "clear#") +
                             std::to_string(move.stackIndex);
     if (key == m_failedKey) {
         ++m_repeats;
@@ -861,15 +890,16 @@ void AutoTotemModule::judgeLastMove(const WornChest& worn, void* player, const S
     }
 
     debug("AutoTotem: the move did not land (time %d)", m_repeats);
-    const int limit = movedWithoutWearing ? 2 : kMaxRepeats;
+    const int limit = movedWithoutArriving ? 2 : kMaxRepeats;
     if (m_repeats >= limit) {
         m_stopped = true;
-        setStatus("stopped",
-                  movedWithoutWearing ? "the game moves the totem but does not wear it"
-                                      : "the game does not move this totem");
+        setStatus("stopped", movedWithoutArriving
+                                 ? "the game moves the totem but not into your offhand"
+                                 : "the game does not move this totem");
         logLine(ANDROID_LOG_WARN,
-                "AutoTotem: giving up on this screen - the quick-move on %s#%d did not change anything",
-                move.kind == IssuedMove::Kind::Equip ? "inventory" : "armor", move.stackIndex);
+                "AutoTotem: giving up on this screen - the quick-move on %s#%d did not %s",
+                move.kind == IssuedMove::Kind::Equip ? "inventory" : "offhand", move.stackIndex,
+                movedWithoutArriving ? "put the totem in the offhand" : "change anything");
     }
 }
 
@@ -919,51 +949,77 @@ void AutoTotemModule::issueEquip(const Candidate& candidate, void* player, const
     m_issued.before = before;
     m_issued.armorBefore = before.armor;
     ++m_moves;
-    debug("AutoTotem: quick-moving the totem (damage %d) from %s[%d]", candidate.damage,
-          collection.c_str(), index);
-    setStatus("working", "putting the totem on");
+    debug("AutoTotem: quick-moving the totem (damage %d) from %s[%d] toward the offhand",
+          candidate.damage, collection.c_str(), index);
+    setStatus("working", "putting a totem in your offhand");
     reschedule();
 }
 
-void AutoTotemModule::issueUnequip(const Candidate& candidate, const Snapshot& before) {
-    // The screen shows the chest slot; the piece that comes off is named so the
-    // step after it can tell the unequip landed. The take-off is the same
-    // quick-move on the chest's armor slot AutoArmor uses for its take-offs.
-    const ScreenSlot onScreen = screenSlot(m_controller, kArmorCollection, kChestSlot);
-    if (!onScreen) {
-        debug("AutoTotem: the screen does not show the chest slot");
+void AutoTotemModule::issueClear(const Offhand& offhand, const Candidate& candidate,
+                                 const Snapshot& before) {
+    // The take-off runs on the offhand's own slot of the screen, so that
+    // collection is asked for first - by name, and confirmed against the item
+    // the player holds there.
+    std::string collection;
+    int index = -1;
+    if (!locateOffhandInScreen(offhand, collection, index)) {
+        debug("AutoTotem: the screen does not show the offhand slot");
         m_stopped = true;
-        setStatus("stopped", "the screen does not show the armor slot");
-        return;
-    }
-    if (!onScreen.name.empty() && !candidate.name.empty() && onScreen.name != candidate.name) {
-        // The chest slot holds something other than the piece the module meant
-        // to take off: the state changed under it, so it looks again before it
-        // moves anything.
-        debug("AutoTotem: the chest slot shows %s, not %s; looking again",
-              onScreen.name.c_str(), candidate.name.c_str());
-        setStatus(m_statusState.empty() ? "working" : m_statusState, "looking at your inventory");
-        reschedule();
+        setStatus("stopped", "the screen does not show the offhand slot");
         return;
     }
 
-    logLine(ANDROID_LOG_WARN, "AutoTotem: taking the worn %s off (armor_items[%d])",
-            candidate.name.empty() ? "piece" : candidate.name.c_str(), kChestSlot);
-    if (!quickMove(m_controller, kArmorCollection, kChestSlot)) {
+    logLine(ANDROID_LOG_WARN, "AutoTotem: taking the %s out of the offhand (%s[%d])",
+            candidate.name.empty() ? "item" : candidate.name.c_str(), collection.c_str(), index);
+    if (!quickMove(m_controller, collection, index)) {
         m_stopped = true;
         setStatus("stopped", "the quick-move call failed");
         return;
     }
 
-    m_issued.kind = IssuedMove::Kind::Unequip;
+    m_issued.kind = IssuedMove::Kind::Clear;
     m_issued.name = candidate.name;
-    m_issued.stackIndex = kChestSlot;
+    m_issued.stackIndex = index;
     m_issued.before = before;
     ++m_moves;
-    debug("AutoTotem: quick-moving the worn piece out of armor_items[%d]", kChestSlot);
-    setStatus("working",
-              candidate.name == kTotemName ? "taking the worn totem off" : "taking the chestplate off");
+    debug("AutoTotem: quick-moving the offhand item out (%s[%d])", collection.c_str(), index);
+    setStatus("working", isTotemName(candidate.name) ? "taking the worn totem off"
+                                                     : "clearing your offhand");
     reschedule();
+}
+
+// The distinct identifiers of the filled inventory slots, so the player can
+// read off the screen what the module actually sees. This is what turns "it
+// says there is no totem" into an answer: if the totem is in the list under a
+// name the module does not know, the name is right there.
+std::string AutoTotemModule::describeInventory(void* player) const {
+    const bedrocktools::huditems::ContainerSlots inventory =
+        bedrocktools::huditems::playerInventory(player);
+    if (!inventory) return "the inventory cannot be read";
+
+    int filled = 0;
+    int unnamed = 0;
+    std::string names;
+    for (std::size_t index = 0; index < inventory.count && index < kInventorySlots; ++index) {
+        const ReadStack stack = readStack(player, static_cast<int>(index));
+        if (!stack.filled) continue;
+        ++filled;
+        if (stack.name.empty()) {
+            ++unnamed;
+            continue;
+        }
+        // One entry per item, so a full inventory does not read as noise.
+        if (names.find(stack.name) != std::string::npos) continue;
+        if (!names.empty()) names += ", ";
+        names += stack.name;
+        if (names.size() > 70) break;
+    }
+
+    if (filled == 0) return "your inventory is empty";
+    if (names.empty()) return "item names cannot be read on this build";
+    std::string line = "sees: " + names;
+    if (unnamed > 0) line += " (+" + std::to_string(unnamed) + " unnamed)";
+    return line;
 }
 
 // What the inventory holds, in one line. This is what a report about the module
@@ -988,7 +1044,7 @@ void AutoTotemModule::logInventoryDigest(void* player) {
         if (!stack.filled) continue;
         ++filled;
         if (!stack.name.empty()) ++named;
-        if (stack.name == kTotemName) ++totems;
+        if (isTotemName(stack.name)) ++totems;
         if (sample.size() < 200) {
             if (!sample.empty()) sample += ", ";
             sample += stack.name.empty() ? std::string("(no identifier)") : stack.name;
