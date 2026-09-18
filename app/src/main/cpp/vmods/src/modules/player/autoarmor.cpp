@@ -310,17 +310,14 @@ void AutoArmorModule::loadConfig(const nlohmann::json& json) {
 
     int delay = m_delayMs;
     bool swapWorn = m_swapWorn;
-    bool tryHotbar = m_tryHotbar;
     bool keepElytra = m_keepElytra;
     bool debugLog = m_debugLog;
     if (json.contains("delay")) delay = std::clamp(json["delay"].get<int>(), kMinDelayMs, kMaxDelayMs);
     if (json.contains("swapWorn")) swapWorn = json["swapWorn"].get<bool>();
-    if (json.contains("tryHotbar")) tryHotbar = json["tryHotbar"].get<bool>();
     if (json.contains("keepElytra")) keepElytra = json["keepElytra"].get<bool>();
     if (json.contains("debugLog")) debugLog = json["debugLog"].get<bool>();
 
-    if (delay != m_delayMs || swapWorn != m_swapWorn || keepElytra != m_keepElytra ||
-        tryHotbar != m_tryHotbar) {
+    if (delay != m_delayMs || swapWorn != m_swapWorn || keepElytra != m_keepElytra) {
         // Start over with the new rules: nothing is in flight, so the next step
         // only looks at the game state.
         m_issued = IssuedMove{};
@@ -330,7 +327,6 @@ void AutoArmorModule::loadConfig(const nlohmann::json& json) {
     }
     m_delayMs = delay;
     m_swapWorn = swapWorn;
-    m_tryHotbar = tryHotbar;
     m_keepElytra = keepElytra;
     m_debugLog = debugLog;
 }
@@ -339,7 +335,6 @@ void AutoArmorModule::saveConfig(nlohmann::json& json) {
     Module::saveConfig(json);
     json["delay"] = clampedDelayMs();
     json["swapWorn"] = m_swapWorn;
-    json["tryHotbar"] = m_tryHotbar;
     json["keepElytra"] = m_keepElytra;
     json["debugLog"] = m_debugLog;
 }
@@ -373,7 +368,6 @@ void AutoArmorModule::onScreenState(const bedrocktools::events::ScreenStateEvent
     m_armorBound = false;
     m_digestLogged = false;
     m_hotbarNoticed = false;
-    m_hotbarTried = false;
     m_snapshot = Snapshot{};
     m_issued = IssuedMove{};
     m_repeats = 0;
@@ -648,24 +642,20 @@ bool AutoArmorModule::locateInScreen(void* player, int stackIndex, const std::st
         int index;
         bool ownCollection;
     };
-    Location candidates[3];
+    Location candidates[2];
     int candidateCount = 0;
 
-    const bool inHotbar = stackIndex < static_cast<int>(kHotbarSlots);
-    // The screen's own inventory collection first. Where the hotbar sits inside
-    // it is a question for the screen: the collection may list the hotbar first
-    // (so a hotbar piece is at its own index) or start at the first grid slot
-    // (so a hotbar piece is not in it at all). Both are asked, and only the one
-    // the screen answers with the piece itself is used.
-    candidates[candidateCount++] = {kInventoryCollection,
-                                    inHotbar ? stackIndex : stackIndex - static_cast<int>(kHotbarSlots),
-                                    true};
-    if (inHotbar) candidates[candidateCount++] = {kInventoryCollection, stackIndex, true};
-    // The hotbar's own collection is the last resort, and only when it is
-    // allowed: the game's quick-move only knows the collections the screen
-    // registered for it.
-    if (inHotbar && m_tryHotbar) {
+    if (stackIndex < static_cast<int>(kHotbarSlots)) {
+        // A hotbar piece: the screen's own inventory collection may list the
+        // hotbar first (the piece is at the hotbar's own index there), and
+        // otherwise the piece is in the hotbar's own collection.
+        candidates[candidateCount++] = {kInventoryCollection, stackIndex, true};
         candidates[candidateCount++] = {kHotbarCollection, stackIndex, false};
+    } else {
+        // A piece in the grid: the inventory collection, numbered from the first
+        // grid slot or from the hotbar, whichever the screen answers with.
+        candidates[candidateCount++] = {kInventoryCollection, stackIndex - static_cast<int>(kHotbarSlots), true};
+        candidates[candidateCount++] = {kInventoryCollection, stackIndex, true};
     }
 
     for (int choice = 0; choice < candidateCount; ++choice) {
@@ -716,9 +706,9 @@ bool AutoArmorModule::findCandidate(const WornArmor& worn, void* player, Candida
         }
     }
 
-    // The hotbar takes part only when the hotbar attempt is allowed (see the
-    // setting): the game's quick-move does not always know that collection.
-    const std::size_t first = m_tryHotbar ? 0 : kHotbarSlots;
+    // Every stack of the player's inventory takes part, hotbar first: a piece is
+    // equipped from wherever it is.
+    const std::size_t first = 0;
     bool found = false;
     for (std::size_t index = first; index < inventory.count && index < kInventorySlots; ++index) {
         const ReadStack piece = readStack(player, static_cast<int>(index));
@@ -845,14 +835,6 @@ void AutoArmorModule::judgeLastMove(const WornArmor& worn, void* player, const S
         m_repeats = 1;
     }
 
-    if (move.collection == kHotbarCollection) {
-        // The one hotbar attempt for this screen: say what the player can do,
-        // and leave the piece alone rather than trying it again.
-        logLine(ANDROID_LOG_WARN,
-                "AutoArmor: the hotbar collection is not moved by the game's quick-move here - move "
-                "the piece into the inventory and it will be worn");
-        setStatus("working", "armor in your hotbar: move it into your inventory");
-    }
     debug("AutoArmor: the move did not land (time %d)", m_repeats);
     const int limit = movedWithoutWearing ? 2 : kMaxRepeats;
     if (m_repeats >= limit) {
@@ -891,19 +873,12 @@ void AutoArmorModule::issueEquip(const Candidate& candidate, void* player, const
         return;
     }
     if (hotbar) {
-        // A piece the screen only shows in the hotbar's own collection: the
-        // game's quick-move does not always know that collection, so it is tried
-        // once per screen, on a log line of its own, and if it does not move the
-        // piece the module says what the player can do instead.
-        if (m_hotbarTried) {
-            setStatus("working", "hotbar piece: move it into your inventory");
-            reschedule();
-            return;
-        }
-        m_hotbarTried = true;
+        // The piece is only in the hotbar's own collection. The game's quick-move
+        // resolves a collection through the map the screen registered for it, so
+        // this is the one collection the screen may not know; the call is named
+        // on its own line, so a failure points at itself in the log.
         logLine(ANDROID_LOG_WARN,
-                "AutoArmor: trying the game's quick-move on hotbar_items[%d] (the hotbar collection)",
-                index);
+                "AutoArmor: quick-moving from the hotbar's own collection (hotbar_items[%d])", index);
     }
 
     if (!quickMove(m_controller, collection, index)) {

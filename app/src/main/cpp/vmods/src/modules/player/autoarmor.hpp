@@ -211,11 +211,6 @@ private:
     int m_delayMs = 250;
     // Take a weaker worn piece off to make room for a better one.
     bool m_swapWorn = true;
-    // Also try to move a piece that sits in the hotbar. The game's quick-move
-    // only knows the collections the screen registered for it, so the direct
-    // attempt on the hotbar's own collection is what this switch is for; the
-    // attempt is made once per screen and is reported.
-    bool m_tryHotbar = true;
     // Never replace a worn elytra with a chestplate.
     bool m_keepElytra = true;
     // Write the module's decisions to logcat and to the on-screen status line.
@@ -236,9 +231,6 @@ private:
     bool m_digestLogged = false;
     // The "move it out of the hotbar" instruction was logged for this screen.
     bool m_hotbarNoticed = false;
-    // The hotbar's own collection was tried for this screen, so it is not tried
-    // again and again.
-    bool m_hotbarTried = false;
     void* m_controller = nullptr;
 
     TimePoint m_nextStepAt{};
