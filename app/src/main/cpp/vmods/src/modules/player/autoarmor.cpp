@@ -7,12 +7,10 @@
 #include <dlfcn.h>
 
 #include <bedrocktools/events/EventBus.hpp>
-#include <bedrocktools/memory/Signatures.hpp>
 #include <bedrocktools/sdk/Memory.hpp>
 #include <bedrocktools/sdk/Offsets.hpp>
 #include <bedrocktools/sdk/client/ContainerScreenController.hpp>
 #include <pl/ModMenu.hpp>
-#include <pl/memory/Vtable.hpp>
 
 #include <algorithm>
 #include <array>
@@ -21,9 +19,9 @@
 #include <cstdarg>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <string_view>
-#include <vector>
 
 namespace {
 
@@ -48,40 +46,26 @@ constexpr int kMinDelayMs = 1;
 constexpr int kMaxDelayMs = 1000;
 
 // The player's inventory container holds 36 stacks: the nine hotbar slots first,
-// the 27-slot grid behind them.
+// the 27-slot grid behind them. The inventory collection of the screen is the
+// same list with the same indices - that is the collection the game's own
+// quick-move is given, and it is the collection ChestStealer already moves items
+// in and out of on a device.
 constexpr std::size_t kInventorySlots = 36;
 constexpr std::size_t kHotbarSlots = 9;
 
-// The collections of the inventory screen. The index inside a collection is a
-// slot of that collection and not of the 36-stack container: the grid follows
-// the hotbar. ArmorSlot and the armor collection index are the same 0-3.
-constexpr const char* kHotbarCollection = "hotbar_items";
 constexpr const char* kInventoryCollection = "inventory_items";
+constexpr const char* kHotbarCollection = "hotbar_items";
 constexpr const char* kArmorCollection = "armor_items";
 
-// The screen that shows the armor slots next to the inventory. The player's own
-// inventory screen is built from CraftingScreenController (the crafting table
-// screen is the same class and the same container model); no storage screen
-// binds the armor container or may be acted on.
-constexpr const char* kInventoryScreenType = "24CraftingScreenController";
-constexpr const char* kMinecraftLibrary = "libminecraftpe.so";
-
-// ScreenController::onOpen - the first virtual of the screen class itself, and
-// the one every screen of its own kind overrides, which makes it the class
-// identity test. Its slot is derived from the interface it follows: two
-// destructor slots, then the five interface virtuals (preFrameTick, tick,
-// handleEvent, getRoute, setScreenState).
-constexpr std::size_t kOnOpenSlot = 7;
-
-// `tick`, one of the interface virtuals, for a second, weaker identity signal.
-constexpr std::size_t kTickSlot = 3;
-
+// Time the screen is given to build itself before the first move.
+constexpr int kOpenSettleMs = 500;
+// Time the module stays quiet after the player taps a slot, so it never moves a
+// piece while the player is moving one by hand.
+constexpr int kTouchQuietMs = 1000;
 // How often the same move may not land before the module stops for this screen.
 constexpr int kMaxRepeats = 4;
-
 // How many moves one visit to the inventory screen may take.
 constexpr int kMaxMovesPerScreen = 24;
-
 // How long the status line stays up after the inventory screen is closed.
 constexpr int kStatusHoldMs = 8000;
 
@@ -99,12 +83,10 @@ void* localPlayer() {
     return reinterpret_cast<void* (*)(void*)>(getLocalPlayer)(client);
 }
 
-// --- Reading the running game instead of guessing ----------------------------
+// --- Looking at the running game --------------------------------------------
 
-// Does this address belong to the game library? Every function this module
-// calls has to be one, so a slot that turns out to hold something else - an old
-// build with a shorter vtable, a class that is not what it looked like - is
-// never called.
+// Does this address belong to the game library? Used before any pointer that
+// came out of the game is dereferenced by hand.
 bool insideGameLibrary(const void* address) {
     if (!address) return false;
     Dl_info info{};
@@ -119,9 +101,9 @@ void** vtableOf(const void* object) {
 
 // The C++ class name of a live object, read from the type information the
 // compiler puts in front of every vtable ("24CraftingScreenController", with the
-// name's length first). This is how the module tells an inventory screen from a
-// chest, tells a wearable item from anything else, and reports both in the log -
-// all without a signature or a slot number, so a game update cannot break it.
+// name's length first, "13HumanoidArmorItem" for an item). This is a pure read:
+// no game function is called, so it is safe anywhere, including after a screen
+// has closed.
 std::string objectClassName(const void* object) {
     auto** vtable = vtableOf(object);
     if (!vtable) return {};
@@ -145,228 +127,31 @@ std::string objectClassName(const void* object) {
 }
 
 // "24CraftingScreenController" -> "CraftingScreenController". The leading number
-// is the length the compiler writes in front of a class name.
+// is the length the compiler writes in front of the name.
 std::string shortClassName(std::string_view name) {
     std::size_t start = 0;
     while (start < name.size() && std::isdigit(static_cast<unsigned char>(name[start]))) ++start;
     return std::string(name.substr(start));
 }
 
-bool mentions(std::string_view haystack, std::string_view needle) {
-    return haystack.find(needle) != std::string_view::npos;
-}
-
-// The player's own inventory screen, or the crafting table (the same class). The
-// names are matched loosely on purpose: a class the game renames still says what
-// it is.
+// The player's own inventory screen, or the crafting table (the same class
+// builds both). Matched loosely on purpose: a class the game renames still says
+// what it is.
 bool isInventoryScreenClass(std::string_view name) {
-    return mentions(name, "CraftingScreenController") || mentions(name, "InventoryScreenController");
+    return name.find("CraftingScreenController") != std::string_view::npos ||
+           name.find("InventoryScreenController") != std::string_view::npos;
 }
 
-// A wearable piece, by the class the game compiled for it: the armor item class
-// itself (and its subclasses, e.g. a humanoid armor item) and the elytra.
+// A wearable piece, by the class the game compiled for it.
 bool isArmorItemClass(std::string_view name) {
-    return mentions(name, "ArmorItem") || mentions(name, "ElytraItem");
-}
-
-// The functions of one screen controller that were found in the running game.
-struct ScreenCalls {
-    std::uintptr_t onOpen = 0;
-    std::uintptr_t tick = 0;
-    // The cursor route, when it could be located: the screen's "take half a
-    // stack" and "put the cursor stack down" entries.
-    std::uintptr_t takeHalf = 0;
-    std::uintptr_t placeAll = 0;
-    // Where those two came from, and which slots they sit in, for the log.
-    const char* takeSource = "not found";
-    int takeSlot = -1;
-    int placeSlot = -1;
-
-    bool cursorRoute() const { return takeHalf != 0 && placeAll != 0; }
-};
-
-// A `bl` (or a tail `b`) to the given target inside a function's first
-// instructions. The screen's own "move the whole stack" entry calls the
-// quick-move this way, which is what makes that entry findable in a build whose
-// vtable layout is not known here.
-bool callsInto(const void* function, const void* target) {
-    if (!function || !target || !insideGameLibrary(function)) return false;
-
-    const auto* code = static_cast<const std::uint32_t*>(function);
-    const auto base = reinterpret_cast<std::uintptr_t>(function);
-    for (std::size_t index = 0; index < 96; ++index) {
-        const std::uint32_t instruction = code[index];
-        if (instruction == 0xD65F03C0u) break; // ret: the function ends here
-        const std::uint32_t opcode = instruction & 0xFC000000u;
-        if (opcode != 0x94000000u && opcode != 0x14000000u) continue;
-        const auto immediate = static_cast<std::int32_t>(instruction << 6) >> 6;
-        const auto destination = base + static_cast<std::uintptr_t>(static_cast<std::intptr_t>(immediate) * 4);
-        if (reinterpret_cast<const void*>(destination) == target) return true;
-    }
-    return false;
-}
-
-// How many slots of a vtable still look like functions. The class' own entries
-// are functions and the entry after them is the next vtable's offset-to-top word
-// (0 or negative, never a function), so this measures the vtable's size - and
-// with it which of the two known layouts an unknown build has.
-std::size_t vtableExtent(void** vtable, std::size_t limit) {
-    std::size_t extent = 0;
-    for (std::size_t slot = 0; slot < limit; ++slot) {
-        if (!insideGameLibrary(vtable[slot])) break;
-        ++extent;
-    }
-    return extent;
-}
-
-std::size_t slotOfAddress(void** vtable, std::size_t limit, std::uintptr_t address) {
-    if (!address) return static_cast<std::size_t>(-1);
-    for (std::size_t slot = 0; slot < limit; ++slot) {
-        if (reinterpret_cast<std::uintptr_t>(vtable[slot]) == address) return slot;
-    }
-    return static_cast<std::size_t>(-1);
-}
-
-// The four cursor/quick-move entry points of a container screen are consecutive:
-//
-//     _handleTakeHalf, _handlePlaceAll, _handlePlaceOne, _handleTakePlace
-//
-// (the order is the same in every game version checked, only the absolute slot
-// moves), and the last of them is the one the touch UI uses for "move the whole
-// stack" - so it is the one whose code calls the quick-move. That is the anchor:
-// find the entry that calls the quick-move, and the two cursor calls the module
-// needs sit three and two slots before it.
-//
-// A second anchor is available when the launcher's own slot-selected signature
-// resolves, since that function is a vtable entry too; both are tried, and
-// whichever hypothesis is consistent with the quick-move caller wins. When
-// nothing is consistent, the module stays on the quick-move route rather than
-// calling a slot it cannot identify.
-void resolveCursorCalls(void** vtable, std::size_t limit, ScreenCalls& calls) {
-    const auto quickMove = bedrocktools::memory::resolve(
-        bedrocktools::memory::SignatureId::ContainerScreenControllerHandleAutoPlace);
-    if (!quickMove || !vtable) return;
-
-    // Every screen-controller entry whose code calls the quick-move.
-    std::vector<std::size_t> callers;
-    for (std::size_t slot = 8; slot + 4 < limit; ++slot) {
-        if (callsInto(vtable[slot], reinterpret_cast<const void*>(quickMove))) callers.push_back(slot);
-    }
-    const auto isCaller = [&callers](std::size_t slot) {
-        return std::find(callers.begin(), callers.end(), slot) != callers.end();
-    };
-
-    const auto slotOfSelected = slotOfAddress(
-        vtable, limit,
-        bedrocktools::memory::resolve(
-            bedrocktools::memory::SignatureId::ContainerScreenControllerOnContainerSlotSelected));
-
-    // Candidate positions of _handleTakeHalf, best first. The launcher's own
-    // slot-selected signature is the anchor when it resolves: that entry follows
-    // the take/place family by one slot, so the family starts four slots before
-    // it - the relation both known layouts have, without either layout's numbers
-    // being written down anywhere.
-    std::vector<std::pair<std::size_t, const char*>> candidates;
-    if (slotOfSelected != static_cast<std::size_t>(-1) && slotOfSelected >= 4) {
-        candidates.emplace_back(slotOfSelected - 4, "slot-selected signature");
-    }
-    // The layouts seen so far, for a build where the signature does not resolve.
-    candidates.emplace_back(40, "known 1.21.9x layout");
-    candidates.emplace_back(10, "known 1.21.0 layout");
-
-    for (const auto& [takeHalf, source] : candidates) {
-        const std::size_t placeAll = takeHalf + 1;
-        const std::size_t placeOne = takeHalf + 2;
-        const std::size_t takePlace = takeHalf + 3;
-        if (takePlace >= limit) continue;
-        if (!insideGameLibrary(vtable[takeHalf]) || !insideGameLibrary(vtable[placeAll]) ||
-            !insideGameLibrary(vtable[placeOne]) || !insideGameLibrary(vtable[takePlace])) {
-            continue;
-        }
-        // _handleTakeHalf itself is not the entry that calls the quick-move; the
-        // one that does is its fourth neighbour. Requiring that keeps a stray
-        // hypothesis (a different function that also happens to call it) out.
-        if (isCaller(takeHalf) || isCaller(placeAll) || isCaller(placeOne) || !isCaller(takePlace)) continue;
-
-        calls.takeHalf = reinterpret_cast<std::uintptr_t>(vtable[takeHalf]);
-        calls.placeAll = reinterpret_cast<std::uintptr_t>(vtable[placeAll]);
-        calls.takeSource = source;
-        calls.takeSlot = static_cast<int>(takeHalf);
-        calls.placeSlot = static_cast<int>(placeAll);
-        return;
-    }
-}
-
-const ScreenCalls& screenCallsFor(void* controller) {
-    static ScreenCalls calls;
-    static std::once_flag once;
-    std::call_once(once, [&] {
-        calls.tick = pl::memory::resolveVtableFunction(kInventoryScreenType, kTickSlot, kMinecraftLibrary);
-        calls.onOpen = pl::memory::resolveVtableFunction(kInventoryScreenType, kOnOpenSlot, kMinecraftLibrary);
-
-        void** vtable = vtableOf(controller);
-        if (!vtable) return;
-        const std::size_t extent = vtableExtent(vtable, 96);
-        resolveCursorCalls(vtable, extent > 96 ? 96 : extent, calls);
-        logLine(ANDROID_LOG_INFO,
-                "AutoArmor: screen controller vtable is %zu entries long; cursor calls %s%s%s",
-                extent, calls.cursorRoute() ? "found at " : "not found",
-                calls.cursorRoute() ? std::to_string(calls.takeSlot).c_str() : "",
-                calls.cursorRoute() ? (" and " + std::to_string(calls.placeSlot)).c_str() : "");
-    });
-    return calls;
-}
-
-// Whether the controller in hand is the player's own inventory screen:
-//
-//   * the class' onOpen entry, resolved from the class' typeinfo and compared
-//     with the live object's - every screen kind overrides it, so a chest screen
-//     does not match;
-//   * the class name of the live object;
-//   * and, independently of both, whether the screen binds the armor collection
-//     at all - only the inventory screen and the crafting table do.
-int screenIdentity(void* controller) {
-    if (!controller) return -1;
-    void** vtable = vtableOf(controller);
-    if (!vtable) return -1;
-
-    const ScreenCalls& calls = screenCallsFor(controller);
-    bool known = false;
-    if (calls.onOpen != 0) {
-        if (reinterpret_cast<std::uintptr_t>(vtable[kOnOpenSlot]) != calls.onOpen) return 0;
-        known = true;
-    }
-    if (calls.tick != 0 && !known) {
-        // Weaker: the shared interface entry, which every screen of this family
-        // has. It cannot separate two screens, but it can tell "some container
-        // screen" from "not one".
-        known = reinterpret_cast<std::uintptr_t>(vtable[kTickSlot]) == calls.tick;
-    }
-    return known ? 1 : -1;
-}
-
-const char* describeIdentity(int identity) {
-    if (identity == 1) return "inventory-class";
-    if (identity == 0) return "other-screen";
-    return "class-unresolved";
-}
-
-// The one quick-move, wrapped: the game looks a collection up with a throwing
-// map access, so a name the screen does not bind would take the game down.
-bool quickMove(void* controller, const std::string& collection, int index) {
-    if (!controller || !ContainerScreenController::available()) return false;
-    try {
-        const ContainerScreenController screen(controller);
-        return screen.autoPlace(collection, index);
-    } catch (...) {
-        return false;
-    }
+    return name.find("ArmorItem") != std::string_view::npos ||
+           name.find("ElytraItem") != std::string_view::npos;
 }
 
 // What the screen itself reports for one of its collection slots: whether it
-// holds anything, and the identifier of what it holds (empty when the build
-// does not let the module read identifiers). A screen that does not bind the
-// collection reports nothing at all.
+// holds something, and the identifier of what it holds. A screen that does not
+// bind the collection reports nothing at all (the game's lookup throws and is
+// caught here).
 struct ScreenSlot {
     bool filled = false;
     std::string name;
@@ -384,27 +169,14 @@ ScreenSlot screenSlot(void* controller, const std::string& collection, int index
         slot.filled = true;
         slot.name = cheststealer::unqualifiedItemName(stack.rawNameId());
     } catch (...) {
-        // A collection the screen does not bind.
         return ScreenSlot{};
     }
     return slot;
 }
 
-// Is the piece the module expects still in that slot of the armor collection?
-// The armor container holds one piece per slot, and only the inventory screen
-// (and the crafting table) binds it at all, so a filled slot the screen reports
-// is what makes a take-off safe.
-bool armorSlotReady(void* controller, int slot, const std::string& expectedName) {
-    const ScreenSlot onScreen = screenSlot(controller, kArmorCollection, slot);
-    if (!onScreen) return false;
-    return expectedName.empty() || onScreen.name.empty() || onScreen.name == expectedName;
-}
-
-// Is the armor collection part of this screen? Only the inventory screen (and
-// the crafting table, which is the same class) binds it, which answers the
-// question the module asks without depending on any class name. A screen that
-// does not bind the name throws inside the game's map lookup; that is caught
-// here and means "no".
+// Does this screen bind the armor collection at all? Only the player's own
+// inventory screen and the crafting table do; a storage screen does not, and it
+// is also the screen where a quick-move would mean "put it into the container".
 bool armorCollectionBound(void* controller) {
     for (int slot = 0; slot < cheststealer::kArmorSlotCount; ++slot) {
         if (screenSlot(controller, kArmorCollection, slot)) return true;
@@ -412,45 +184,77 @@ bool armorCollectionBound(void* controller) {
     return false;
 }
 
-// The identifier of the stack in one slot of the player's 36-stack inventory
-// container, empty for an empty slot or an unreadable one.
-std::string inventoryStackItemName(void* player, int stackIndex) {
-    if (stackIndex < 0) return {};
-    const bedrocktools::huditems::ContainerSlots slots = bedrocktools::huditems::playerInventory(player);
-    if (!slots || static_cast<std::size_t>(stackIndex) >= slots.count) return {};
-    const ItemStack stack(slots.stack(static_cast<std::size_t>(stackIndex)));
-    if (stack.empty()) return {};
-    return cheststealer::unqualifiedItemName(stack.rawNameId());
+// Is the piece the module expects still shown in that armor slot? The armor
+// container holds one piece per slot, so a filled slot is what makes taking a
+// worn piece off safe.
+bool armorSlotShows(void* controller, int slot, const std::string& expectedName) {
+    const ScreenSlot onScreen = screenSlot(controller, kArmorCollection, slot);
+    if (!onScreen) return false;
+    return expectedName.empty() || onScreen.name.empty() || onScreen.name == expectedName;
 }
 
-// The piece a slot of the inventory container holds, as the module reads it.
+// The one quick-move, wrapped: false when the build does not expose it, and a
+// collection the screen does not bind cannot take the game down (the game's
+// lookup throws and is caught here).
+bool quickMove(void* controller, const std::string& collection, int index) {
+    if (!controller || !ContainerScreenController::available()) return false;
+    try {
+        const ContainerScreenController screen(controller);
+        return screen.autoPlace(collection, index);
+    } catch (...) {
+        return false;
+    }
+}
+
+// The stack of one slot of the player's inventory container, null when the slot
+// is empty or the container cannot be read.
+void* inventoryStack(void* player, int stackIndex) {
+    if (stackIndex < 0) return nullptr;
+    const bedrocktools::huditems::ContainerSlots slots = bedrocktools::huditems::playerInventory(player);
+    if (!slots || static_cast<std::size_t>(stackIndex) >= slots.count) return nullptr;
+    return slots.stack(static_cast<std::size_t>(stackIndex));
+}
+
 struct ReadStack {
     bool filled = false;
-    void* handle = nullptr;
     std::string name;
-    std::string itemClass;
+    int itemId = 0;
     int maxDamage = 0;
     int damage = 0;
+    std::uint8_t count = 0;
 };
 
 ReadStack readStack(void* player, int stackIndex) {
     ReadStack result;
-    const bedrocktools::huditems::ContainerSlots slots = bedrocktools::huditems::playerInventory(player);
-    if (!slots || static_cast<std::size_t>(stackIndex) >= slots.count) return result;
-    const ItemStack stack(slots.stack(static_cast<std::size_t>(stackIndex)));
+    void* handle = inventoryStack(player, stackIndex);
+    if (!handle) return result;
+    const ItemStack stack(handle);
     if (stack.empty()) return result;
     result.filled = true;
-    result.handle = slots.stack(static_cast<std::size_t>(stackIndex));
     result.name = cheststealer::unqualifiedItemName(stack.rawNameId());
-    result.itemClass = shortClassName(objectClassName(stack.item()));
+    result.itemId = static_cast<int>(reinterpret_cast<std::uintptr_t>(stack.item()) & 0xFFFFu);
     result.maxDamage = stack.maxDamage();
     result.damage = stack.damage();
+    result.count = stack.count();
     return result;
 }
 
-} // namespace
+// FNV-1a over the things a move changes, for the "has the game settled?"
+// question.
+std::uint64_t mix(std::uint64_t hash, std::uint64_t value) {
+    hash ^= value + 0x9E3779B97F4A7C15ull + (hash << 6) + (hash >> 2);
+    return hash;
+}
 
-int AutoArmorModule::s_lastGoodRoute = -1;
+std::uint64_t hashText(std::uint64_t hash, std::string_view text) {
+    for (const char character : text) {
+        hash ^= static_cast<unsigned char>(character);
+        hash *= 1099511628211ull;
+    }
+    return hash;
+}
+
+} // namespace
 
 AutoArmorModule::AutoArmorModule()
     : Module("AutoArmor",
@@ -502,10 +306,12 @@ void AutoArmorModule::loadConfig(const nlohmann::json& json) {
 
     if (delay != m_delayMs || includeHotbar != m_includeHotbar || swapWorn != m_swapWorn ||
         keepElytra != m_keepElytra) {
-        resetMove();
-        m_lastFailed = IssuedMove{};
-        m_cursor = CursorPlan{};
+        // Start over with the new rules: nothing is in flight, so the next step
+        // only looks at the game state.
+        m_issued = IssuedMove{};
+        m_snapshot = Snapshot{};
         m_repeats = 0;
+        m_failedKey.clear();
     }
     m_delayMs = delay;
     m_includeHotbar = includeHotbar;
@@ -527,58 +333,10 @@ int AutoArmorModule::clampedDelayMs() const {
     return std::clamp(m_delayMs, kMinDelayMs, kMaxDelayMs);
 }
 
-void AutoArmorModule::beginSession(void* controller, const char* how) {
-    const int identity = screenIdentity(controller);
-    const std::string className = shortClassName(objectClassName(controller));
-    const bool classMatch = isInventoryScreenClass(className);
-    // The identity test is only run when the class is one the module knows (a
-    // mismatch on an unresolved class would say "not the inventory screen" about
-    // something the module simply cannot see).
-    const bool slotMatch = identity == 1;
-    const bool armorBound = armorCollectionBound(controller);
-    // The armor collection is the honest answer: only the inventory screen (and
-    // the crafting table) binds it. The class name is the second signal, for a
-    // build where a collection name moved.
-    const bool inventoryScreen = armorBound || classMatch || slotMatch;
-
-    m_controller = controller;
-    m_active = true;
-    m_inventoryScreen = inventoryScreen;
-    m_stopped = false;
-    m_moves = 0;
-    m_repeats = 0;
-    m_routeSwitches = 0;
-    m_softKey.clear();
-    m_softRepeats = 0;
-    m_softFailure = false;
-    m_digestLogged = false;
-    m_cursor = CursorPlan{};
-    resetMove();
-    m_lastFailed = IssuedMove{};
-    reschedule();
-
-    const ScreenCalls& calls = screenCallsFor(controller);
-    logLine(ANDROID_LOG_WARN,
-            "AutoArmor: screen %s (%s, class=%s, armor-collection=%s, class-check=%s, vtable-check=%s, "
-            "cursor-calls=%s)",
-            inventoryScreen ? "taken over" : "ignored", how,
-            className.empty() ? "unreadable" : className.c_str(),
-            armorBound ? "bound" : "not-bound", classMatch ? "yes" : "no",
-            describeIdentity(identity), calls.cursorRoute() ? "found" : "missing");
-
-    // The first route is the one that worked last time in this process.
-    m_route = s_lastGoodRoute == static_cast<int>(Route::Cursor) ? Route::Cursor : Route::QuickMove;
-    if (m_route == Route::Cursor && !calls.cursorRoute()) m_route = Route::QuickMove;
-
-    if (!inventoryScreen) {
-        setStatus("screen not the inventory: " + (className.empty() ? std::string("unknown") : className),
-                  "AutoArmor only works in your own inventory");
-        return;
-    }
-    setStatus(std::string("working (") + (m_route == Route::Cursor ? "cursor" : "quick-move") + " route)",
-              "looking at your inventory");
-}
-
+// The screen events only record state. Nothing here calls into the game: the
+// open, close and click paths of the game are never re-entered, which is what
+// keeps a screen that is being closed or a slot that is being tapped from ever
+// having this module run inside it.
 void AutoArmorModule::onScreenState(const bedrocktools::events::ScreenStateEvent& event) {
     using namespace bedrocktools::events;
     if (event.screen != ScreenKind::Container) return;
@@ -588,69 +346,113 @@ void AutoArmorModule::onScreenState(const bedrocktools::events::ScreenStateEvent
         return;
     }
 
-    // Another screen opening means the one this session belongs to is gone.
+    // Another screen opening means the one this session belonged to is gone.
     if (m_active && event.controller != m_controller) endSession();
     if (!enabled || !event.controller) return;
-    // A controller the module already gave up on (its moves do not land) is not
-    // taken over again by its own open event.
-    if (event.controller == m_adoptedFrom) return;
 
-    beginSession(event.controller, "opened");
-    if (!m_inventoryScreen) {
-        // Not a screen the module acts on - release it right away, so a stale
-        // controller pointer is never kept around, and remember it so its own
-        // open event does not start a second session.
-        m_adoptedFrom = m_controller;
-        endSession();
-    }
+    // The screen is looked at on the next step, not here.
+    m_controller = event.controller;
+    m_active = event.controller != nullptr;
+    m_stopped = false;
+    m_inventoryScreen = false;
+    m_armorBound = false;
+    m_digestLogged = false;
+    m_snapshot = Snapshot{};
+    m_issued = IssuedMove{};
+    m_repeats = 0;
+    m_moves = 0;
+    m_failedKey.clear();
+    m_openSettleUntil = Clock::now() + std::chrono::milliseconds(kOpenSettleMs);
+    reschedule();
 }
 
-// A tap inside an open screen hands over the controller and the name of the
-// collection that was tapped. That is the module's fallback way of finding the
-// inventory screen (and its built-in diagnosis: the name is logged), used when
-// the open event did not match, and it doubles as the answer to "does this build
-// call the armor collection armor_items?".
+// A tap inside a screen is the player moving something by hand. The module does
+// not call into the game here either - it only notes the time, and stays quiet
+// for a moment afterwards.
 void AutoArmorModule::onSlotSelected(const bedrocktools::events::ContainerSlotSelectedEvent& event) {
     if (!enabled || !event.controller || event.afterSelection) return;
-
-    const bool armor = event.collectionName == kArmorCollection;
-    if (!m_active && !m_stopped) {
-        const std::string className = shortClassName(objectClassName(event.controller));
-        if (armor || (isInventoryScreenClass(className) &&
-                      (event.collectionName == kInventoryCollection ||
-                       event.collectionName == kHotbarCollection))) {
-            logLine(ANDROID_LOG_WARN, "AutoArmor: took the screen over from a tap (%s[%d])",
-                    event.collectionName.c_str(), event.index);
-            beginSession(event.controller, "slot tap");
-        } else if (m_debugLog) {
-            debug("AutoArmor: tap on %s[%d] (class=%s) - not taken over", event.collectionName.c_str(),
-                  event.index, className.empty() ? "unreadable" : className.c_str());
-        }
-    }
+    m_lastTouchAt = Clock::now();
 }
 
 void AutoArmorModule::onUpdate() {
     if (!enabled) return;
     refreshStatus();
-    if (!m_active || !m_inventoryScreen || !m_controller || m_stopped) return;
+    if (!m_active || !m_controller || m_stopped) return;
     if (Clock::now() < m_nextStepAt) return;
     step();
 }
 
 void AutoArmorModule::step() {
-    auto* player = localPlayer();
+    const TimePoint now = Clock::now();
+
+    void* player = localPlayer();
     if (!player) {
         reschedule();
         return;
     }
 
-    const WornArmor worn = readWornArmor(player);
-    judgeLastMove(worn, player);
-    if (m_stopped) return;
+    // The first step of a session decides whether the screen is the one this
+    // module acts on. Everything here is read-only. The screen gets a moment to
+    // build itself first: its container bindings are not all there the instant
+    // its open event fires.
+    if (!m_inventoryScreen && !m_armorBound) {
+        if (now < m_openSettleUntil) {
+            reschedule();
+            return;
+        }
+        const std::string className = shortClassName(objectClassName(m_controller));
+        const bool classMatch = isInventoryScreenClass(className);
+        const bool armorBound = armorCollectionBound(m_controller);
+        if (!armorBound && !classMatch) {
+            logLine(ANDROID_LOG_WARN, "AutoArmor: screen ignored (class=%s, armor-collection=%s)",
+                    className.empty() ? "unreadable" : className.c_str(),
+                    armorBound ? "bound" : "not-bound");
+            setStatus("not the inventory screen",
+                      className.empty() ? "this screen is not recognized" : className);
+            endSession();
+            return;
+        }
+        m_inventoryScreen = true;
+        m_armorBound = armorBound;
+        m_snapshot = Snapshot{};
+        logLine(ANDROID_LOG_WARN, "AutoArmor: inventory screen taken over (class=%s, armor-collection=%s)",
+                className.empty() ? "unreadable" : className.c_str(),
+                armorBound ? "bound" : "not-bound");
+        setStatus("working", "looking at your inventory");
+        reschedule();
+        return;
+    }
 
-    // A piece is on the cursor and has to be set down before anything else.
-    if (m_cursor.active) {
-        issuePlaceFromCursor();
+    const WornArmor worn = readWornArmor(player);
+    const Snapshot snapshot = takeSnapshot(player);
+
+    // A move that was issued is judged here, from the game's state only.
+    if (m_issued.kind != IssuedMove::Kind::None) {
+        judgeLastMove(worn, player, snapshot);
+        m_snapshot = snapshot;
+        if (m_stopped) return;
+        // The step after a move never issues another one.
+        reschedule();
+        return;
+    }
+
+    // The game has to sit still for a whole step before anything is moved: no
+    // move lands on top of another move, or on top of something the player just
+    // did by hand.
+    if (!snapshot.sameAs(m_snapshot)) {
+        m_snapshot = snapshot;
+        debug("AutoArmor: the inventory changed; waiting for it to settle");
+        reschedule();
+        return;
+    }
+
+    if (now < m_openSettleUntil) {
+        reschedule();
+        return;
+    }
+    if (now - m_lastTouchAt < std::chrono::milliseconds(kTouchQuietMs)) {
+        setStatus(m_statusState.empty() ? "working" : m_statusState, "waiting for you to stop tapping");
+        reschedule();
         return;
     }
 
@@ -660,9 +462,7 @@ void AutoArmorModule::step() {
             m_digestLogged = true;
             logInventoryDigest(player);
         }
-        if (!m_namesUnreadable && !m_statusState.empty() && m_statusState.starts_with("working")) {
-            setStatus(m_statusState, "nothing left to equip");
-        }
+        if (m_statusState != "stopped") setStatus("working", "nothing left to equip");
         reschedule();
         return;
     }
@@ -674,71 +474,11 @@ void AutoArmorModule::step() {
         return;
     }
 
-    // Where the screen keeps that stack. The mapping is asked of the screen
-    // itself instead of being assumed, and a piece that cannot be found in any
-    // of its collections is left where it is.
-    std::string collection;
-    int index = -1;
-    if (!locateStackInScreen(player, candidate.stackIndex, candidate.name, collection, index)) {
-        debug("AutoArmor: the screen does not show the stack in slot %d; leaving it alone",
-              candidate.stackIndex);
-        setStatus(m_statusState, "the screen does not show the piece");
-        m_digestLogged = false;
-        reschedule();
-        return;
-    }
-
     if (candidate.action == Candidate::Action::Unequip) {
-        if (m_route == Route::Cursor && screenCallsFor(m_controller).cursorRoute()) {
-            // Take the worn piece onto the cursor and carry it into the first
-            // free inventory stack.
-            const int freeSlot = freeInventorySlot(player);
-            if (freeSlot < 0) {
-                debug("AutoArmor: no free inventory stack for the worn piece");
-                m_stopped = true;
-                setStatus("stopped", "no free inventory slot");
-                return;
-            }
-            CursorPlan destination;
-            destination.active = true;
-            destination.toArmorSlot = false;
-            destination.slot = candidate.slot;
-            destination.expected = candidate.score;
-            destination.name = kArmorCollection;
-            destination.sourceCollection = kArmorCollection;
-            destination.sourceIndex = static_cast<int>(cheststealer::armorIndex(candidate.slot));
-            destination.destinationStackIndex = freeSlot;
-            if (freeSlot < static_cast<int>(kHotbarSlots)) {
-                destination.destinationCollection = kHotbarCollection;
-                destination.destinationIndex = freeSlot;
-            } else {
-                destination.destinationCollection = kInventoryCollection;
-                destination.destinationIndex = freeSlot - static_cast<int>(kHotbarSlots);
-            }
-            issueTake(candidate, destination);
-            return;
-        }
-        issueQuickUnequip(candidate);
+        issueUnequip(candidate, snapshot);
         return;
     }
-
-    // A piece whose armor slot could not be read is moved with the quick-move,
-    // which lets the game choose the slot it belongs to; the cursor route would
-    // have to name a slot this mode does not know.
-    if (!candidate.slotUnknown && m_route == Route::Cursor && screenCallsFor(m_controller).cursorRoute()) {
-        CursorPlan destination;
-        destination.active = true;
-        destination.toArmorSlot = true;
-        destination.slot = candidate.slot;
-        destination.expected = candidate.score;
-        destination.name = candidate.name;
-        destination.sourceCollection = collection;
-        destination.sourceIndex = index;
-        destination.sourceStackIndex = candidate.stackIndex;
-        issueTake(candidate, destination);
-        return;
-    }
-    issueQuickEquip(candidate, collection, index);
+    issueEquip(candidate, player, snapshot);
 }
 
 AutoArmorModule::WornArmor AutoArmorModule::readWornArmor(void* player) const {
@@ -752,6 +492,7 @@ AutoArmorModule::WornArmor AutoArmorModule::readWornArmor(void* player) const {
 
         worn.occupied[index] = true;
         const std::string name = cheststealer::unqualifiedItemName(piece.rawNameId());
+        worn.names[index] = name;
         if (name == "elytra" || name.ends_with("_elytra")) {
             worn.elytra = true;
             continue;
@@ -764,36 +505,76 @@ AutoArmorModule::WornArmor AutoArmorModule::readWornArmor(void* player) const {
             if (!isArmorItemClass(shortClassName(objectClassName(piece.item())))) continue;
             slot = static_cast<cheststealer::ArmorSlot>(index);
         }
-        worn.names[index] = name;
         worn.scored.remember(slot, cheststealer::armorScoreOf(piece, name));
         ++worn.measuredCount;
     }
     return worn;
 }
 
-bool AutoArmorModule::locateStackInScreen(void* player, int stackIndex, const std::string& name,
-                                          std::string& collection, int& index) const {
+AutoArmorModule::Snapshot AutoArmorModule::takeSnapshot(void* player) const {
+    Snapshot snapshot;
+    snapshot.valid = true;
+
+    for (int index = 0; index < static_cast<int>(kInventorySlots); ++index) {
+        const ReadStack stack = readStack(player, index);
+        snapshot.inventory = mix(snapshot.inventory, stack.filled ? 1u : 0u);
+        if (!stack.filled) continue;
+        snapshot.inventory = hashText(snapshot.inventory, stack.name);
+        snapshot.inventory = mix(snapshot.inventory, static_cast<std::uint64_t>(stack.itemId));
+        snapshot.inventory = mix(snapshot.inventory, static_cast<std::uint64_t>(stack.count));
+    }
+
+    const bedrocktools::huditems::EquipmentStacks equipment =
+        bedrocktools::huditems::getEquipmentStacks(player);
+    for (int index = 0; index < cheststealer::kArmorSlotCount; ++index) {
+        const ItemStack piece(equipment.armor[index]);
+        snapshot.armor = mix(snapshot.armor, piece.empty() ? 0u : 1u);
+        if (piece.empty()) continue;
+        snapshot.armor = hashText(snapshot.armor, cheststealer::unqualifiedItemName(piece.rawNameId()));
+        snapshot.armor = mix(snapshot.armor, static_cast<std::uint64_t>(piece.maxDamage() - piece.damage()));
+    }
+    return snapshot;
+}
+
+bool AutoArmorModule::locateInScreen(void* player, int stackIndex, const std::string& name,
+                                      std::string& collection, int& index) const {
     if (stackIndex < 0 || !player) return false;
 
+    // The inventory collection of the screen is the one the game's quick-move is
+    // meant for. Its numbering is asked for rather than assumed (a build can
+    // list the hotbar inside it or start it at the first grid slot), and the
+    // hotbar's own collection is the second choice, so a piece that lives in the
+    // hotbar can still be moved on a build that keeps it separate.
     struct Location {
         const char* collection;
         int index;
     };
-    // The layout the player's own inventory screen uses is offered first, then
-    // the variations a build could have (the hotbar listed as part of the
-    // inventory grid, the grid listed by the container's own numbering).
-    const std::vector<Location> candidates = stackIndex < static_cast<int>(kHotbarSlots)
-        ? std::vector<Location>{{kHotbarCollection, stackIndex},
-                                {kInventoryCollection, stackIndex}}
-        : std::vector<Location>{{kInventoryCollection, stackIndex - static_cast<int>(kHotbarSlots)},
-                                {kInventoryCollection, stackIndex},
-                                {kHotbarCollection, stackIndex}};
+    Location candidates[3];
+    int candidateCount = 0;
+    if (stackIndex < static_cast<int>(kHotbarSlots)) {
+        candidates[candidateCount++] = {kInventoryCollection, stackIndex};
+        candidates[candidateCount++] = {kHotbarCollection, stackIndex};
+    } else {
+        candidates[candidateCount++] = {kInventoryCollection, stackIndex - static_cast<int>(kHotbarSlots)};
+        candidates[candidateCount++] = {kInventoryCollection, stackIndex};
+        candidates[candidateCount++] = {kHotbarCollection, stackIndex};
+    }
 
-    for (const Location& candidate : candidates) {
+    for (int choice = 0; choice < candidateCount; ++choice) {
+        const Location& candidate = candidates[choice];
         if (candidate.index < 0) continue;
         const ScreenSlot slot = screenSlot(m_controller, candidate.collection, candidate.index);
         if (!slot) continue;
-        if (!name.empty() && !slot.name.empty() && slot.name != name) continue;
+        if (name.empty()) {
+            // Identifiers are unreadable on this build: a filled slot of a named
+            // collection is still proof that the collection is bound, which is
+            // what keeps the auto-place call from being handed a collection it
+            // cannot look up.
+            collection = candidate.collection;
+            index = candidate.index;
+            return true;
+        }
+        if (slot.name.empty() || slot.name != name) continue;
         collection = candidate.collection;
         index = candidate.index;
         return true;
@@ -806,8 +587,8 @@ bool AutoArmorModule::findCandidate(const WornArmor& worn, void* player, Candida
         bedrocktools::huditems::playerInventory(player);
     if (!inventory) return false;
 
-    // A worn piece that comes off needs a free stack in the inventory to land on:
-    // armor does not stack, so the game cannot put it anywhere else.
+    // A worn piece that comes off needs a free stack in the inventory to land
+    // on: armor does not stack, so the game cannot put it anywhere else.
     bool hasFreeSlot = false;
     for (std::size_t index = 0; index < inventory.count && index < kInventorySlots; ++index) {
         if (ItemStack(inventory.stack(index)).empty()) {
@@ -825,39 +606,37 @@ bool AutoArmorModule::findCandidate(const WornArmor& worn, void* player, Candida
         cheststealer::ArmorSlot slot = cheststealer::armorSlotOf(piece.name);
         bool slotUnknown = false;
         if (!cheststealer::isArmorSlot(slot)) {
-            if (piece.name.empty() && isArmorItemClass(piece.itemClass)) {
-                // The build does not let the module read identifiers: it can
-                // still see that the piece is wearable, and the game itself
+            if (piece.name.empty()) {
+                // The build does not let the module read identifiers: the item
+                // class still says the piece is wearable, and the game itself
                 // routes it into the slot it belongs to - but then the module
                 // cannot compare it with what is worn, so it only fills empty
                 // slots.
+                const ItemStack handle(inventoryStack(player, static_cast<int>(index)));
+                if (!isArmorItemClass(shortClassName(objectClassName(handle.item())))) continue;
                 slotUnknown = true;
             } else {
                 continue;
             }
         }
-        if (m_keepElytra && worn.elytra &&
-            slot == cheststealer::ArmorSlot::Chestplate) {
+        if (m_keepElytra && !slotUnknown && worn.elytra && slot == cheststealer::ArmorSlot::Chestplate) {
             continue;
         }
 
-        const cheststealer::ArmorScore score = cheststealer::armorScoreOf(ItemStack(piece.handle), piece.name);
+        const cheststealer::ArmorScore score =
+            cheststealer::armorScoreOf(ItemStack(inventoryStack(player, static_cast<int>(index))), piece.name);
 
         Candidate::Action action = Candidate::Action::Equip;
-        int targetSlot = -1;
         if (slotUnknown) {
-            // No slot known: equip only when some armor slot is free, and never
-            // take anything off.
+            // No slot known: equip only into an empty slot, and never take
+            // anything off.
             bool anyFree = false;
             for (int armorSlot = 0; armorSlot < cheststealer::kArmorSlotCount; ++armorSlot) {
                 if (!worn.occupied[armorSlot]) {
                     anyFree = true;
-                    targetSlot = armorSlot;
                     break;
                 }
             }
-            // Filling an empty slot takes nothing off the player, so the
-            // "only fill empty slots" setting has nothing to say about it.
             if (!anyFree) continue;
         } else {
             const std::size_t slotIndex = cheststealer::armorIndex(slot);
@@ -877,14 +656,12 @@ bool AutoArmorModule::findCandidate(const WornArmor& worn, void* player, Candida
         if (!better) continue;
 
         candidate.action = action;
-        candidate.slot = slotUnknown
-                             ? static_cast<cheststealer::ArmorSlot>(targetSlot < 0 ? 0 : targetSlot)
-                             : slot;
+        candidate.slot = slotUnknown ? cheststealer::ArmorSlot::Helmet : slot;
         candidate.slotUnknown = slotUnknown;
         candidate.score = score;
         candidate.name = piece.name;
         candidate.stackIndex = static_cast<int>(index);
-        candidate.wornName = cheststealer::isArmorSlot(slot)
+        candidate.wornName = (!slotUnknown && cheststealer::isArmorSlot(slot))
                                  ? worn.names[cheststealer::armorIndex(slot)]
                                  : std::string{};
         found = true;
@@ -892,338 +669,145 @@ bool AutoArmorModule::findCandidate(const WornArmor& worn, void* player, Candida
     return found;
 }
 
-void AutoArmorModule::judgeLastMove(const WornArmor& worn, void* player) {
-    if (m_issued.kind == IssuedMove::Kind::None) return;
+void AutoArmorModule::judgeLastMove(const WornArmor& worn, void* player, const Snapshot& snapshot) {
+    const IssuedMove move = m_issued;
+    m_issued = IssuedMove{};
 
-    const std::size_t slotIndex = cheststealer::armorIndex(m_issued.slot);
+    const std::size_t slotIndex = cheststealer::armorIndex(move.slot);
     bool landed = false;
-    bool routeFailure = false;
-    m_softFailure = false;
-    switch (m_issued.kind) {
-        case IssuedMove::Kind::QuickMoveEquip: {
+
+    bool movedWithoutWearing = false;
+    if (move.kind == IssuedMove::Kind::Equip) {
+        if (move.name.empty()) {
+            // This build does not let the module read identifiers, so "the piece
+            // left its slot" cannot be asked by name; anything having changed at
+            // all is the answer.
+            landed = !snapshot.sameAs(move.before);
+        } else {
             // The piece left the stack it was in. Its only destinations are the
             // armor slot it belongs to and an empty inventory stack (armor does
-            // not stack, so the game cannot merge it somewhere), and a piece
-            // that ends up back in the inventory is simply chosen again - until
-            // it has been sent there often enough that this build is clearly not
-            // routing wearables into their armor slot.
-            landed = m_issued.stackIndex >= 0 &&
-                     inventoryStackItemName(player, m_issued.stackIndex) != m_issued.name;
-            if (landed && worn.measuredCount <= m_issued.wornMeasuredCount) {
-                noteMoveWithoutWearing(m_issued.name, m_issued.slot);
-            }
-            if (!landed) routeFailure = true;
-            break;
+            // not stack, so the game cannot merge it somewhere else).
+            const ReadStack after = readStack(player, move.stackIndex);
+            landed = !after.filled || after.name != move.name;
         }
-        case IssuedMove::Kind::QuickMoveUnequip:
-            landed = !worn.occupied[slotIndex] ||
-                     (worn.scored.known[slotIndex] && !(worn.scored.score[slotIndex] == m_issued.wornScore));
-            break;
-        case IssuedMove::Kind::TakeToCursor:
-            if (m_issued.fromArmorSlot) {
-                // Out of the armor slot onto the cursor.
-                landed = !worn.occupied[slotIndex];
-            } else {
-                landed = inventoryStackItemName(player, m_issued.stackIndex) != m_issued.name;
+        if (landed) {
+            movedWithoutWearing = snapshot.armor == move.armorBefore;
+            if (movedWithoutWearing) {
+                // It moved, but no armor slot changed: this build routes the
+                // piece elsewhere, and moving it again would only shuffle the
+                // inventory.
+                debug("AutoArmor: the piece left its slot but the armor slot did not take it");
             }
-            if (!landed) {
-                // Nothing was picked up, so nothing is on the cursor.
-                m_cursor.active = false;
-                routeFailure = true;
-                debug("AutoArmor: picking %s[%d] up did not work", m_issued.collection.c_str(),
-                      m_issued.index);
-            }
-            break;
-        case IssuedMove::Kind::PlaceFromCursor:
-            if (m_issued.armorDestination) {
-                landed = worn.scored.known[slotIndex] &&
-                         !m_issued.expected.betterThan(worn.scored.score[slotIndex]);
-            } else {
-                const std::string held = inventoryStackItemName(player, m_issued.destinationStackIndex);
-                landed = !held.empty() || m_issued.name.empty();
-            }
-            if (!landed) {
-                routeFailure = true;
-                debug("AutoArmor: putting the cursor stack into %s[%d] did not work",
-                      m_issued.collection.c_str(), m_issued.index);
-                if (!m_cursor.returning && m_cursor.sourceIndex >= 0) {
-                    // Put the piece back where it came from before anything
-                    // else, so it is not left on the cursor.
-                    m_cursor.toArmorSlot = false;
-                    m_cursor.returning = true;
-                    m_cursor.destinationCollection = m_cursor.sourceCollection;
-                    m_cursor.destinationIndex = m_cursor.sourceIndex;
-                    m_cursor.destinationStackIndex = m_cursor.sourceStackIndex;
-                }
-            }
-            break;
-        case IssuedMove::Kind::None:
-            break;
+        }
+    } else if (move.kind == IssuedMove::Kind::Unequip) {
+        // The armor slot is no longer occupied by that piece - by name, so a
+        // piece the module cannot measure (an elytra it took off because "Keep
+        // Elytra" is off) is judged the same way.
+        landed = !worn.occupied[slotIndex] || worn.names[slotIndex] != move.name;
     }
 
-    if (landed) {
+    if (landed && !movedWithoutWearing) {
         m_repeats = 0;
-        m_lastFailed = IssuedMove{};
-        if (m_issued.kind == IssuedMove::Kind::PlaceFromCursor) m_cursor = CursorPlan{};
-        // Remember the route that works, so the next screen starts with it.
-        s_lastGoodRoute = static_cast<int>(m_route);
-    } else {
-        m_lastFailed = m_issued;
-    }
-    const IssuedMove::Kind kind = m_issued.kind;
-    resetMove();
-
-    if (m_softFailure) {
-        advanceRoute("the quick-move moves the piece but does not put it on");
+        m_failedKey.clear();
+        debug("AutoArmor: %s landed", move.kind == IssuedMove::Kind::Equip ? "the equip" : "the unequip");
         return;
     }
-    if (routeFailure && m_cursor.returning) {
-        // The piece is on its way back; do not change routes underneath it.
-        return;
-    }
-    if (routeFailure) {
-        if (m_route == Route::Cursor) {
-            advanceRoute(kind == IssuedMove::Kind::PlaceFromCursor
-                             ? "the cursor stack was not accepted"
-                             : "the piece could not be picked up");
-        } else if (!noteMoveAttempt(kind, Candidate{}, m_lastFailed.collection, m_lastFailed.index)) {
-            advanceRoute("the quick-move does not reach the armor slot");
-        }
-    }
-}
 
-void AutoArmorModule::noteMoveWithoutWearing(const std::string& name, cheststealer::ArmorSlot slot) {
-    const std::string key = name + "#" + std::to_string(static_cast<int>(slot));
-    if (key == m_softKey) {
-        ++m_softRepeats;
+    // The move did not change anything. Retry it a few times, then give up on
+    // this screen with a message instead of looping.
+    const std::string key = std::string(move.kind == IssuedMove::Kind::Equip ? "equip#" : "unequip#") +
+                            std::to_string(move.stackIndex) + "#" + std::to_string(static_cast<int>(move.slot));
+    if (key == m_failedKey) {
+        ++m_repeats;
     } else {
-        m_softKey = key;
-        m_softRepeats = 1;
+        m_failedKey = key;
+        m_repeats = 1;
     }
-    debug("AutoArmor: the piece left its slot but is still not worn (time %d)", m_softRepeats);
-    if (m_softRepeats >= 2) m_softFailure = true;
-}
 
-void AutoArmorModule::advanceRoute(const char* why) {
-    if (++m_routeSwitches > 3) {
-        // Neither route moves anything on this build; stop instead of switching
-        // back and forth.
+    debug("AutoArmor: the move did not land (time %d)", m_repeats);
+    const int limit = movedWithoutWearing ? 2 : kMaxRepeats;
+    if (m_repeats >= limit) {
         m_stopped = true;
-        setStatus("stopped", why);
-        logLine(ANDROID_LOG_WARN, "AutoArmor: neither route works here (%s)", why);
-        return;
+        setStatus("stopped",
+                  movedWithoutWearing ? "the game moves the piece but does not wear it"
+                                      : "the game does not move this piece");
+        logLine(ANDROID_LOG_WARN,
+                "AutoArmor: giving up on this screen - the quick-move on %s#%d did not change anything",
+                move.kind == IssuedMove::Kind::Equip ? "inventory" : "armor", move.stackIndex);
     }
-    if (m_route == Route::Cursor) {
-        m_route = Route::QuickMove;
-        debug("AutoArmor: %s - falling back to the quick-move route", why);
-        setStatus("working (quick-move route)", why);
-    } else {
-        m_route = Route::Cursor;
-        debug("AutoArmor: %s - trying the cursor route", why);
-        setStatus("working (cursor route)", why);
-    }
-    m_repeats = 0;
-    m_lastFailed = IssuedMove{};
-    m_moves = 0;
-    m_softKey.clear();
-    m_softRepeats = 0;
-    m_softFailure = false;
-    reschedule();
 }
 
-bool AutoArmorModule::noteMoveAttempt(IssuedMove::Kind kind, const Candidate& candidate,
-                                      const std::string& collection, int index) {
-    bool repeated = m_lastFailed.kind == kind && m_lastFailed.collection == collection &&
-                    m_lastFailed.index == index;
-    if (!repeated && kind == IssuedMove::Kind::QuickMoveEquip && !candidate.name.empty() &&
-        m_lastFailed.kind == kind && m_lastFailed.slot == candidate.slot &&
-        m_lastFailed.name == candidate.name) {
-        // The quick-move may shuffle the piece around without equipping it; the
-        // same piece failing for the same armor slot is a repeat wherever the
-        // game left it.
-        repeated = true;
-        m_lastFailed.index = index;
-        m_lastFailed.collection = collection;
-    }
-    if (!repeated) {
-        m_repeats = 0;
-        return true;
-    }
-    if (++m_repeats < kMaxRepeats) return true;
-    debug("AutoArmor: %s[%d] does not land on this screen", collection.c_str(), index);
-    return false;
-}
-
-void AutoArmorModule::issueQuickEquip(const Candidate& candidate, const std::string& collection,
-                                      int index) {
+void AutoArmorModule::issueEquip(const Candidate& candidate, void* player, const Snapshot& before) {
     if (!ContainerScreenController::available()) {
-        debug("AutoArmor: the quick-move is not available in this build");
         m_stopped = true;
         setStatus("stopped", "this build has no quick-move");
         return;
     }
-    if (!noteMoveAttempt(IssuedMove::Kind::QuickMoveEquip, candidate, collection, index)) {
-        m_stopped = true;
-        setStatus("stopped", "the move does not land");
+
+    // Ask the screen where the piece is first: the module never hands the
+    // game's auto-place a collection and index it has not just read back, and a
+    // piece the screen does not show where the module thinks it is stays where
+    // it is.
+    std::string collection;
+    int index = -1;
+    if (!locateInScreen(player, candidate.stackIndex, candidate.name, collection, index)) {
+        debug("AutoArmor: the screen does not show inventory slot %d%s", candidate.stackIndex,
+              candidate.name.empty() ? "" : (" (" + candidate.name + ")").c_str());
+        setStatus(m_statusState.empty() ? "working" : m_statusState,
+                  "the screen does not show that piece");
+        reschedule();
         return;
     }
+
     if (!quickMove(m_controller, collection, index)) {
-        debug("AutoArmor: the quick-move call failed");
         m_stopped = true;
         setStatus("stopped", "the quick-move call failed");
         return;
     }
 
-    const std::size_t slotIndex = cheststealer::armorIndex(candidate.slot);
-    const WornArmor worn = readWornArmor(localPlayer());
-    m_issued.kind = IssuedMove::Kind::QuickMoveEquip;
+    m_issued.kind = IssuedMove::Kind::Equip;
     m_issued.slot = candidate.slot;
-    m_issued.collection = collection;
-    m_issued.index = index;
     m_issued.name = candidate.name;
     m_issued.stackIndex = candidate.stackIndex;
-    m_issued.wornOccupied = worn.occupied[slotIndex];
-    m_issued.wornKnown = worn.scored.known[slotIndex];
-    m_issued.wornMeasuredCount = worn.measuredCount;
-    m_issued.wornScore = worn.scored.score[slotIndex];
+    m_issued.before = before;
+    m_issued.armorBefore = before.armor;
     ++m_moves;
     debug("AutoArmor: quick-moving %s[%d]%s", collection.c_str(), index,
           candidate.name.empty() ? "" : (" (" + candidate.name + ")").c_str());
-    setStatus(m_statusState, "moving " + (candidate.name.empty() ? collection : candidate.name));
+    setStatus("working", "moving " + (candidate.name.empty() ? std::string("a piece") : candidate.name));
     reschedule();
 }
 
-void AutoArmorModule::issueQuickUnequip(const Candidate& candidate) {
-    const std::string armor(kArmorCollection);
+void AutoArmorModule::issueUnequip(const Candidate& candidate, const Snapshot& before) {
     const int index = static_cast<int>(cheststealer::armorIndex(candidate.slot));
-    if (!armorSlotReady(m_controller, index, candidate.wornName)) {
-        // The screen does not show the worn piece in that armor slot, so the
-        // take-off is not issued: nothing is called on an assumption.
-        debug("AutoArmor: the screen does not show the worn piece in armor_items[%d]", index);
-        m_stopped = true;
-        setStatus("stopped", "the screen does not show the armor slot");
-        return;
-    }
     if (!ContainerScreenController::available()) {
         m_stopped = true;
         setStatus("stopped", "this build has no quick-move");
         return;
     }
-    if (!noteMoveAttempt(IssuedMove::Kind::QuickMoveUnequip, candidate, armor, index)) {
+    if (!armorSlotShows(m_controller, index, candidate.wornName)) {
+        // The screen does not show the worn piece in that armor slot, so the
+        // take-off is not issued.
+        debug("AutoArmor: the screen does not show the worn piece in armor_items[%d]", index);
+        setStatus("stopped", "the screen does not show the armor slot");
         m_stopped = true;
-        setStatus("stopped", "taking the worn piece off does not work");
         return;
     }
-    if (!quickMove(m_controller, armor, index)) {
+    if (!quickMove(m_controller, kArmorCollection, index)) {
         m_stopped = true;
         setStatus("stopped", "the quick-move call failed");
         return;
     }
 
-    const std::size_t slotIndex = cheststealer::armorIndex(candidate.slot);
-    const WornArmor worn = readWornArmor(localPlayer());
-    m_issued.kind = IssuedMove::Kind::QuickMoveUnequip;
+    m_issued.kind = IssuedMove::Kind::Unequip;
     m_issued.slot = candidate.slot;
-    m_issued.collection = armor;
-    m_issued.index = index;
-    m_issued.wornOccupied = worn.occupied[slotIndex];
-    m_issued.wornKnown = worn.scored.known[slotIndex];
-    m_issued.wornMeasuredCount = worn.measuredCount;
-    m_issued.wornScore = worn.scored.score[slotIndex];
+    m_issued.name = candidate.wornName;
+    m_issued.stackIndex = index;
+    m_issued.before = before;
     ++m_moves;
-    debug("AutoArmor: quick-moving the worn piece out of arm.%d", static_cast<int>(slotIndex));
-    setStatus(m_statusState, "taking the worn piece off");
+    debug("AutoArmor: quick-moving the worn piece out of armor_items[%d]", index);
+    setStatus("working", "taking the worn piece off");
     reschedule();
-}
-
-void AutoArmorModule::issueTake(const Candidate& candidate, const CursorPlan& destination) {
-    const ScreenCalls& calls = screenCallsFor(m_controller);
-    if (!calls.cursorRoute()) {
-        m_route = Route::QuickMove;
-        return;
-    }
-
-    const bool fromArmor = destination.sourceCollection == kArmorCollection;
-    const std::string collection = destination.sourceCollection;
-    const int index = destination.sourceIndex;
-    if (!noteMoveAttempt(IssuedMove::Kind::TakeToCursor, candidate, collection, index)) {
-        m_stopped = true;
-        setStatus("stopped", "the piece cannot be picked up");
-        return;
-    }
-
-    try {
-        using TakeFunction = void (*)(void*, const void*, int);
-        reinterpret_cast<TakeFunction>(calls.takeHalf)(m_controller, &collection, index);
-    } catch (...) {
-        m_stopped = true;
-        setStatus("stopped", "picking the piece up failed");
-        return;
-    }
-
-    m_issued.kind = IssuedMove::Kind::TakeToCursor;
-    m_issued.slot = candidate.slot;
-    m_issued.collection = collection;
-    m_issued.index = index;
-    m_issued.name = candidate.name;
-    m_issued.stackIndex = fromArmor ? -1 : destination.sourceStackIndex;
-    m_issued.fromArmorSlot = fromArmor;
-    m_issued.destinationStackIndex = destination.destinationStackIndex;
-    m_cursor = destination;
-    ++m_moves;
-    debug("AutoArmor: picking %s[%d] up onto the cursor", collection.c_str(), index);
-    setStatus(std::string("working (cursor route, ") + calls.takeSource + ")", "picking the piece up");
-    reschedule();
-}
-
-void AutoArmorModule::issuePlaceFromCursor() {
-    const ScreenCalls& calls = screenCallsFor(m_controller);
-    const std::string collection =
-        m_cursor.toArmorSlot ? std::string(kArmorCollection) : m_cursor.destinationCollection;
-    const int index = m_cursor.toArmorSlot ? static_cast<int>(cheststealer::armorIndex(m_cursor.slot))
-                                           : m_cursor.destinationIndex;
-    if (!calls.cursorRoute() || collection.empty() || index < 0) {
-        m_route = Route::QuickMove;
-        m_cursor = CursorPlan{};
-        return;
-    }
-    if (!noteMoveAttempt(IssuedMove::Kind::PlaceFromCursor, Candidate{}, collection, index)) {
-        m_stopped = true;
-        setStatus("stopped", "the piece cannot be put down");
-        return;
-    }
-
-    try {
-        using PlaceFunction = void (*)(void*, const void*, int);
-        reinterpret_cast<PlaceFunction>(calls.placeAll)(m_controller, &collection, index);
-    } catch (...) {
-        m_stopped = true;
-        setStatus("stopped", "putting the piece down failed");
-        return;
-    }
-
-    m_issued.kind = IssuedMove::Kind::PlaceFromCursor;
-    m_issued.slot = m_cursor.slot;
-    m_issued.collection = collection;
-    m_issued.index = index;
-    m_issued.name = m_cursor.name;
-    m_issued.armorDestination = m_cursor.toArmorSlot;
-    m_issued.destinationStackIndex = m_cursor.destinationStackIndex;
-    m_issued.expected = m_cursor.expected;
-    ++m_moves;
-    debug("AutoArmor: putting the cursor stack into %s[%d]", collection.c_str(), index);
-    setStatus(m_statusState, "putting the piece down");
-    reschedule();
-}
-
-int AutoArmorModule::freeInventorySlot(void* player) const {
-    const bedrocktools::huditems::ContainerSlots inventory =
-        bedrocktools::huditems::playerInventory(player);
-    if (!inventory) return -1;
-    for (std::size_t index = 0; index < inventory.count && index < kInventorySlots; ++index) {
-        if (ItemStack(inventory.stack(index)).empty()) return static_cast<int>(index);
-    }
-    return -1;
 }
 
 // What the inventory holds, in one line. This is what a report about the module
@@ -1241,34 +825,26 @@ void AutoArmorModule::logInventoryDigest(void* player) {
 
     int filled = 0;
     int named = 0;
-    int armorKnown = 0;
+    int wearable = 0;
     std::string sample;
     for (std::size_t index = 0; index < inventory.count && index < kInventorySlots; ++index) {
         const ReadStack stack = readStack(player, static_cast<int>(index));
         if (!stack.filled) continue;
         ++filled;
         if (!stack.name.empty()) ++named;
-        if (cheststealer::isArmorSlot(cheststealer::armorSlotOf(stack.name)) ||
-            isArmorItemClass(stack.itemClass)) {
-            ++armorKnown;
-        }
-        if (sample.size() < 220) {
+        const bool armorClass =
+            isArmorItemClass(shortClassName(objectClassName(ItemStack(inventory.stack(index)).item())));
+        if (cheststealer::isArmorSlot(cheststealer::armorSlotOf(stack.name)) || armorClass) ++wearable;
+        if (sample.size() < 200) {
             if (!sample.empty()) sample += ", ";
-            sample += stack.name.empty()
-                          ? ("?" + (stack.itemClass.empty() ? std::string("(class unreadable)")
-                                                            : stack.itemClass) +
-                             "/" + std::to_string(stack.maxDamage))
-                          : stack.name + (stack.maxDamage > 0
-                                              ? "/" + std::to_string(stack.maxDamage - stack.damage) +
-                                                    "of" + std::to_string(stack.maxDamage)
-                                              : "");
+            sample += stack.name.empty() ? std::string("(no identifier)") : stack.name;
         }
     }
 
     if (named == 0 && filled > 0) m_namesUnreadable = true;
     logLine(ANDROID_LOG_WARN,
             "AutoArmor: inventory %zu slots, %d filled, %d with an identifier, %d wearable [%s]",
-            inventory.count, filled, named, armorKnown, sample.c_str());
+            inventory.count, filled, named, wearable, sample.c_str());
     if (m_namesUnreadable) {
         logLine(ANDROID_LOG_WARN,
                 "AutoArmor: this build does not let the module read item identifiers; only empty "
@@ -1280,21 +856,17 @@ void AutoArmorModule::logInventoryDigest(void* player) {
 void AutoArmorModule::endSession() {
     m_active = false;
     m_inventoryScreen = false;
+    m_armorBound = false;
     m_stopped = false;
     m_namesUnreadable = false;
     m_digestLogged = false;
     m_controller = nullptr;
     m_moves = 0;
     m_repeats = 0;
-    m_routeSwitches = 0;
-    m_cursor = CursorPlan{};
-    resetMove();
-    m_lastFailed = IssuedMove{};
-    m_statusUntil = Clock::now() + std::chrono::milliseconds(kStatusHoldMs);
-}
-
-void AutoArmorModule::resetMove() {
+    m_failedKey.clear();
+    m_snapshot = Snapshot{};
     m_issued = IssuedMove{};
+    m_statusUntil = Clock::now() + std::chrono::milliseconds(kStatusHoldMs);
 }
 
 void AutoArmorModule::reschedule() {
@@ -1309,9 +881,9 @@ void AutoArmorModule::setStatus(const std::string& state, const std::string& act
     m_statusSubmitted = false;
 }
 
-// Two lines of text under the mod menu's overlay: the state of the module and
-// the last thing it did or could not do. It is the on-screen half of the log, so
-// a build where the module does nothing says why without a logcat reader.
+// Two lines of text under the mod menu's overlay: the state of the module and the
+// last thing it did or could not do. It is the on-screen half of the log, so a
+// build where the module does nothing says why without a logcat reader.
 void AutoArmorModule::refreshStatus() {
     const bool wanted = m_debugLog && !m_statusState.empty() && Clock::now() < m_statusUntil;
     if (!wanted) {
@@ -1323,7 +895,6 @@ void AutoArmorModule::refreshStatus() {
     }
 
     const pl::modmenu::HudSurfaceSize surface = pl::modmenu::getHudSurfaceSize();
-    float y = 6.0f;
     std::array<pl::modmenu::DrawCommand, 2> commands{};
     std::size_t count = 0;
 
@@ -1340,8 +911,8 @@ void AutoArmorModule::refreshStatus() {
         commands[count++] = std::move(command);
     };
 
-    add("AutoArmor: " + m_statusState, 0xFFFFD24Du, y);
-    if (!m_statusAction.empty()) add(m_statusAction, 0xFFFFFFFFu, y + 15.0f);
+    add("AutoArmor: " + m_statusState, 0xFFFFD24Du, 6.0f);
+    if (!m_statusAction.empty()) add(m_statusAction, 0xFFFFFFFFu, 21.0f);
 
     pl::modmenu::submitDrawCommands(moduleId, std::span<const pl::modmenu::DrawCommand>(commands.data(), count));
     m_statusSubmitted = true;
