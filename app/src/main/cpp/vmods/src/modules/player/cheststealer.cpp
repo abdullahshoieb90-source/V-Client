@@ -59,21 +59,6 @@ const std::string& containerCollection() {
     return collection;
 }
 
-std::string toLower(std::string_view text) {
-    std::string result;
-    result.reserve(text.size());
-    for (const char character : text) {
-        result.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(character))));
-    }
-    return result;
-}
-
-std::string unqualifiedItemName(std::string_view rawName) {
-    const auto separator = rawName.rfind(':');
-    if (separator != std::string_view::npos) rawName.remove_prefix(separator + 1);
-    return toLower(rawName);
-}
-
 bool isArmorName(std::string_view name) {
     // All vanilla material variants (including turtle/copper and future
     // materials that follow the same identifiers) share these suffixes.
@@ -127,64 +112,11 @@ using cheststealer::ArmorSet;
 using cheststealer::ArmorSlot;
 using cheststealer::ArmorTargets;
 using cheststealer::armorIndex;
+using cheststealer::armorScoreOf;
+using cheststealer::armorSlotOf;
 using cheststealer::isArmorSlot;
-
-// The armor slot a piece belongs to. Everything else the game files under armor
-// - the elytra, horse and wolf armor, an addon item that only ends in "_armor" -
-// has no slot here, because the player never wears it in one of the four armor
-// slots.
-ArmorSlot armorSlotOf(std::string_view name) {
-    if (name.ends_with("_helmet")) return ArmorSlot::Helmet;
-    if (name.ends_with("_chestplate")) return ArmorSlot::Chestplate;
-    if (name.ends_with("_leggings")) return ArmorSlot::Leggings;
-    if (name.ends_with("_boots")) return ArmorSlot::Boots;
-    return ArmorSlot::None;
-}
-
-// The vanilla armor materials, weakest first, matched by the prefix of the base
-// identifier so every piece of a material gets the same rank. Copper shipped
-// with the copper equipment set and protects less than gold; a turtle shell
-// protects like the other mid-tier helmets and adds water breathing, so it sits
-// directly below diamond.
-struct ArmorMaterial {
-    std::string_view prefix;
-    int rank;
-};
-
-constexpr ArmorMaterial kArmorMaterials[] = {
-    {"leather_", 1},
-    {"copper_", 2},
-    {"golden_", 3},
-    {"gold_", 3},
-    {"chainmail_", 4},
-    {"iron_", 5},
-    {"turtle_", 6},
-    {"diamond_", 7},
-    {"netherite_", 8},
-};
-
-// Armor a behavior pack adds under its own identifier: such a set is built to be
-// an upgrade over the vanilla one, so it ranks above them. The durability that
-// follows in the comparison still separates the pack's own tiers.
-constexpr int kCustomArmorRank = 9;
-
-int armorMaterialRank(std::string_view name) {
-    for (const ArmorMaterial& material : kArmorMaterials) {
-        if (name.starts_with(material.prefix)) return material.rank;
-    }
-    return kCustomArmorRank;
-}
-
-// How strong one stack is. The identifier is handed in because the caller had
-// to read it anyway to tell what the stack is.
-ArmorScore armorScoreOf(const ItemStack& stack, std::string_view name) {
-    ArmorScore score;
-    score.material = armorMaterialRank(name);
-    score.maxDurability = stack.maxDamage();
-    const int damage = stack.damage();
-    score.durability = score.maxDurability > damage ? score.maxDurability - damage : 0;
-    return score;
-}
+using cheststealer::toLower;
+using cheststealer::unqualifiedItemName;
 
 // Is this piece one the module moves out of the container?
 //
