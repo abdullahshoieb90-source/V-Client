@@ -41,26 +41,29 @@ inline constexpr std::size_t kHotbarSlots = 9;
 //     "Clear Offhand" is on, which moves that item into the inventory to make
 //     room for the totem.
 //
-// The move is the two taps a player makes, run through the game's own slot
-// handlers:
+// The move is the tap a player makes, run through the game's own slot handlers:
 //
 //     ContainerScreenController::_onContainerSlotSelected(collection, index)
 //     ContainerScreenController::_onContainerSlotPressed(collection, index)
 //
 // A tap runs both: the first records which slot the screen is working with (it
 // is also the one the launcher hooks to see the player tap a slot), the second
-// is what actually takes the slot's item up onto the screen's cursor or puts
-// the cursor's item down. The first tap on an occupied slot picks its item up,
-// the second tap puts it down - so a totem is picked up from its inventory slot
-// and put down in the offhand, and taking a worn totem out is the same pair the
-// other way round.
+// takes the slot's item up onto the screen's cursor. Only the first has a
+// signature in the launcher's table; the second is found from it, because the
+// two are declared back to back in the game's class and so sit back to back in
+// its vtable - the entry right after the one holding the resolved address. The
+// candidate is checked to be aligned code inside the game library before it is
+// ever called, and if it does not hold up the module does nothing and says so.
 //
-// Only the first has a signature in the launcher's table; the second is found
-// from it, because the two are declared back to back in the game's class and so
-// sit back to back in its vtable - the entry right after the one holding the
-// resolved address. The candidate is checked to be aligned code inside the game
-// library before it is ever called, and if it does not hold up the module does
-// nothing and says so.
+// A tap takes an item up but does not put one down: with the totem on the
+// cursor, a tap on the offhand slot leaves it there. Putting an item down is a
+// handler of its own - the game's own `_handlePlaceAll` / `_handlePlaceOne` /
+// `_handleTakePlace` - which sits in the same vtable a fixed number of entries
+// before the tap notification (see kPlaceOffsets in the .cpp). The module calls
+// those first and the tap last, checks the slots after every one of them, and
+// remembers the entry that worked, so a build whose class is laid out
+// differently costs a step instead of a wrong move. Nothing below the entries
+// that are slot handlers is ever called.
 //
 // The game's own quick-move (_handleAutoPlace, the call a shift-click makes) is
 // *not* used for this: it picks the destination itself, and on this game it
@@ -197,6 +200,13 @@ private:
         bool pickedUp = false;
         // How often the same tap has not landed.
         int repeats = 0;
+        // How many put-down handlers have been tried on the pending destination,
+        // and whether the tap on it has been tried as well.
+        std::size_t nextHandler = 0;
+        bool tapTried = false;
+        // The handler the pending put-down went through, as a distance from the
+        // tap notification; 0 when the pending attempt was a tap.
+        int handlerOffset = 0;
     };
 
     // Why no move is due. What is not a failure says so on the status line,
@@ -286,6 +296,12 @@ private:
     void continueMove(const Offhand& offhand, const SlotPicture& picture);
     // Runs one tap through the game's own slot handler and logs it.
     void tapScreen(const Slot& slot, const char* what);
+    // Runs one put-down through a slot handler of the game's own - the entry the
+    // game places items with, `offset` vtable slots before the tap notification.
+    void callSlotHandler(const Slot& slot, int offset, const char* what);
+    // The put-down handler to try as attempt number `attempt` on one slot, or 0
+    // when the handlers are used up and the tap is next.
+    int nextPlaceOffset(std::size_t attempt) const;
     // The item is where it was meant to go.
     void finishMove(const char* message);
     // The sequence cannot go on. With `rollback` the item is put back where it
@@ -305,6 +321,9 @@ private:
     std::string slotLabel(std::size_t index) const;
 
     void learnOffhandSlot(void* player);
+    // Remembers a collection name the player's own tap named, to be tried for
+    // the offhand slot as well.
+    void rememberTappedCollection(const std::string& collection);
     void endSession();
 
     void reschedule();
@@ -350,6 +369,13 @@ private:
     // The game's slot press handler, looked up in the controller's vtable the
     // first time a tap is made on this screen.
     std::uintptr_t m_pressHandler = 0;
+    // The put-down handler that put an item down on this build, as a distance
+    // from the tap notification; 0 until one has been found. It is a fact about
+    // the build, not about the screen, so it is kept across sessions.
+    int m_placeOffset = 0;
+    // The collection names the player's own taps named on this screen: the
+    // offhand slot of a build that calls it something else is learned from one.
+    std::vector<std::string> m_tappedCollections;
     // The slot the player last tapped, checked on the next step: a tap on the
     // slot that holds what the offhand holds teaches where the offhand is.
     Slot m_lastPlayerTap;

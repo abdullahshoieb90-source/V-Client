@@ -89,9 +89,11 @@ constexpr int kTouchQuietMs = 1000;
 // How often the same tap may do nothing before the sequence stops.
 constexpr int kMaxRepeats = 3;
 // How many taps one visit to the inventory screen may take. Moving a totem is
-// two taps and swapping a worn one is four, so this allows several of them
-// without risking a loop.
-constexpr int kMaxTapsPerScreen = 16;
+// one tap and one put-down and swapping a worn one is twice that, while a build
+// whose handlers sit elsewhere costs one step per handler tried on each
+// candidate slot - so this allows a whole put-down sequence without risking a
+// loop.
+constexpr int kMaxTapsPerScreen = 48;
 // How long the status line stays up after the inventory screen is closed.
 constexpr int kStatusHoldMs = 8000;
 
@@ -129,6 +131,20 @@ void* localPlayer() {
 // and the entry right after the one holding the resolved address is it. The
 // candidate is checked to be real code inside the game library before it is
 // ever called.
+//
+// The tap takes an item up, but on this game it does not put one down: after a
+// tap on the totem's slot and a tap on the empty offhand slot the totem is
+// still on the screen's cursor. Putting an item down is a handler of its own,
+// not a tap:
+//
+//     void ContainerScreenController::_handlePlaceAll(std::string const& collectionName, int index);
+//     void ContainerScreenController::_handlePlaceOne(std::string const& collectionName, int index);
+//     int  ContainerScreenController::_handleTakePlace(std::string const& collectionName, int index, bool allItems);
+//
+// which the game's own class declares a fixed number of entries before the tap
+// notification (see kPlaceOffsets below). It has no signature in the launcher's
+// table either, so it is reached the same way the press handler is: from the
+// resolved tap notification, by walking its vtable.
 using SlotSelectedFn = std::uint32_t (*)(void*, const std::string&, int);
 
 // Set while this module is the one tapping: the launcher's hook publishes the
@@ -174,6 +190,58 @@ std::uintptr_t slotPressedAddress(void* controller, std::uintptr_t selected) {
     }
     return 0;
 }
+
+// Where a slot handler that the game's class declares `offset` entries away
+// from the tap notification sits in the same vtable. `offset` is negative: the
+// handlers used here are declared before it. Every candidate is checked to be
+// real code inside the game library before it is ever called, so an entry this
+// build leaves empty (a pure virtual) or holds something else entirely is never
+// reached.
+std::uintptr_t slotHandlerAddress(void* controller, std::uintptr_t selected, int offset) {
+    if (!controller || !selected || offset >= 0) return 0;
+    auto** vtable = vtableOf(controller);
+    if (!vtable) return 0;
+    const auto distance = static_cast<std::size_t>(-offset);
+    for (std::size_t index = 0; index < 256; ++index) {
+        if (reinterpret_cast<std::uintptr_t>(vtable[index]) != selected) continue;
+        if (index < distance) return 0;
+        const auto handler = reinterpret_cast<std::uintptr_t>(vtable[index - distance]);
+        if (!handler || handler == selected) return 0;
+        if ((handler & 0x3u) != 0) return 0; // not an aligned instruction address
+        if (!insideGameLibrary(reinterpret_cast<const void*>(handler))) return 0;
+        return handler;
+    }
+    return 0;
+}
+
+// The put-down handlers the module tries, likeliest first, as distances from
+// the tap notification. The slot handler family is declared together in the
+// game's class, and the two layouts that have been read off real clients put
+// the handlers in the same window:
+//
+//   1.20.51 class layout                current class layout
+//   -12 _isStillValid                   -12 _handleTakeHalf
+//   -11 _handlePlaceAll   <- a stack    -11 _handlePlaceAll   <- a stack
+//   -10 _handlePlaceOne   <- one item   -10 _handlePlaceOne   <- one item
+//    -9 _handleSelectSlot                 -9 _handleTakePlace <- takes or places
+//    -8 _getSelectedSlotInfo              -8 _handleSelectSlot
+//    -7 _getItemStack                     -7 _getSelectedSlotInfo
+//
+// Every entry in that window is a slot handler of the same shape, so an entry
+// that turns out to be a different one of them selects a slot or moves a single
+// item, never something else - and with the totem on the cursor they either put
+// it down or do nothing at all. Each one is followed by the same check as a tap
+// (see continueMove), and the entry that worked is remembered for the rest of
+// the session, so a build laid out differently costs a step instead of a wrong
+// move. Nothing below -9 is tried: two entries further down sit the item
+// getters and the button descriptions, which would be called with the wrong
+// arguments.
+constexpr int kPlaceOffsets[] = {-11, -10, -9, -12};
+constexpr std::size_t kPlaceOffsetCount = sizeof(kPlaceOffsets) / sizeof(kPlaceOffsets[0]);
+
+// How many collection names the player's own taps may add to the ones the
+// module already tries for the offhand slot.
+constexpr std::size_t kMaxTappedCollections = 4;
 
 // The C++ class name of a live object, read from the type information the
 // compiler puts in front of every vtable. A pure read, safe anywhere.
@@ -439,6 +507,30 @@ void AutoTotemModule::onScreenState(const bedrocktools::events::ScreenStateEvent
 // not call into the game here either - it only notes the time and the slot, and
 // stays quiet for a moment afterwards. The slot is looked at on the next step,
 // never here.
+// The collection a tap named is one the screen really binds, so it is worth
+// trying as the offhand slot too - the names a build uses for that slot are the
+// one thing about it the module cannot read anywhere. Only names it does not
+// already know about are kept, an output slot is never a place to put an item
+// down, and the list is short: the put-down on each of them is checked like
+// every other one.
+void AutoTotemModule::rememberTappedCollection(const std::string& collection) {
+    if (collection.empty()) return;
+    if (collection == kInventoryCollection || collection == kHotbarCollection ||
+        collection == kArmorCollection) {
+        return; // the module already knows what these are
+    }
+    if (collection.find("output") != std::string::npos) return;
+    if (collection.find("cursor") != std::string::npos) return;
+    if (m_tappedCollections.size() >= kMaxTappedCollections) return;
+    for (const std::string& known : m_tappedCollections) {
+        if (known == collection) return;
+    }
+    m_tappedCollections.push_back(collection);
+    logLine(ANDROID_LOG_WARN,
+            "AutoTotem: the screen answered a tap on %s - it is tried for the offhand too",
+            collection.c_str());
+}
+
 void AutoTotemModule::onSlotSelected(const bedrocktools::events::ContainerSlotSelectedEvent& event) {
     // The module's own taps come back through the same hook: they are not the
     // player moving something.
@@ -457,6 +549,11 @@ void AutoTotemModule::onSlotSelected(const bedrocktools::events::ContainerSlotSe
     const bool ownCollection = event.collectionName == kInventoryCollection ||
                                event.collectionName == kHotbarCollection ||
                                event.collectionName == kArmorCollection;
+    // A tap reports a collection the screen really binds. Remembering the name
+    // is what lets the module try the offhand slot of a build that calls it
+    // something else entirely: the name comes from the game itself, and every
+    // put-down on it is checked before it is believed.
+    rememberTappedCollection(event.collectionName);
     if (m_active && m_controller == event.controller) return;
     if (m_active) endSession();
     if (!ownCollection) return;
@@ -532,6 +629,22 @@ void AutoTotemModule::step() {
                 "inventory_items=%s, hotbar_items=%s)",
                 className.empty() ? "unreadable" : className.c_str(), armorSlots,
                 inventorySlot ? "bound" : "not-bound", hotbarSlot ? "bound" : "not-bound");
+        // Which of the names builds give the offhand slot this screen answers to
+        // at all. An empty slot may answer with nothing even when it is bound,
+        // so this is a hint for the log, not a decision.
+        std::string offhandNames;
+        for (const OffhandLocation& candidate : kOffhandLocations) {
+            if (!offhandNames.empty()) offhandNames += ", ";
+            offhandNames += candidate.collection;
+            offhandNames += '[';
+            offhandNames += std::to_string(candidate.index);
+            offhandNames += "]=";
+            offhandNames +=
+                screenSlotExists(m_controller, candidate.collection, candidate.index) ? "answers"
+                                                                                      : "silent";
+        }
+        logLine(ANDROID_LOG_WARN, "AutoTotem: offhand slot candidates on this screen: %s",
+                offhandNames.c_str());
         setStatus("working", "looking at your inventory");
         reschedule();
         return;
@@ -944,18 +1057,26 @@ void AutoTotemModule::collectOffhandDestinations(std::vector<Slot>& destinations
     destinations.clear();
     // What the module has learned is what a build says its offhand slot is.
     if (m_offhandSlot.valid()) destinations.push_back(m_offhandSlot);
-    for (const OffhandLocation& candidate : kOffhandLocations) {
+    const auto add = [&destinations](const std::string& collection, int index) {
         const bool known = std::any_of(destinations.begin(), destinations.end(),
                                        [&](const Slot& slot) {
-                                           return slot.collection == candidate.collection &&
-                                                  slot.index == candidate.index;
+                                           return slot.collection == collection && slot.index == index;
                                        });
-        if (known) continue;
+        if (known) return;
         Slot slot;
-        slot.collection = candidate.collection;
-        slot.index = candidate.index;
+        slot.collection = collection;
+        slot.index = index;
         slot.stackIndex = -1;
         destinations.push_back(std::move(slot));
+    };
+    for (const OffhandLocation& candidate : kOffhandLocations) {
+        add(candidate.collection, candidate.index);
+    }
+    // And the names the player's own taps have named on this screen: a tap
+    // reports a collection the screen really binds, so one tap on the offhand
+    // slot teaches the module the name this build gives it.
+    for (const std::string& collection : m_tappedCollections) {
+        add(collection, 0);
     }
 }
 
@@ -1074,6 +1195,13 @@ void AutoTotemModule::continueMove(const Offhand& offhand, const SlotPicture& pi
         if (placedCorrectly(offhand, picture)) {
             if (m_move.kind == Move::Kind::EquipTotem) {
                 m_offhandSlot = m_move.tapped; // learned: this is where the offhand is
+                if (m_move.handlerOffset != 0 && m_move.handlerOffset != m_placeOffset) {
+                    m_placeOffset = m_move.handlerOffset;
+                    logLine(ANDROID_LOG_WARN,
+                            "AutoTotem: the put-down handler is the vtable entry %+d from the tap "
+                            "notification",
+                            m_placeOffset);
+                }
                 debug("AutoTotem: the offhand slot is %s[%d]", m_move.tapped.collection.c_str(),
                       m_move.tapped.index);
                 finishMove("a totem is in your offhand");
@@ -1083,8 +1211,8 @@ void AutoTotemModule::continueMove(const Offhand& offhand, const SlotPicture& pi
             return;
         }
         if (picture.sameAs(m_move.afterPickup)) {
-            // That destination did nothing; try the next one. The item is still
-            // on the cursor, so nothing is lost.
+            // That attempt did nothing; the next one is made on the same slot.
+            // The item is still on the cursor, so nothing is lost.
             debug("AutoTotem: %s[%d] did not take the item", m_move.tapped.collection.c_str(),
                   m_move.tapped.index);
         } else {
@@ -1100,10 +1228,30 @@ void AutoTotemModule::continueMove(const Offhand& offhand, const SlotPicture& pi
         // The put-back is judged by the picture being what it was before the
         // sequence started.
         if (picture.sameAs(m_move.before)) {
+            // The put-back landed, and the tap was never made: whatever handler
+            // put the item back is the one that puts items down on this build.
+            if (!m_move.tapTried && m_move.handlerOffset != 0 && m_placeOffset == 0) {
+                m_placeOffset = m_move.handlerOffset;
+                logLine(ANDROID_LOG_WARN,
+                        "AutoTotem: the put-down handler is the vtable entry %+d from the tap "
+                        "notification",
+                        m_placeOffset);
+            }
             m_stopped = true;
             setStatus("stopped", m_move.itemName.empty() ? "the item is back where it was"
                                                          : (m_move.itemName + " is back where it was"));
             forgetMove();
+            return;
+        }
+        if (!m_move.tapTried && picture.sameAs(m_move.expect)) {
+            // The first put-back did nothing and nothing else changed: the item
+            // is still on the cursor, so it is put back the way a player would.
+            debug("AutoTotem: the put-back did nothing; tapping the slot instead");
+            m_move.tapTried = true;
+            m_move.expect = picture;
+            tapScreen(m_move.source, "put-back");
+            m_move.judging = Move::Judging::Rollback;
+            reschedule();
             return;
         }
         logLine(ANDROID_LOG_WARN, "AutoTotem: %s is still on the screen's cursor",
@@ -1122,32 +1270,126 @@ void AutoTotemModule::continueMove(const Offhand& offhand, const SlotPicture& pi
         return;
     }
 
-    // The item is on the cursor: put it down at the next destination, or give
-    // up and put it back where it came from.
-    if (m_move.nextDestination >= m_move.destinations.size()) {
-        if (!m_move.destinations.empty()) {
-            logLine(ANDROID_LOG_WARN,
-                    "AutoTotem: none of the offhand slots the module knows took the item "
-                    "(tried %zu); putting it back", m_move.destinations.size());
-        }
-        stopMove(m_move.kind == Move::Kind::EquipTotem
-                     ? "this build does not take a totem into the offhand"
-                     : "the offhand item could not be put in the inventory",
-                 true);
-        return;
-    }
-
     if (now - m_lastTouchAt < std::chrono::milliseconds(kTouchQuietMs)) {
         // The player is moving something by hand; wait rather than fight them.
         reschedule();
         return;
     }
 
-    m_move.tapped = m_move.destinations[m_move.nextDestination++];
-    m_move.expect = picture;
-    tapScreen(m_move.tapped, "put-down");
-    m_move.judging = Move::Judging::Place;
-    reschedule();
+    // The item is on the cursor: put it down. One destination is given every
+    // attempt the module knows of - the game's own put-down handlers first, the
+    // tap last - and only then is the next destination tried.
+    for (;;) {
+        if (m_move.nextDestination >= m_move.destinations.size()) {
+            if (!m_move.destinations.empty()) {
+                logLine(ANDROID_LOG_WARN,
+                        "AutoTotem: none of the offhand slots the module knows took the item "
+                        "(tried %zu); putting it back",
+                        m_move.destinations.size());
+            }
+            stopMove(m_move.kind == Move::Kind::EquipTotem
+                         ? "this build does not take a totem into the offhand"
+                         : "the offhand item could not be put in the inventory",
+                     true);
+            return;
+        }
+
+        const Slot destination = m_move.destinations[m_move.nextDestination];
+        // A slot the screen says already holds something else is never offered
+        // the item: nothing of the player's is ever swapped out by accident. An
+        // empty slot, or one holding the same item, is fine, and so is a slot
+        // the screen says nothing about - a build whose offhand slot does not
+        // answer for an empty slot still takes the item, and the check after
+        // the put-down is what decides whether it landed.
+        const ScreenSlot existing =
+            screenSlot(m_controller, destination.collection, destination.index);
+        if (existing && !existing.name.empty() && !m_move.itemName.empty() &&
+            existing.name != m_move.itemName) {
+            debug("AutoTotem: %s[%d] holds %s; not putting anything there",
+                  destination.collection.c_str(), destination.index, existing.name.c_str());
+            ++m_move.nextDestination;
+            m_move.nextHandler = 0;
+            m_move.tapTried = false;
+            continue;
+        }
+
+        const int offset = nextPlaceOffset(m_move.nextHandler);
+        if (offset != 0) {
+            m_move.tapped = destination;
+            m_move.handlerOffset = offset;
+            ++m_move.nextHandler;
+            callSlotHandler(destination, offset, "put-down");
+            m_move.judging = Move::Judging::Place;
+            reschedule();
+            return;
+        }
+        if (!m_move.tapTried) {
+            m_move.tapTried = true;
+            m_move.handlerOffset = 0;
+            m_move.tapped = destination;
+            tapScreen(destination, "put-down");
+            m_move.judging = Move::Judging::Place;
+            reschedule();
+            return;
+        }
+
+        // Every attempt on that slot was made and none of them put the item
+        // down: on to the next destination.
+        ++m_move.nextDestination;
+        m_move.nextHandler = 0;
+        m_move.tapTried = false;
+    }
+}
+
+// The put-down handler to try as attempt number `attempt` on one slot, or 0
+// when the handlers are used up and the tap is next. The entry that put an item
+// down on this screen before comes first; the rest follow in the order they are
+// declared in kPlaceOffsets.
+int AutoTotemModule::nextPlaceOffset(std::size_t attempt) const {
+    if (m_placeOffset != 0) {
+        if (attempt == 0) return m_placeOffset;
+        --attempt; // the remembered entry was the first attempt
+    }
+    for (std::size_t index = 0; index < kPlaceOffsetCount; ++index) {
+        if (kPlaceOffsets[index] == m_placeOffset) continue; // already tried first
+        if (attempt == 0) return kPlaceOffsets[index];
+        --attempt;
+    }
+    return 0;
+}
+
+// Runs one put-down through a slot handler of the game's own and logs it. The
+// handler is picked out of the controller's vtable every time - it is the same
+// address on every screen - and a build that does not have a usable entry there
+// simply moves nothing: the caller's check sees that and the tap is made
+// instead.
+void AutoTotemModule::callSlotHandler(const Slot& slot, int offset, const char* what) {
+    ++m_taps;
+    const auto selected = bedrocktools::memory::resolve(
+        bedrocktools::memory::SignatureId::ContainerScreenControllerOnContainerSlotSelected);
+    if (!selected || !m_controller || !slot.valid()) {
+        m_stopped = true;
+        setStatus("stopped", "this build has no slot handler to use");
+        return;
+    }
+
+    const std::uintptr_t handler = slotHandlerAddress(m_controller, selected, offset);
+    if (!handler) {
+        debug("AutoTotem: this build has no slot handler %+d from the tap notification", offset);
+        return;
+    }
+
+    debug("AutoTotem: %s through the slot handler %+d on %s[%d]", what, offset,
+          slot.collection.c_str(), slot.index);
+    try {
+        // The module's own calls come back through the launcher's hook the same
+        // way a tap does, and must not look like the player's.
+        const SyntheticTapScope scope;
+        reinterpret_cast<SlotSelectedFn>(handler)(m_controller, slot.collection, slot.index);
+    } catch (...) {
+        m_stopped = true;
+        setStatus("stopped", "the slot handler call failed");
+    }
 }
 
 void AutoTotemModule::tapScreen(const Slot& slot, const char* what) {
@@ -1217,10 +1459,20 @@ void AutoTotemModule::stopMove(const std::string& message, bool rollback) {
     }
     if (rollback && m_move.pickedUp && m_move.source.valid()) {
         // The item is on the cursor: put it back where it came from, so nothing
-        // is left in the air.
+        // is left in the air. The same handler the module puts items down with
+        // is used when one is known, because a put-down through it is what the
+        // module has just seen work; the tap is made if it does nothing (see
+        // the rollback in continueMove).
         m_move.judging = Move::Judging::Rollback;
         m_move.expect = m_move.afterPickup;
-        tapScreen(m_move.source, "put-back");
+        m_move.tapTried = false;
+        const int offset = m_placeOffset != 0 ? m_placeOffset : kPlaceOffsets[0];
+        callSlotHandler(m_move.source, offset, "put-back");
+        if (offset != 0 && m_placeOffset == 0) {
+            // That entry may not be usable in this build at all; the judge makes
+            // the tap next when nothing moved.
+            m_move.handlerOffset = offset;
+        }
         setStatus("working", "putting the item back");
         reschedule();
         return;
@@ -1421,6 +1673,7 @@ void AutoTotemModule::endSession() {
     m_namesNoticed = false;
     m_controller = nullptr;
     m_pressHandler = 0;
+    m_tappedCollections.clear();
     m_taps = 0;
     m_snapshot = Snapshot{};
     forgetMove();
