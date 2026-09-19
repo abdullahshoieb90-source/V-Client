@@ -323,7 +323,7 @@
                                 android:maxLines="1"
                                 android:textColor="@color/on_surface_variant"
                                 android:textSize="11sp"
-                                tools:text="Pro tip: Use Quick Launch to join servers instantly" />
+                                tools:text="Pro tip: Manage worlds &amp; packs from Content" />
                         </LinearLayout>
 
                         <TextView
@@ -761,7 +761,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:fontFamily="@font/misans"
-                                android:text="CurseForge • Accounts • Tools"
+                                android:text="CurseForge • Accounts"
                                 android:textColor="@color/text_secondary"
                                 android:textSize="10sp"
                                 android:letterSpacing="0.06"
@@ -920,77 +920,6 @@
                             </FrameLayout>
                         </LinearLayout>
 
-                        <View
-                            android:layout_width="match_parent"
-                            android:layout_height="1dp"
-                            android:layout_marginStart="56dp"
-                            android:background="@color/divider" />
-
-                        <!-- Quick Launch -->
-                        <LinearLayout
-                            android:id="@+id/misc_quick_launch_row"
-                            android:layout_width="match_parent"
-                            android:layout_height="54dp"
-                            android:background="?attr/selectableItemBackground"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:paddingHorizontal="8dp">
-
-                            <FrameLayout
-                                android:layout_width="36dp"
-                                android:layout_height="36dp"
-                                android:background="@drawable/bg_icon_tile">
-
-                                <ImageView
-                                    android:layout_width="18dp"
-                                    android:layout_height="18dp"
-                                    android:layout_gravity="center"
-                                    android:contentDescription="@null"
-                                    android:scaleType="fitCenter"
-                                    android:src="@drawable/ic_qa_launch" />
-                            </FrameLayout>
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="12dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:fontFamily="@font/misans"
-                                    android:text="@string/quick_launch"
-                                    android:textColor="@color/on_surface"
-                                    android:textSize="13.5sp"
-                                    android:textStyle="bold" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:fontFamily="@font/misans"
-                                    android:text="URI actions &amp; servers"
-                                    android:textColor="@color/text_secondary"
-                                    android:textSize="10.5sp" />
-                            </LinearLayout>
-
-                            <FrameLayout
-                                android:layout_width="26dp"
-                                android:layout_height="26dp"
-                                android:background="@drawable/bg_count_pill">
-
-                                <ImageView
-                                    android:layout_width="14dp"
-                                    android:layout_height="14dp"
-                                    android:layout_gravity="center"
-                                    android:contentDescription="@null"
-                                    android:src="@drawable/ic_chevron"
-                                    app:tint="@color/text_secondary" />
-                            </FrameLayout>
-                        </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
