@@ -43,6 +43,8 @@ struct ContainerSlotSelectedEvent;
 //
 // When it acts, and when it does not:
 //
+//   * Only known inventory controller classes without storage slots may move
+//     armor. Shared player collections and slot taps never authorize a screen.
 //   * The module never calls into the game from an event. Opening, closing and
 //     tapping a screen only record state - the game's own click and teardown
 //     paths are never re-entered.
@@ -221,8 +223,6 @@ private:
     bool m_active = false;
     // The screen is the player's own inventory screen (the only one acted on).
     bool m_inventoryScreen = false;
-    // The armor collection of the screen was found.
-    bool m_armorBound = false;
     // Moves did not land; stay quiet until the screen is closed and opened
     // again.
     bool m_stopped = false;

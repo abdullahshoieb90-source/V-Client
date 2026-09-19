@@ -147,14 +147,15 @@ already exist here:
   `ContainerScreenControllerHandleAutoPlace`); when a build does not expose
   them the module does nothing at all.
 - `src/modules/player/autoarmor.{hpp,cpp}` puts the best armor on. It runs while
-  the player's **own inventory screen** is open: that is the screen which binds
-  the four armor slots and the player's inventory together, while a storage
-  screen binds the player's side too but means "move it into the container" (and
-  does not bind the armor slots at all). The screen is recognized by two signals
-  that need no vtable slot and no hard-coded name - whether it binds the
-  `armor_items` collection, and the class name the compiler wrote in front of the
-  live object's vtable - so a storage screen is never acted on and an
-  unrecognized one is logged and left alone.
+  the player's **own inventory screen** is open. Player-side collections
+  (`inventory_items`, `hotbar_items`, and even `armor_items`) are not proof of
+  that: a storage screen can expose them too, but its quick-move means "put it
+  into the container". The controller's RTTI class must match exactly
+  `CraftingScreenController` (also used for the survival inventory) or
+  `InventoryScreenController`, and a visible `container_items` slot vetoes the
+  move. Unknown/unreadable classes are logged and left alone. A slot tap can
+  discover a missed screen-open event, but only starts an unverified session;
+  the same check runs on every step and immediately before either quick-move.
   The move is the game's own quick-move, one per **Delay** (250 ms by default,
   1-1000 ms):
   `ContainerScreenController::_handleAutoPlace(amount, collection, index)`,

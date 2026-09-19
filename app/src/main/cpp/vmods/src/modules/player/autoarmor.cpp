@@ -1,4 +1,5 @@
 #include "autoarmor.hpp"
+#include "autoarmor_screen.hpp"
 
 #include "core/GameHooks.hpp"
 #include "modules/hud/huditems.hpp"
@@ -134,14 +135,6 @@ std::string shortClassName(std::string_view name) {
     return std::string(name.substr(start));
 }
 
-// The player's own inventory screen, or the crafting table (the same class
-// builds both). Matched loosely on purpose: a class the game renames still says
-// what it is.
-bool isInventoryScreenClass(std::string_view name) {
-    return name.find("CraftingScreenController") != std::string_view::npos ||
-           name.find("InventoryScreenController") != std::string_view::npos;
-}
-
 // A wearable piece, by the class the game compiled for it.
 bool isArmorItemClass(std::string_view name) {
     return name.find("ArmorItem") != std::string_view::npos ||
@@ -189,14 +182,14 @@ bool screenSlotExists(void* controller, const std::string& collection, int index
     }
 }
 
-// Does this screen bind the armor collection at all? Only the player's own
-// inventory screen and the crafting table do; a storage screen does not, and it
-// is also the screen where a quick-move would mean "put it into the container".
-bool armorCollectionBound(void* controller) {
-    for (int slot = 0; slot < cheststealer::kArmorSlotCount; ++slot) {
-        if (screenSlotExists(controller, kArmorCollection, slot)) return true;
-    }
-    return false;
+// Shared player collections also appear on storage screens. Only a known
+// inventory controller may quick-move armor; container slots are an additional
+// veto, never use the absence of container slots to authorize an unknown class.
+bool safeInventoryScreen(void* controller) {
+    const std::string name = shortClassName(objectClassName(controller));
+    if (!autoarmor::allowsQuickMove(name, false)) return false;
+    return autoarmor::allowsQuickMove(name, screenSlotExists(
+        controller, ContainerScreenController::ContainerCollection, 0));
 }
 
 // Is the piece the module expects still shown in that armor slot? The armor
@@ -213,6 +206,8 @@ bool armorSlotShows(void* controller, int slot, const std::string& expectedName)
 // lookup throws and is caught here).
 bool quickMove(void* controller, const std::string& collection, int index) {
     if (!controller || !ContainerScreenController::available()) return false;
+    // Last-line guard for both equipping and taking worn armor off.
+    if (!safeInventoryScreen(controller)) return false;
     try {
         const ContainerScreenController screen(controller);
         return screen.autoPlace(collection, index);
@@ -365,7 +360,6 @@ void AutoArmorModule::onScreenState(const bedrocktools::events::ScreenStateEvent
     m_active = event.controller != nullptr;
     m_stopped = false;
     m_inventoryScreen = false;
-    m_armorBound = false;
     m_digestLogged = false;
     m_hotbarNoticed = false;
     m_snapshot = Snapshot{};
@@ -388,35 +382,17 @@ void AutoArmorModule::onSlotSelected(const bedrocktools::events::ContainerSlotSe
     if (!enabled || !event.controller || event.afterSelection) return;
     m_lastTouchAt = Clock::now();
 
-    // The tap names the collection the player touched, so a screen whose class
-    // name and armor collection could not be read is still recognized when the
-    // player taps their own inventory: the game itself is saying which
-    // collection belongs to this screen.
+    // Inventory/hotbar/armor collections are shared with storage screens. A
+    // tap may discover a controller whose open event was missed, but must never
+    // certify it as the player's inventory or bypass the normal screen check.
     const bool ownCollection = event.collectionName == kInventoryCollection ||
                                event.collectionName == kHotbarCollection ||
                                event.collectionName == kArmorCollection;
     if (!ownCollection) return;
     if (m_active && m_controller == event.controller) return;
 
-    if (m_active) endSession();
-    m_controller = event.controller;
-    m_active = true;
-    m_inventoryScreen = true;
-    m_armorBound = true;
-    m_stopped = false;
-    m_digestLogged = false;
-    m_snapshot = Snapshot{};
-    m_issued = IssuedMove{};
-    m_repeats = 0;
-    m_moves = 0;
-    m_failedKey.clear();
-    // The tap is the player's own move; the module waits the same moment it
-    // waits after any other tap before it does anything.
-    m_openSettleUntil = Clock::now() + std::chrono::milliseconds(kTouchQuietMs);
-    logLine(ANDROID_LOG_WARN, "AutoArmor: inventory screen taken over from a tap (%s[%d])",
-            event.collectionName.c_str(), event.index);
-    setStatus("working", "looking at your inventory");
-    reschedule();
+    using namespace bedrocktools::events;
+    onScreenState(ScreenStateEvent{ScreenKind::Container, ScreenPhase::Opened, event.controller});
 }
 
 void AutoArmorModule::onUpdate() {
@@ -436,29 +412,24 @@ void AutoArmorModule::step() {
         return;
     }
 
-    // The first step of a session decides whether the screen is the one this
-    // module acts on. Everything here is read-only. The screen gets a moment to
-    // build itself first: its container bindings are not all there the instant
-    // its open event fires.
-    if (!m_inventoryScreen && !m_armorBound) {
-        if (now < m_openSettleUntil) {
-            reschedule();
-            return;
-        }
+    // Revalidate on every step, including sessions discovered by a tap. Wait
+    // for the screen to finish opening before inspecting its bindings.
+    if (now < m_openSettleUntil) {
+        reschedule();
+        return;
+    }
+    if (!safeInventoryScreen(m_controller)) {
         const std::string className = shortClassName(objectClassName(m_controller));
-        const bool classMatch = isInventoryScreenClass(className);
-        const bool armorBound = armorCollectionBound(m_controller);
-        if (!armorBound && !classMatch) {
-            logLine(ANDROID_LOG_WARN, "AutoArmor: screen ignored (class=%s, armor-collection=%s)",
-                    className.empty() ? "unreadable" : className.c_str(),
-                    armorBound ? "bound" : "not-bound");
-            setStatus("not the inventory screen",
-                      className.empty() ? "this screen is not recognized" : className);
-            endSession();
-            return;
-        }
+        logLine(ANDROID_LOG_WARN, "AutoArmor: screen ignored (class=%s)",
+                className.empty() ? "unreadable" : className.c_str());
+        setStatus("not the inventory screen",
+                  className.empty() ? "this screen is not recognized" : className);
+        endSession();
+        return;
+    }
+    if (!m_inventoryScreen) {
+        const std::string className = shortClassName(objectClassName(m_controller));
         m_inventoryScreen = true;
-        m_armorBound = armorBound;
         m_snapshot = Snapshot{};
         // What the screen reports, so a build whose collections differ can be
         // read off the log instead of guessed at.
@@ -513,10 +484,6 @@ void AutoArmorModule::step() {
     m_settleWaits = 0;
     m_settleWarned = false;
 
-    if (now < m_openSettleUntil) {
-        reschedule();
-        return;
-    }
     if (now - m_lastTouchAt < std::chrono::milliseconds(kTouchQuietMs)) {
         if (m_touchBlockedSince == TimePoint{}) m_touchBlockedSince = now;
         // A screen that reports slot selections over and over on its own would
@@ -992,7 +959,6 @@ void AutoArmorModule::logInventoryDigest(void* player) {
 void AutoArmorModule::endSession() {
     m_active = false;
     m_inventoryScreen = false;
-    m_armorBound = false;
     m_stopped = false;
     m_namesUnreadable = false;
     m_digestLogged = false;
