@@ -56,6 +56,7 @@ constexpr std::size_t kHotbarSlots = 9;
 constexpr const char* kInventoryCollection = "inventory_items";
 constexpr const char* kHotbarCollection = "hotbar_items";
 constexpr const char* kArmorCollection = "armor_items";
+constexpr const char* kContainerCollection = "container_items";
 
 // Time the screen is given to build itself before the first move.
 constexpr int kOpenSettleMs = 500;
@@ -178,8 +179,17 @@ ScreenSlot screenSlot(void* controller, const std::string& collection, int index
 // even when it is empty - which is exactly the state the armor slots are in when
 // there is something to equip - so this is asked separately from "does the slot
 // hold something".
+bool isValidController(void* controller) {
+    if (!controller) return false;
+    auto** vtable = vtableOf(controller);
+    if (!vtable) return false;
+    if (!insideGameLibrary(vtable)) return false;
+    return true;
+}
+
 bool screenSlotExists(void* controller, const std::string& collection, int index) {
     if (!controller || !ContainerScreenController::available()) return false;
+    if (!isValidController(controller)) return false;
     try {
         const ContainerScreenController screen(controller);
         return screen.itemStack(collection, index) != nullptr;
@@ -193,10 +203,23 @@ bool screenSlotExists(void* controller, const std::string& collection, int index
 // inventory screen and the crafting table do; a storage screen does not, and it
 // is also the screen where a quick-move would mean "put it into the container".
 bool armorCollectionBound(void* controller) {
+    if (!isValidController(controller)) return false;
     for (int slot = 0; slot < cheststealer::kArmorSlotCount; ++slot) {
         if (screenSlotExists(controller, kArmorCollection, slot)) return true;
     }
     return false;
+}
+
+// Does this screen bind the container collection? If it does, it's a storage
+// screen (chest, barrel, shulker, hopper, etc.) where a quick-move from
+// inventory would put the item INTO the container, not equip it. AutoArmor must
+// never run on such screens - this is what prevents the ChestStealer conflict
+// where armor stolen from a chest is immediately moved back into it.
+bool containerCollectionBound(void* controller) {
+    if (!isValidController(controller)) return false;
+    // Slot 0 is enough: a bound collection answers even when empty, an unbound
+    // one throws / returns null.
+    return screenSlotExists(controller, kContainerCollection, 0);
 }
 
 // Is the piece the module expects still shown in that armor slot? The armor
@@ -383,7 +406,8 @@ void AutoArmorModule::onScreenState(const bedrocktools::events::ScreenStateEvent
 
 // A tap inside a screen is the player moving something by hand. The module does
 // not call into the game here either - it only notes the time, and stays quiet
-// for a moment afterwards.
+// for a moment afterwards. The only game-adjacent check allowed here is the
+// pure-read class name (objectClassName), which does not call any game function.
 void AutoArmorModule::onSlotSelected(const bedrocktools::events::ContainerSlotSelectedEvent& event) {
     if (!enabled || !event.controller || event.afterSelection) return;
     m_lastTouchAt = Clock::now();
@@ -398,9 +422,29 @@ void AutoArmorModule::onSlotSelected(const bedrocktools::events::ContainerSlotSe
     if (!ownCollection) return;
     if (m_active && m_controller == event.controller) return;
 
+    // Pure-read class name check (no game call) - if the class is readable and
+    // is clearly NOT an inventory screen, don't take over. If unreadable, allow
+    // the tap to take over and let step() do the full container/collection checks
+    // (which do call into the game but run from onUpdate, not from the click path).
+    const std::string className = shortClassName(objectClassName(event.controller));
+    if (!className.empty() && !isInventoryScreenClass(className)) {
+        // If class is readable and not inventory, it might still be a storage
+        // screen that also shows inventory_items at the bottom. Let step() decide
+        // via containerCollectionBound, but don't immediately take over here if
+        // we can tell it's not inventory. We keep the check conservative: only
+        // reject when class is known to be a storage screen? For now, we allow
+        // any class that is not inventory to still be checked in step(), because
+        // some builds may have unreadable or renamed classes.
+        // The container check in step() is the authoritative guard.
+    }
+
     if (m_active) endSession();
     m_controller = event.controller;
     m_active = true;
+    // Original behavior: tap on own inventory means it's inventory screen.
+    // We set inventoryScreen=true here, but step() still has container check
+    // at top that will abort if it's actually a chest screen. This preserves
+    // the fallback for builds where armor collection / class name unreadable.
     m_inventoryScreen = true;
     m_armorBound = true;
     m_stopped = false;
@@ -436,6 +480,19 @@ void AutoArmorModule::step() {
         return;
     }
 
+    // Safety: if at any point the screen binds container_items but NOT armor_items,
+    // it's a storage screen (chest, barrel, shulker, hopper, etc.) and AutoArmor
+    // must stop immediately. This handles the ChestStealer race where armor is
+    // stolen and AutoArmor would otherwise move it back into the chest.
+    // Note: crafting table binds BOTH container_items (3x3 grid) and armor_items,
+    // so we only abort when armor is NOT bound.
+    if (containerCollectionBound(m_controller) && !armorCollectionBound(m_controller)) {
+        logLine(ANDROID_LOG_WARN,
+                "AutoArmor: aborting - container_items bound without armor_items (storage screen)");
+        setStatus("not the inventory screen", "storage screen - aborting");
+        endSession();
+        return;
+    }
     // The first step of a session decides whether the screen is the one this
     // module acts on. Everything here is read-only. The screen gets a moment to
     // build itself first: its container bindings are not all there the instant
@@ -448,6 +505,18 @@ void AutoArmorModule::step() {
         const std::string className = shortClassName(objectClassName(m_controller));
         const bool classMatch = isInventoryScreenClass(className);
         const bool armorBound = armorCollectionBound(m_controller);
+        const bool containerBound = containerCollectionBound(m_controller);
+        // Storage screen: container bound but armor NOT bound (chest, barrel, etc.)
+        // Inventory: armor bound, container NOT bound.
+        // Crafting table: BOTH bound (crafting grid), should be allowed.
+        if (containerBound && !armorBound) {
+            logLine(ANDROID_LOG_WARN,
+                    "AutoArmor: screen ignored (class=%s) - container_items bound without armor_items (storage screen)",
+                    className.empty() ? "unreadable" : className.c_str());
+            setStatus("not the inventory screen", "storage screen - ignoring");
+            endSession();
+            return;
+        }
         if (!armorBound && !classMatch) {
             logLine(ANDROID_LOG_WARN, "AutoArmor: screen ignored (class=%s, armor-collection=%s)",
                     className.empty() ? "unreadable" : className.c_str(),
@@ -854,6 +923,16 @@ void AutoArmorModule::issueEquip(const Candidate& candidate, void* player, const
         setStatus("stopped", "this build has no quick-move");
         return;
     }
+    // Final safety: never quick-move from inventory when a storage container is open,
+    // otherwise the item goes into the chest instead of onto the player.
+    // Crafting table has container_items too but also armor_items, so allow it.
+    if (containerCollectionBound(m_controller) && !armorCollectionBound(m_controller)) {
+        logLine(ANDROID_LOG_WARN, "AutoArmor: refusing to equip - storage screen is open");
+        m_stopped = true;
+        setStatus("stopped", "storage screen is open");
+        endSession();
+        return;
+    }
 
     // Ask the screen where the piece is first: the module never hands the
     // game's auto-place a collection and index it has not just read back, and a
@@ -907,6 +986,13 @@ void AutoArmorModule::issueUnequip(const Candidate& candidate, const Snapshot& b
     if (!ContainerScreenController::available()) {
         m_stopped = true;
         setStatus("stopped", "this build has no quick-move");
+        return;
+    }
+    if (containerCollectionBound(m_controller) && !armorCollectionBound(m_controller)) {
+        logLine(ANDROID_LOG_WARN, "AutoArmor: refusing to unequip - storage screen is open");
+        m_stopped = true;
+        setStatus("stopped", "storage screen is open");
+        endSession();
         return;
     }
     if (!armorSlotShows(m_controller, index, candidate.wornName)) {

@@ -260,6 +260,11 @@ public:
     void loadConfig(const nlohmann::json& json) override;
     void saveConfig(nlohmann::json& json) override;
 
+    // Whether a chest/container session is currently active. Used by AutoArmor
+    // to avoid running while a container is open (otherwise a quick-move from
+    // inventory would put armor INTO the chest instead of equipping it).
+    bool isActive() const { return m_active; }
+
 private:
     using Clock = std::chrono::steady_clock;
     using TimePoint = Clock::time_point;
