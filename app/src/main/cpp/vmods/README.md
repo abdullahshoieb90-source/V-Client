@@ -22,7 +22,7 @@ game launch:
 | **AutoSprint** | Holds Minecraft's native sprint input for you, so you keep sprinting without holding the button. |
 | **ChestStealer** | Quick-moves items from an opened storage container (chest, barrel, shulker box, hopper, dispenser, dropper), with independently selectable **Blocks**, **Armor**, **Tools**, and **Other Items** types plus **Auto Close** and a move **Delay**. Armor can be narrowed down to the strongest piece of each slot (**Best Armor Only**) and to pieces that beat what you already wear (**Armor Upgrade Only**). |
 | **AutoArmor** | Equips the strongest armor piece of every slot from your own inventory screen, using the game's own quick-move - the call a shift-click makes, which routes a wearable item into the armor slot it belongs to. A worn piece it beats is taken off first (a quick-move never replaces an occupied armor slot). Every move is confirmed against the screen and the player's slots before it is made and verified afterwards. Pieces in the inventory **and in the hotbar** are equipped; which collection of the screen holds a piece is asked of the screen itself. Move **Delay**, **Swap Worn Armor** (only fill empty slots when off), **Keep Elytra** and **Debug Log**; the module also draws its state and its last action on the HUD while **Debug Log** is on. |
-| **AutoTotem** | Keeps a totem of undying in your **offhand** - the slot a totem works from - while the inventory screen is open. It puts the freshest totem of your inventory there when the offhand is empty, and swaps a damaged worn totem for a fresher one carried. The totem is taken up with the game's own slot tap (the notification the launcher already hooks, plus the press handler beside it) and put down with the handler the game places items with, found in the same vtable - the tap alone takes an item but never puts one down. Every attempt is verified against the slots before and after it, and the entry that worked is remembered: an attempt that does nothing moves on to the next handler or candidate slot, and anything unexpected stops the sequence with the change written out instead of guessing. A pristine totem already there is left alone, and anything else in the offhand (a shield, arrows, a map) is left alone and reported unless **Clear Offhand** is on. Move **Delay**, **Swap Worn Totem**, **Clear Offhand** and **Debug Log**; the module also draws its state and its last action on the HUD while **Debug Log** is on, just below AutoArmor's own status line. |
+| **AutoTotem** | Keeps a totem of undying in your **offhand** - the slot a totem works from - while the inventory screen is open. It puts the freshest totem of your inventory there when the offhand is empty, and swaps a damaged worn totem for a fresher one carried. The totem is taken up with the game's own slot tap (the select notification the launcher already hooks, plus the press half beside it) and put down with the handler the vanilla slot button drives - the take/place handler the game's own class declares, called with the button's own `allItems` argument, and reached through the same vtable. Every attempt is verified against the slots before and after it, and the entry that worked is remembered: an attempt that does nothing moves on to the next handler or candidate slot, and anything unexpected stops the sequence with the change written out instead of guessing. A pristine totem already there is left alone, and anything else in the offhand (a shield, arrows, a map) is left alone and reported unless **Clear Offhand** is on. Move **Delay**, **Swap Worn Totem**, **Clear Offhand** and **Debug Log**; the module also draws its state and its last action on the HUD while **Debug Log** is on, just below AutoArmor's own status line. |
 
 ## Provenance
 
@@ -212,43 +212,42 @@ already exist here:
     picks the destination itself, and it does not pick the offhand: a totem
     quick-moved out of the inventory is routed to an inventory slot, which is
     what the first version of this module did and why a totem never arrived.
-  - Instead the module **takes the item up with a tap and puts it down with the
-    select half of a tap**, both from the game's own class:
+  - Instead the module **takes the item up with a tap of the game's own and puts
+    it down with the game's own take/place handler**, both from the class every
+    container screen of the game is built on:
 
-        ContainerScreenController::_onContainerSlotSelected(collection, index)
-        ContainerScreenController::_onContainerSlotPressed(collection, index)
+        ui::ViewRequest _onContainerSlotSelected(collection, index)   // the tap (select half)
+        ui::ViewRequest _onContainerSlotPressed (collection, index)   // the tap (press half)
+        int  _handleTakePlace(collection, index, bool allItems)       // take the slot's item, or put
+        void _handlePlaceAll (collection, index)                      // put the whole stack down
+        void _handlePlaceOne (collection, index)                      // put one item down
+        void _handleTakeHalf (collection, index)                      // take half the slot
 
-    A tap runs the first two, in that order. The select half is the one the
-    launcher hooks to see the player tap a slot, so its signature is proven on
-    the builds the launcher runs on; the press half sits right after it in the
-    class. Calling the select half with an empty cursor takes nothing up, which
-    is what the first version of this module did - the totem never left the
-    inventory - and calling the pair is what takes an item up.
+    `_handleTakePlace` is the action behind the vanilla slot button, which is
+    named for exactly what it does on one slot:
 
-    Once the totem is on the cursor the two halves do different things: **the
-    select half puts an item down, the press half takes one up**. Running the
-    whole pair on the offhand slot therefore put the totem down and picked it
-    straight back up, which on a device looks exactly like the module grabbing
-    the totem and never wearing it. So the pick-up - which ends with the item on
-    the cursor - is made with the pair, and the put-down with the select half
-    alone.
+        "button.menu_select"           -> "button.container_take_all_place_all"
+        "button.menu_secondary_select" -> "button.container_take_half_place_one"
 
-    Three ways to put the item down are tried in turn, cheapest first: the
-    select half, then the handlers the game's own class places items with, then
-    the whole tap. The handlers are
+    take the slot's item when the screen's cursor is empty, put the cursor's item
+    into the slot when it is not. It takes the button's own `allItems` argument,
+    and it must be given it: called with a stale register the handler is told a
+    button it did not expect and puts nothing down. That is what an earlier
+    version of this module did - the totem was picked up and never placed.
 
-        ContainerScreenController::_handlePlaceAll(collection, index)
-        ContainerScreenController::_handlePlaceOne(collection, index)
-        ContainerScreenController::_handleTakePlace(collection, index, allItems),
+    A tap is the select half, then the press half: calling the select half alone
+    with an empty cursor takes nothing up (the first version of the module), and
+    the pair is what takes the item up. The pick-up is that pair; the put-down is
+    the take/place handler.
 
-    none of which has a signature in the launcher's table either, so they are
-    found the way the press half is: from the resolved select half, by walking
-    its vtable. The game's class declares its slot handlers together, so the
-    press half is the entry right after the resolved one and the place handlers
-    are the family just before it:
+    None of these calls has a signature in the launcher's table, so they are
+    found from the one that does: the game's class declares its slot handlers
+    together, so the press half is the entry right after the resolved tap
+    notification and the take/place family is a fixed number of entries before
+    it:
 
         1.20.51 class layout                current class layout
-        -12 _isStillValid                   -12 _handleTakeHalf
+        -12 _isStillValid                   -12 _handleTakeHalf   <- half / one
         -11 _handlePlaceAll   <- a stack    -11 _handlePlaceAll   <- a stack
         -10 _handlePlaceOne   <- one item   -10 _handlePlaceOne   <- one item
          -9 _handleSelectSlot                 -9 _handleTakePlace <- takes or places
@@ -257,12 +256,13 @@ already exist here:
 
     Every candidate is checked to be aligned code inside the game library before
     it is ever called, an item is only ever put into a slot the screen has just
-    said is empty or holds the same item, and the slots are read back after each
-    attempt - so a build laid out differently costs a step, not a wrong move.
-    The entry that worked is remembered for the rest of the session and the log
-    says which one it was. Nothing below the slot handlers is ever called: two
-    entries further down sit the item getters and the button descriptions, which
-    a call of this shape would misuse.
+    said is empty or holds the same item, a slot handler is never called with a
+    collection this screen does not bind, and the slots are read back after every
+    one of them - so a build laid out differently costs a step, not a wrong move.
+    The call that worked is remembered for the rest of the session, with the
+    argument it worked with, and the log says which one it was. Nothing below the
+    slot handlers is ever called: two entries further down sit the item getters
+    and the button descriptions, which a call of this shape would misuse.
 
   What is moved:
 

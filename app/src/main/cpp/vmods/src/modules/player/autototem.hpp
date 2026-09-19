@@ -216,8 +216,10 @@ private:
         std::size_t nextAttempt = 0;
         std::size_t rollbackAttempt = 0;
         // The handler the pending put-down went through, as a distance from the
-        // tap notification; 0 when the pending attempt was not a handler.
+        // tap notification, and the argument it was called with; 0 when the
+        // pending attempt was not a handler.
         int handlerOffset = 0;
+        bool handlerAll = true;
     };
 
     // Why no move is due. What is not a failure says so on the status line,
@@ -300,6 +302,24 @@ private:
 
     // --- Carrying a move out ------------------------------------------------
 
+    // The ways an item is put down on one slot, in the order they are tried.
+    enum class PlaceMethod {
+        Select,  // the select half of a tap, on its own
+        Handler, // one of the game's take/place handlers, `offset` before the tap notification
+        Tap,     // the whole tap: the select half and the press half
+    };
+
+    // One attempt of the put-down ladder.
+    struct PlaceCall {
+        PlaceMethod method = PlaceMethod::Handler;
+        // The handler's distance from the tap notification, for Handler.
+        int offset = 0;
+        // The handler's own last argument: the whole stack (the half of the
+        // vanilla slot button called "take all / place all") or one item.
+        bool allItems = true;
+    };
+
+
     // Issues the tap that starts the sequence (the pick-up) and remembers what
     // to check on the next step.
     void startMove(Move::Kind kind, std::string itemName, const Slot& source,
@@ -314,22 +334,14 @@ private:
     // what puts the item down, and it is the one call in the ladder that needs
     // no lookup: the launcher resolves it by signature.
     void selectSlot(const Slot& slot, const char* what);
-    // Runs one put-down through a slot handler of the game's own - the entry the
-    // game places items with, `offset` vtable slots before the tap notification.
-    void callSlotHandler(const Slot& slot, int offset, const char* what);
+    // Runs one attempt through a slot handler of the game's own - the entry
+    // `call.offset` vtable slots before the tap notification, with the game's
+    // own `allItems` argument.
+    void callSlotHandler(const Slot& slot, const PlaceCall& call, const char* what);
 
-    // The ways an item is put down on one slot, in the order they are tried.
-    enum class PlaceMethod {
-        Select,  // the select half of a tap, on its own
-        Handler, // one of the game's place handlers, `offset` before the tap notification
-        Tap,     // the whole tap: the select half and the press half
-    };
     // Which attempt of the ladder attempt number `attempt` is, or false when the
     // slot has had every attempt there is.
-    bool placeStep(std::size_t attempt, PlaceMethod& method, int& offset) const;
-    // The put-down handler to try as attempt number `attempt` on one slot, or 0
-    // when the handlers are used up.
-    int nextPlaceOffset(std::size_t attempt) const;
+    bool placeStep(std::size_t attempt, PlaceCall& call) const;
     // Makes one put-down attempt on a slot and arms the check that judges it.
     // False when there is no attempt left for that slot.
     bool placeAttempt(const Slot& slot, std::size_t attempt, Move::Judging judging,
@@ -402,9 +414,11 @@ private:
     // first time a tap is made on this screen.
     std::uintptr_t m_pressHandler = 0;
     // The put-down handler that put an item down on this build, as a distance
-    // from the tap notification; 0 until one has been found. It is a fact about
-    // the build, not about the screen, so it is kept across sessions.
+    // from the tap notification and with the argument it worked with; 0 until
+    // one has been found. It is a fact about the build, not about the screen, so
+    // it is kept across sessions.
     int m_placeOffset = 0;
+    bool m_placeAll = true;
     // The collection names the player's own taps named on this screen: the
     // offhand slot of a build that calls it something else is learned from one.
     std::vector<std::string> m_tappedCollections;
