@@ -369,21 +369,31 @@ public class BaseActivity extends AppCompatActivity {
 
         PersonalizationManager pm = new PersonalizationManager(this);
         int accent = pm.getAccentColor();
+        if (accent == 0) accent = getColor(R.color.primary);
+        float density = getResources().getDisplayMetrics().density;
 
         for (int id : tabIds) {
             TextView tab = findViewById(id);
             if (tab == null) continue;
-            int color;
             if (id == activeTabId) {
-                color = accent != 0 ? accent : getResources().getColor(R.color.on_surface, getTheme());
-                tab.setTextColor(color);
+                tab.setTextColor(Color.WHITE);
                 tab.setTypeface(tab.getTypeface(), android.graphics.Typeface.BOLD);
+                TextViewCompat.setCompoundDrawableTintList(tab, ColorStateList.valueOf(Color.WHITE));
+                android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+                bg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+                bg.setColor(accent);
+                bg.setCornerRadius(18 * density);
+                tab.setBackground(bg);
+                tab.setPadding((int)(14*density), 0, (int)(14*density), 0);
+                tab.setElevation(1 * density);
             } else {
-                color = getResources().getColor(R.color.text_secondary, getTheme());
+                int color = getResources().getColor(R.color.text_secondary, getTheme());
                 tab.setTextColor(color);
                 tab.setTypeface(tab.getTypeface(), android.graphics.Typeface.NORMAL);
+                TextViewCompat.setCompoundDrawableTintList(tab, ColorStateList.valueOf(color));
+                tab.setBackgroundResource(android.R.color.transparent);
+                tab.setElevation(0);
             }
-            TextViewCompat.setCompoundDrawableTintList(tab, ColorStateList.valueOf(color));
         }
     }
 

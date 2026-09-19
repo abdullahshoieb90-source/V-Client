@@ -1,17 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:background="@color/background">
+
+    <View
+        android:layout_width="420dp"
+        android:layout_height="420dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="-140dp"
+        android:layout_marginEnd="-120dp"
+        android:alpha="0.35"
+        android:background="@drawable/bg_logo_glow" />
 
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:fillViewport="true"
-        android:scrollbars="none"
-        android:overScrollMode="never">
+        android:overScrollMode="never"
+        android:scrollbars="none">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -19,127 +28,193 @@
             android:orientation="vertical"
             android:paddingStart="20dp"
             android:paddingEnd="20dp"
-            android:paddingTop="14dp"
-            android:paddingBottom="20dp">
+            android:paddingTop="18dp"
+            android:paddingBottom="24dp">
 
-            <TextView
-                android:id="@+id/settings_title"
-                android:layout_width="wrap_content"
+            <!-- Header -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/settings_title"
-                android:fontFamily="@font/misans"
-                android:textColor="@color/on_surface"
-                android:textSize="22sp"
-                android:textStyle="bold" />
+                android:background="@drawable/bg_hero_panel"
+                android:elevation="3dp"
+                android:orientation="vertical"
+                android:padding="20dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/settings_subtitle"
-                android:fontFamily="@font/misans"
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-            <!-- Section tabs -->
-            <HorizontalScrollView
+                    <FrameLayout
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_icon_tile_accent">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_settings"
+                            app:tint="@color/primary" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/settings_title"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/misans"
+                            android:letterSpacing="-0.02"
+                            android:text="@string/settings_title"
+                            android:textColor="@color/on_surface"
+                            android:textSize="24sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:fontFamily="@font/misans"
+                            android:text="@string/settings_subtitle"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11.5sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="26dp"
+                        android:background="@drawable/bg_tip_chip"
+                        android:fontFamily="@font/misans"
+                        android:gravity="center"
+                        android:letterSpacing="0.06"
+                        android:paddingHorizontal="10dp"
+                        android:text="CONFIGURE"
+                        android:textAllCaps="true"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="9sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Premium segmented tabs — pill container -->
+            <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                android:scrollbars="none"
-                android:overScrollMode="never">
+                android:background="@drawable/bg_card"
+                android:elevation="2dp"
+                android:padding="6dp">
 
-                <LinearLayout
-                    android:id="@+id/tab_container"
-                    android:layout_width="wrap_content"
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal">
+                    android:overScrollMode="never"
+                    android:scrollbars="none">
 
-                    <TextView
-                        android:id="@+id/tab_basic"
+                    <LinearLayout
+                        android:id="@+id/tab_container"
                         android:layout_width="wrap_content"
-                        android:layout_height="34dp"
-                        android:paddingHorizontal="18dp"
-                        android:gravity="center"
-                        android:text="@string/settings_tab_basic"
-                        android:fontFamily="@font/misans"
-                        android:textColor="@color/on_primary"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        android:background="@drawable/bg_tab_selected"
-                        android:clickable="true"
-                        android:focusable="true" />
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/tab_personalize"
-                        android:layout_width="wrap_content"
-                        android:layout_height="34dp"
-                        android:layout_marginStart="8dp"
-                        android:paddingHorizontal="18dp"
-                        android:gravity="center"
-                        android:text="@string/settings_tab_personalize"
-                        android:fontFamily="@font/misans"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp"
-                        android:background="@drawable/bg_tab_unselected"
-                        android:clickable="true"
-                        android:focusable="true" />
+                        <TextView
+                            android:id="@+id/tab_basic"
+                            android:layout_width="wrap_content"
+                            android:layout_height="38dp"
+                            android:background="@drawable/bg_tab_selected"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="@font/misans"
+                            android:gravity="center"
+                            android:paddingHorizontal="18dp"
+                            android:text="@string/settings_tab_basic"
+                            android:textColor="@color/on_primary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/tab_updates"
-                        android:layout_width="wrap_content"
-                        android:layout_height="34dp"
-                        android:layout_marginStart="8dp"
-                        android:paddingHorizontal="18dp"
-                        android:gravity="center"
-                        android:text="@string/settings_tab_updates"
-                        android:fontFamily="@font/misans"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp"
-                        android:background="@drawable/bg_tab_unselected"
-                        android:clickable="true"
-                        android:focusable="true" />
+                        <TextView
+                            android:id="@+id/tab_personalize"
+                            android:layout_width="wrap_content"
+                            android:layout_height="38dp"
+                            android:layout_marginStart="6dp"
+                            android:background="@drawable/bg_tab_unselected"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="@font/misans"
+                            android:gravity="center"
+                            android:paddingHorizontal="18dp"
+                            android:text="@string/settings_tab_personalize"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/tab_about"
-                        android:layout_width="wrap_content"
-                        android:layout_height="34dp"
-                        android:layout_marginStart="8dp"
-                        android:paddingHorizontal="18dp"
-                        android:gravity="center"
-                        android:text="@string/settings_tab_about"
-                        android:fontFamily="@font/misans"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp"
-                        android:background="@drawable/bg_tab_unselected"
-                        android:clickable="true"
-                        android:focusable="true" />
+                        <TextView
+                            android:id="@+id/tab_updates"
+                            android:layout_width="wrap_content"
+                            android:layout_height="38dp"
+                            android:layout_marginStart="6dp"
+                            android:background="@drawable/bg_tab_unselected"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="@font/misans"
+                            android:gravity="center"
+                            android:paddingHorizontal="18dp"
+                            android:text="@string/settings_tab_updates"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/tab_migration"
-                        android:layout_width="wrap_content"
-                        android:layout_height="34dp"
-                        android:layout_marginStart="8dp"
-                        android:paddingHorizontal="18dp"
-                        android:gravity="center"
-                        android:text="@string/settings_tab_migration"
-                        android:fontFamily="@font/misans"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp"
-                        android:background="@drawable/bg_tab_unselected"
-                        android:clickable="true"
-                        android:focusable="true" />
+                        <TextView
+                            android:id="@+id/tab_about"
+                            android:layout_width="wrap_content"
+                            android:layout_height="38dp"
+                            android:layout_marginStart="6dp"
+                            android:background="@drawable/bg_tab_unselected"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="@font/misans"
+                            android:gravity="center"
+                            android:paddingHorizontal="18dp"
+                            android:text="@string/settings_tab_about"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
 
-                </LinearLayout>
-            </HorizontalScrollView>
+                        <TextView
+                            android:id="@+id/tab_migration"
+                            android:layout_width="wrap_content"
+                            android:layout_height="38dp"
+                            android:layout_marginStart="6dp"
+                            android:background="@drawable/bg_tab_unselected"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="@font/misans"
+                            android:gravity="center"
+                            android:paddingHorizontal="18dp"
+                            android:text="@string/settings_tab_migration"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </HorizontalScrollView>
+            </FrameLayout>
 
             <FrameLayout
                 android:id="@+id/settings_content"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp">
+                android:layout_marginTop="14dp">
 
-                <!-- ═══════════════ BASIC ═══════════════ -->
+                <!-- ═══ BASIC ═══ -->
                 <LinearLayout
                     android:id="@+id/section_basic"
                     android:layout_width="match_parent"
@@ -151,11 +226,12 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_card"
+                        android:elevation="2dp"
                         android:orientation="vertical"
-                        android:paddingStart="18dp"
-                        android:paddingEnd="18dp"
-                        android:paddingTop="6dp"
-                        android:paddingBottom="6dp">
+                        android:paddingStart="20dp"
+                        android:paddingEnd="20dp"
+                        android:paddingTop="8dp"
+                        android:paddingBottom="8dp">
 
                         <!-- Language -->
                         <LinearLayout
@@ -163,37 +239,37 @@
                             android:layout_height="wrap_content"
                             android:gravity="center_vertical"
                             android:orientation="horizontal"
-                            android:paddingVertical="12dp">
+                            android:paddingVertical="14dp">
 
                             <FrameLayout
-                                android:layout_width="34dp"
-                                android:layout_height="34dp"
-                                android:background="@drawable/bg_icon_tile">
+                                android:layout_width="38dp"
+                                android:layout_height="38dp"
+                                android:background="@drawable/bg_icon_tile_accent">
 
                                 <ImageView
-                                    android:layout_width="18dp"
-                                    android:layout_height="18dp"
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
                                     android:layout_gravity="center"
+                                    android:contentDescription="@null"
                                     android:src="@drawable/ic_internet"
-                                    app:tint="@color/primary"
-                                    android:contentDescription="@null" />
+                                    app:tint="@color/primary" />
                             </FrameLayout>
 
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:layout_marginStart="12dp"
                                 android:layout_marginEnd="8dp"
+                                android:layout_marginStart="14dp"
+                                android:layout_weight="1"
                                 android:orientation="vertical">
 
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="@string/language"
                                     android:fontFamily="@font/misans"
+                                    android:text="@string/language"
                                     android:textColor="@color/on_surface"
-                                    android:textSize="14sp"
+                                    android:textSize="14.5sp"
                                     android:textStyle="bold" />
 
                                 <TextView
@@ -209,15 +285,15 @@
                             <Spinner
                                 android:id="@+id/language_spinner"
                                 android:layout_width="wrap_content"
-                                android:layout_height="38dp"
-                                android:minWidth="130dp"
-                                android:background="@drawable/bg_spinner_outline" />
+                                android:layout_height="40dp"
+                                android:background="@drawable/bg_spinner_outline"
+                                android:minWidth="136dp" />
                         </LinearLayout>
 
                         <View
                             android:layout_width="match_parent"
                             android:layout_height="1dp"
-                            android:layout_marginStart="46dp"
+                            android:layout_marginStart="52dp"
                             android:background="@color/divider" />
 
                         <!-- Logcat overlay -->
@@ -226,32 +302,46 @@
                             android:layout_height="wrap_content"
                             android:gravity="center_vertical"
                             android:orientation="horizontal"
-                            android:paddingVertical="12dp">
+                            android:paddingVertical="14dp">
 
                             <FrameLayout
-                                android:layout_width="34dp"
-                                android:layout_height="34dp"
+                                android:layout_width="38dp"
+                                android:layout_height="38dp"
                                 android:background="@drawable/bg_icon_tile">
 
                                 <ImageView
-                                    android:layout_width="18dp"
-                                    android:layout_height="18dp"
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
                                     android:layout_gravity="center"
+                                    android:contentDescription="@null"
                                     android:src="@drawable/ic_logs"
-                                    app:tint="@color/primary"
-                                    android:contentDescription="@null" />
+                                    app:tint="@color/on_surface_variant" />
                             </FrameLayout>
 
-                            <TextView
+                            <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
+                                android:layout_marginStart="14dp"
                                 android:layout_weight="1"
-                                android:layout_marginStart="12dp"
-                                android:text="@string/show_logcat_overlay"
-                                android:fontFamily="@font/misans"
-                                android:textColor="@color/on_surface"
-                                android:textSize="14sp"
-                                android:textStyle="bold" />
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/misans"
+                                    android:text="@string/show_logcat_overlay"
+                                    android:textColor="@color/on_surface"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/misans"
+                                    android:text="Debug overlay on screen"
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="10.5sp" />
+                            </LinearLayout>
 
                             <com.google.android.material.switchmaterial.SwitchMaterial
                                 android:id="@+id/switch_logcat"
@@ -264,7 +354,7 @@
                         <View
                             android:layout_width="match_parent"
                             android:layout_height="1dp"
-                            android:layout_marginStart="46dp"
+                            android:layout_marginStart="52dp"
                             android:background="@color/divider" />
 
                         <!-- Foreground service -->
@@ -273,28 +363,28 @@
                             android:layout_height="wrap_content"
                             android:gravity="center_vertical"
                             android:orientation="horizontal"
-                            android:paddingVertical="12dp">
+                            android:paddingVertical="14dp">
 
                             <FrameLayout
-                                android:layout_width="34dp"
-                                android:layout_height="34dp"
+                                android:layout_width="38dp"
+                                android:layout_height="38dp"
                                 android:background="@drawable/bg_icon_tile">
 
                                 <ImageView
-                                    android:layout_width="18dp"
-                                    android:layout_height="18dp"
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
                                     android:layout_gravity="center"
+                                    android:contentDescription="@null"
                                     android:src="@drawable/ic_notifications"
-                                    app:tint="@color/primary"
-                                    android:contentDescription="@null" />
+                                    app:tint="@color/on_surface_variant" />
                             </FrameLayout>
 
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:layout_marginStart="12dp"
                                 android:layout_marginEnd="8dp"
+                                android:layout_marginStart="14dp"
+                                android:layout_weight="1"
                                 android:orientation="vertical">
 
                                 <TextView
@@ -318,8 +408,11 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="4dp"
+                                    android:layout_marginTop="6dp"
+                                    android:background="@drawable/bg_tip_chip"
                                     android:fontFamily="@font/misans"
+                                    android:paddingHorizontal="8dp"
+                                    android:paddingVertical="4dp"
                                     android:text="@string/foreground_service_warning"
                                     android:textColor="@color/warning_amber"
                                     android:textSize="10sp" />
@@ -336,7 +429,7 @@
                         <View
                             android:layout_width="match_parent"
                             android:layout_height="1dp"
-                            android:layout_marginStart="46dp"
+                            android:layout_marginStart="52dp"
                             android:background="@color/divider" />
 
                         <!-- Crash upload -->
@@ -345,32 +438,46 @@
                             android:layout_height="wrap_content"
                             android:gravity="center_vertical"
                             android:orientation="horizontal"
-                            android:paddingVertical="12dp">
+                            android:paddingVertical="14dp">
 
                             <FrameLayout
-                                android:layout_width="34dp"
-                                android:layout_height="34dp"
+                                android:layout_width="38dp"
+                                android:layout_height="38dp"
                                 android:background="@drawable/bg_icon_tile">
 
                                 <ImageView
-                                    android:layout_width="18dp"
-                                    android:layout_height="18dp"
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
                                     android:layout_gravity="center"
+                                    android:contentDescription="@null"
                                     android:src="@drawable/ic_upload"
-                                    app:tint="@color/primary"
-                                    android:contentDescription="@null" />
+                                    app:tint="@color/on_surface_variant" />
                             </FrameLayout>
 
-                            <TextView
+                            <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
+                                android:layout_marginStart="14dp"
                                 android:layout_weight="1"
-                                android:layout_marginStart="12dp"
-                                android:text="@string/crash_upload"
-                                android:fontFamily="@font/misans"
-                                android:textColor="@color/on_surface"
-                                android:textSize="14sp"
-                                android:textStyle="bold" />
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/misans"
+                                    android:text="@string/crash_upload"
+                                    android:textColor="@color/on_surface"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/misans"
+                                    android:text="Help improve V Client"
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="10.5sp" />
+                            </LinearLayout>
 
                             <com.google.android.material.switchmaterial.SwitchMaterial
                                 android:id="@+id/switch_crash_upload"
@@ -383,7 +490,7 @@
                         <View
                             android:layout_width="match_parent"
                             android:layout_height="1dp"
-                            android:layout_marginStart="46dp"
+                            android:layout_marginStart="52dp"
                             android:background="@color/divider" />
 
                         <!-- Managed login -->
@@ -392,32 +499,46 @@
                             android:layout_height="wrap_content"
                             android:gravity="center_vertical"
                             android:orientation="horizontal"
-                            android:paddingVertical="12dp">
+                            android:paddingVertical="14dp">
 
                             <FrameLayout
-                                android:layout_width="34dp"
-                                android:layout_height="34dp"
-                                android:background="@drawable/bg_icon_tile">
+                                android:layout_width="38dp"
+                                android:layout_height="38dp"
+                                android:background="@drawable/bg_icon_tile_accent">
 
                                 <ImageView
-                                    android:layout_width="18dp"
-                                    android:layout_height="18dp"
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
                                     android:layout_gravity="center"
+                                    android:contentDescription="@null"
                                     android:src="@drawable/ic_qa_account"
-                                    app:tint="@color/primary"
-                                    android:contentDescription="@null" />
+                                    app:tint="@color/primary" />
                             </FrameLayout>
 
-                            <TextView
+                            <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
+                                android:layout_marginStart="14dp"
                                 android:layout_weight="1"
-                                android:layout_marginStart="12dp"
-                                android:text="@string/launcher_managed_mc_login"
-                                android:fontFamily="@font/misans"
-                                android:textColor="@color/on_surface"
-                                android:textSize="14sp"
-                                android:textStyle="bold" />
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/misans"
+                                    android:text="@string/launcher_managed_mc_login"
+                                    android:textColor="@color/on_surface"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/misans"
+                                    android:text="Single sign-on for Bedrock"
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="10.5sp" />
+                            </LinearLayout>
 
                             <com.google.android.material.switchmaterial.SwitchMaterial
                                 android:id="@+id/switch_managed_login"
@@ -429,7 +550,7 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- ═══════════════ PERSONALIZE ═══════════════ -->
+                <!-- ═══ PERSONALIZE ═══ -->
                 <LinearLayout
                     android:id="@+id/section_personalize"
                     android:layout_width="match_parent"
@@ -442,8 +563,9 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_card"
+                        android:elevation="2dp"
                         android:orientation="vertical"
-                        android:padding="18dp">
+                        android:padding="20dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -452,41 +574,41 @@
                             android:orientation="horizontal">
 
                             <FrameLayout
-                                android:layout_width="34dp"
-                                android:layout_height="34dp"
+                                android:layout_width="38dp"
+                                android:layout_height="38dp"
                                 android:background="@drawable/bg_icon_tile_accent">
 
                                 <ImageView
-                                    android:layout_width="18dp"
-                                    android:layout_height="18dp"
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
                                     android:layout_gravity="center"
+                                    android:contentDescription="@null"
                                     android:src="@drawable/ic_tshirt"
-                                    app:tint="@color/primary"
-                                    android:contentDescription="@null" />
+                                    app:tint="@color/primary" />
                             </FrameLayout>
 
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
+                                android:layout_marginStart="14dp"
                                 android:layout_weight="1"
-                                android:layout_marginStart="12dp"
                                 android:orientation="vertical">
 
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="@string/theme_title"
                                     android:fontFamily="@font/misans"
+                                    android:text="@string/theme_title"
                                     android:textColor="@color/on_surface"
-                                    android:textSize="14sp"
+                                    android:textSize="15sp"
                                     android:textStyle="bold" />
 
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:text="@string/settings_theme_desc"
                                     android:fontFamily="@font/misans"
+                                    android:text="@string/settings_theme_desc"
                                     android:textColor="@color/text_secondary"
                                     android:textSize="11sp" />
                             </LinearLayout>
@@ -495,8 +617,8 @@
                         <LinearLayout
                             android:id="@+id/theme_list"
                             android:layout_width="match_parent"
-                            android:layout_height="44dp"
-                            android:layout_marginTop="14dp"
+                            android:layout_height="52dp"
+                            android:layout_marginTop="16dp"
                             android:background="@drawable/bg_icon_tile"
                             android:orientation="horizontal"
                             android:padding="4dp">
@@ -506,27 +628,30 @@
                                 android:layout_width="0dp"
                                 android:layout_height="match_parent"
                                 android:layout_weight="1"
-                                android:gravity="center"
-                                android:orientation="horizontal"
                                 android:background="?attr/selectableItemBackground"
                                 android:clickable="true"
-                                android:focusable="true">
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:orientation="horizontal">
+
                                 <ImageView
                                     android:id="@+id/theme_icon_system"
                                     android:layout_width="16dp"
                                     android:layout_height="16dp"
+                                    android:contentDescription="@null"
                                     android:src="@drawable/ic_monitor"
-                                    app:tint="@color/text_secondary"
-                                    android:contentDescription="@null" />
+                                    app:tint="@color/text_secondary" />
+
                                 <TextView
                                     android:id="@+id/theme_text_system"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginStart="6dp"
-                                    android:text="@string/theme_follow_system"
+                                    android:layout_marginStart="7dp"
                                     android:fontFamily="@font/misans"
+                                    android:text="@string/theme_follow_system"
                                     android:textColor="@color/on_surface"
-                                    android:textSize="12sp" />
+                                    android:textSize="12sp"
+                                    android:textStyle="bold" />
                             </LinearLayout>
 
                             <View
@@ -540,25 +665,27 @@
                                 android:layout_width="0dp"
                                 android:layout_height="match_parent"
                                 android:layout_weight="1"
-                                android:gravity="center"
-                                android:orientation="horizontal"
                                 android:background="?attr/selectableItemBackground"
                                 android:clickable="true"
-                                android:focusable="true">
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:orientation="horizontal">
+
                                 <ImageView
                                     android:id="@+id/theme_icon_light"
                                     android:layout_width="16dp"
                                     android:layout_height="16dp"
+                                    android:contentDescription="@null"
                                     android:src="@drawable/ic_sun"
-                                    app:tint="@color/text_secondary"
-                                    android:contentDescription="@null" />
+                                    app:tint="@color/text_secondary" />
+
                                 <TextView
                                     android:id="@+id/theme_text_light"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginStart="6dp"
-                                    android:text="@string/theme_light"
+                                    android:layout_marginStart="7dp"
                                     android:fontFamily="@font/misans"
+                                    android:text="@string/theme_light"
                                     android:textColor="@color/on_surface"
                                     android:textSize="12sp" />
                             </LinearLayout>
@@ -574,25 +701,27 @@
                                 android:layout_width="0dp"
                                 android:layout_height="match_parent"
                                 android:layout_weight="1"
-                                android:gravity="center"
-                                android:orientation="horizontal"
                                 android:background="?attr/selectableItemBackground"
                                 android:clickable="true"
-                                android:focusable="true">
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:orientation="horizontal">
+
                                 <ImageView
                                     android:id="@+id/theme_icon_dark"
                                     android:layout_width="16dp"
                                     android:layout_height="16dp"
+                                    android:contentDescription="@null"
                                     android:src="@drawable/ic_moon"
-                                    app:tint="@color/text_secondary"
-                                    android:contentDescription="@null" />
+                                    app:tint="@color/text_secondary" />
+
                                 <TextView
                                     android:id="@+id/theme_text_dark"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginStart="6dp"
-                                    android:text="@string/theme_dark"
+                                    android:layout_marginStart="7dp"
                                     android:fontFamily="@font/misans"
+                                    android:text="@string/theme_dark"
                                     android:textColor="@color/on_surface"
                                     android:textSize="12sp" />
                             </LinearLayout>
@@ -603,10 +732,11 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="14dp"
                         android:background="@drawable/bg_card"
+                        android:elevation="2dp"
                         android:orientation="vertical"
-                        android:padding="18dp">
+                        android:padding="20dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -615,41 +745,41 @@
                             android:orientation="horizontal">
 
                             <FrameLayout
-                                android:layout_width="34dp"
-                                android:layout_height="34dp"
+                                android:layout_width="38dp"
+                                android:layout_height="38dp"
                                 android:background="@drawable/bg_icon_tile_accent">
 
                                 <ImageView
-                                    android:layout_width="18dp"
-                                    android:layout_height="18dp"
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
                                     android:layout_gravity="center"
+                                    android:contentDescription="@null"
                                     android:src="@drawable/ic_palette"
-                                    app:tint="@color/primary"
-                                    android:contentDescription="@null" />
+                                    app:tint="@color/primary" />
                             </FrameLayout>
 
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
+                                android:layout_marginStart="14dp"
                                 android:layout_weight="1"
-                                android:layout_marginStart="12dp"
                                 android:orientation="vertical">
 
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="@string/theme_color_title"
                                     android:fontFamily="@font/misans"
+                                    android:text="@string/theme_color_title"
                                     android:textColor="@color/on_surface"
-                                    android:textSize="14sp"
+                                    android:textSize="15sp"
                                     android:textStyle="bold" />
 
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:text="@string/theme_color_desc"
                                     android:fontFamily="@font/misans"
+                                    android:text="@string/theme_color_desc"
                                     android:textColor="@color/text_secondary"
                                     android:textSize="11sp" />
                             </LinearLayout>
@@ -658,21 +788,21 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="14dp"
-                            android:text="@string/preset_colors"
+                            android:layout_marginTop="18dp"
                             android:fontFamily="@font/misans"
+                            android:letterSpacing="0.08"
+                            android:text="@string/preset_colors"
+                            android:textAllCaps="true"
                             android:textColor="@color/text_secondary"
                             android:textSize="11sp"
-                            android:textStyle="bold"
-                            android:textAllCaps="true"
-                            android:letterSpacing="0.08" />
+                            android:textStyle="bold" />
 
                         <HorizontalScrollView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:scrollbars="none"
-                            android:overScrollMode="never">
+                            android:layout_marginTop="10dp"
+                            android:overScrollMode="never"
+                            android:scrollbars="none">
 
                             <LinearLayout
                                 android:id="@+id/color_preset_grid"
@@ -684,21 +814,21 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="14dp"
-                            android:text="@string/more_colors"
+                            android:layout_marginTop="18dp"
                             android:fontFamily="@font/misans"
+                            android:letterSpacing="0.08"
+                            android:text="@string/more_colors"
+                            android:textAllCaps="true"
                             android:textColor="@color/text_secondary"
                             android:textSize="11sp"
-                            android:textStyle="bold"
-                            android:textAllCaps="true"
-                            android:letterSpacing="0.08" />
+                            android:textStyle="bold" />
 
                         <HorizontalScrollView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:scrollbars="none"
-                            android:overScrollMode="never">
+                            android:layout_marginTop="10dp"
+                            android:overScrollMode="never"
+                            android:scrollbars="none">
 
                             <LinearLayout
                                 android:id="@+id/color_more_grid"
@@ -710,54 +840,55 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="16dp"
-                            android:text="@string/custom_color_hex_rgb"
+                            android:layout_marginTop="18dp"
                             android:fontFamily="@font/misans"
+                            android:letterSpacing="0.08"
+                            android:text="@string/custom_color_hex_rgb"
+                            android:textAllCaps="true"
                             android:textColor="@color/text_secondary"
                             android:textSize="11sp"
-                            android:textStyle="bold"
-                            android:textAllCaps="true"
-                            android:letterSpacing="0.08" />
+                            android:textStyle="bold" />
 
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:orientation="horizontal"
-                            android:gravity="center_vertical">
+                            android:layout_marginTop="10dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
                             <EditText
                                 android:id="@+id/input_custom_color"
                                 android:layout_width="0dp"
-                                android:layout_height="40dp"
+                                android:layout_height="42dp"
                                 android:layout_weight="1"
                                 android:background="@drawable/bg_spinner_outline"
-                                android:paddingHorizontal="12dp"
-                                android:hint="@string/custom_color_hint"
-                                android:textColorHint="@color/text_secondary"
                                 android:fontFamily="@font/misans"
-                                android:textSize="13sp"
-                                android:textColor="@color/on_surface" />
+                                android:hint="@string/custom_color_hint"
+                                android:paddingHorizontal="14dp"
+                                android:textColor="@color/on_surface"
+                                android:textColorHint="@color/text_secondary"
+                                android:textSize="13sp" />
 
                             <Button
                                 android:id="@+id/btn_apply_color"
                                 android:layout_width="wrap_content"
-                                android:layout_height="40dp"
-                                android:layout_marginStart="8dp"
-                                android:paddingHorizontal="20dp"
+                                android:layout_height="42dp"
+                                android:layout_marginStart="10dp"
+                                android:background="@drawable/bg_launch_button"
+                                android:elevation="1dp"
+                                android:fontFamily="@font/misans"
                                 android:insetTop="0dp"
                                 android:insetBottom="0dp"
                                 android:minWidth="0dp"
                                 android:minHeight="0dp"
+                                android:paddingHorizontal="22dp"
                                 android:stateListAnimator="@null"
-                                android:background="@drawable/bg_btn_launch"
-                                app:backgroundTint="@null"
                                 android:text="@string/apply"
                                 android:textAllCaps="false"
-                                android:fontFamily="@font/misans"
+                                android:textColor="@color/on_primary"
                                 android:textSize="12sp"
                                 android:textStyle="bold"
-                                android:textColor="@color/on_primary" />
+                                app:backgroundTint="@null" />
                         </LinearLayout>
                     </LinearLayout>
 
@@ -765,10 +896,11 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="14dp"
                         android:background="@drawable/bg_card"
+                        android:elevation="2dp"
                         android:orientation="vertical"
-                        android:padding="18dp">
+                        android:padding="20dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -777,41 +909,41 @@
                             android:orientation="horizontal">
 
                             <FrameLayout
-                                android:layout_width="34dp"
-                                android:layout_height="34dp"
+                                android:layout_width="38dp"
+                                android:layout_height="38dp"
                                 android:background="@drawable/bg_icon_tile_accent">
 
                                 <ImageView
-                                    android:layout_width="18dp"
-                                    android:layout_height="18dp"
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
                                     android:layout_gravity="center"
+                                    android:contentDescription="@null"
                                     android:src="@drawable/ic_photo"
-                                    app:tint="@color/primary"
-                                    android:contentDescription="@null" />
+                                    app:tint="@color/primary" />
                             </FrameLayout>
 
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
+                                android:layout_marginStart="14dp"
                                 android:layout_weight="1"
-                                android:layout_marginStart="12dp"
                                 android:orientation="vertical">
 
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="@string/bg_image_title"
                                     android:fontFamily="@font/misans"
+                                    android:text="@string/bg_image_title"
                                     android:textColor="@color/on_surface"
-                                    android:textSize="14sp"
+                                    android:textSize="15sp"
                                     android:textStyle="bold" />
 
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:text="@string/bg_image_desc"
                                     android:fontFamily="@font/misans"
+                                    android:text="@string/bg_image_desc"
                                     android:textColor="@color/text_secondary"
                                     android:textSize="11sp" />
                             </LinearLayout>
@@ -820,26 +952,26 @@
                         <androidx.cardview.widget.CardView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="14dp"
-                            app:cardCornerRadius="16dp"
-                            app:cardElevation="0dp"
-                            app:cardBackgroundColor="@color/tile_bg">
+                            android:layout_marginTop="16dp"
+                            app:cardBackgroundColor="@color/tile_bg"
+                            app:cardCornerRadius="18dp"
+                            app:cardElevation="0dp">
 
                             <ImageView
                                 android:id="@+id/bg_image_preview"
                                 android:layout_width="match_parent"
-                                android:layout_height="110dp"
+                                android:layout_height="124dp"
+                                android:contentDescription="@string/bg_image_title"
                                 android:scaleType="centerCrop"
                                 android:src="@mipmap/ic_launcher"
-                                android:visibility="visible"
-                                android:contentDescription="@string/bg_image_title" />
+                                android:visibility="visible" />
                         </androidx.cardview.widget.CardView>
 
                         <LinearLayout
                             android:id="@+id/bg_image_effect_controls"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="14dp"
+                            android:layout_marginTop="16dp"
                             android:orientation="vertical"
                             android:visibility="visible">
 
@@ -853,8 +985,8 @@
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
-                                    android:text="@string/bg_image_blur"
                                     android:fontFamily="@font/misans"
+                                    android:text="@string/bg_image_blur"
                                     android:textColor="@color/on_surface"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
@@ -863,8 +995,8 @@
                                     android:id="@+id/bg_image_blur_value"
                                     android:layout_width="56dp"
                                     android:layout_height="wrap_content"
-                                    android:gravity="end"
                                     android:fontFamily="@font/misans"
+                                    android:gravity="end"
                                     android:textColor="@color/text_secondary"
                                     android:textSize="12sp" />
                             </LinearLayout>
@@ -873,7 +1005,7 @@
                                 android:id="@+id/seek_bg_image_blur"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
+                                android:layout_marginTop="6dp"
                                 android:max="25"
                                 android:progress="0"
                                 android:progressTint="@color/primary"
@@ -882,7 +1014,7 @@
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="10dp"
+                                android:layout_marginTop="14dp"
                                 android:gravity="center_vertical"
                                 android:orientation="horizontal">
 
@@ -890,8 +1022,8 @@
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
-                                    android:text="@string/bg_image_brightness"
                                     android:fontFamily="@font/misans"
+                                    android:text="@string/bg_image_brightness"
                                     android:textColor="@color/on_surface"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
@@ -900,8 +1032,8 @@
                                     android:id="@+id/bg_image_brightness_value"
                                     android:layout_width="56dp"
                                     android:layout_height="wrap_content"
-                                    android:gravity="end"
                                     android:fontFamily="@font/misans"
+                                    android:gravity="end"
                                     android:textColor="@color/text_secondary"
                                     android:textSize="12sp" />
                             </LinearLayout>
@@ -910,9 +1042,9 @@
                                 android:id="@+id/seek_bg_image_brightness"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:min="1"
+                                android:layout_marginTop="6dp"
                                 android:max="150"
+                                android:min="1"
                                 android:progress="100"
                                 android:progressTint="@color/primary"
                                 android:thumbTint="@color/primary" />
@@ -921,7 +1053,7 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="14dp"
+                            android:layout_marginTop="16dp"
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
@@ -930,55 +1062,56 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="@string/bg_image_default_app_icon"
                                 android:fontFamily="@font/misans"
+                                android:text="@string/bg_image_default_app_icon"
                                 android:textColor="@color/text_secondary"
                                 android:textSize="11sp" />
 
                             <Button
                                 android:id="@+id/btn_clear_bg_image"
                                 android:layout_width="wrap_content"
-                                android:layout_height="34dp"
-                                android:minWidth="0dp"
-                                android:minHeight="0dp"
-                                android:paddingHorizontal="16dp"
+                                android:layout_height="38dp"
+                                android:layout_marginEnd="8dp"
+                                android:background="@drawable/bg_btn_soft"
+                                android:fontFamily="@font/misans"
                                 android:insetTop="0dp"
                                 android:insetBottom="0dp"
-                                android:layout_marginEnd="8dp"
+                                android:minWidth="0dp"
+                                android:minHeight="0dp"
+                                android:paddingHorizontal="18dp"
                                 android:stateListAnimator="@null"
-                                android:background="@drawable/bg_btn_soft"
-                                app:backgroundTint="@null"
                                 android:text="@string/clear"
-                                android:fontFamily="@font/misans"
+                                android:textAllCaps="false"
                                 android:textColor="@color/on_surface"
                                 android:textSize="11sp"
                                 android:textStyle="bold"
-                                android:textAllCaps="false"
-                                android:visibility="gone" />
+                                android:visibility="gone"
+                                app:backgroundTint="@null" />
 
                             <Button
                                 android:id="@+id/btn_select_bg_image"
                                 android:layout_width="wrap_content"
-                                android:layout_height="34dp"
-                                android:minWidth="0dp"
-                                android:minHeight="0dp"
-                                android:paddingHorizontal="16dp"
+                                android:layout_height="38dp"
+                                android:background="@drawable/bg_launch_button"
+                                android:elevation="1dp"
+                                android:fontFamily="@font/misans"
                                 android:insetTop="0dp"
                                 android:insetBottom="0dp"
+                                android:minWidth="0dp"
+                                android:minHeight="0dp"
+                                android:paddingHorizontal="18dp"
                                 android:stateListAnimator="@null"
-                                android:background="@drawable/bg_btn_launch"
-                                app:backgroundTint="@null"
                                 android:text="@string/select_image"
-                                android:fontFamily="@font/misans"
+                                android:textAllCaps="false"
                                 android:textColor="@color/on_primary"
                                 android:textSize="11sp"
                                 android:textStyle="bold"
-                                android:textAllCaps="false" />
+                                app:backgroundTint="@null" />
                         </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- ═══════════════ UPDATES ═══════════════ -->
+                <!-- ═══ UPDATES ═══ -->
                 <LinearLayout
                     android:id="@+id/section_updates"
                     android:layout_width="match_parent"
@@ -990,8 +1123,9 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_card"
+                        android:elevation="2dp"
                         android:orientation="vertical"
-                        android:padding="18dp">
+                        android:padding="20dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -1000,36 +1134,65 @@
                             android:orientation="horizontal">
 
                             <FrameLayout
-                                android:layout_width="34dp"
-                                android:layout_height="34dp"
+                                android:layout_width="38dp"
+                                android:layout_height="38dp"
                                 android:background="@drawable/bg_icon_tile_accent">
 
                                 <ImageView
-                                    android:layout_width="18dp"
-                                    android:layout_height="18dp"
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
                                     android:layout_gravity="center"
+                                    android:contentDescription="@null"
                                     android:src="@drawable/ic_download"
-                                    app:tint="@color/primary"
-                                    android:contentDescription="@null" />
+                                    app:tint="@color/primary" />
                             </FrameLayout>
 
-                            <TextView
-                                android:id="@+id/version_text"
+                            <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
+                                android:layout_marginStart="14dp"
                                 android:layout_weight="1"
-                                android:layout_marginStart="12dp"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/version_text"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/misans"
+                                    android:textColor="@color/on_surface"
+                                    android:textSize="15sp"
+                                    android:textStyle="bold"
+                                    tools:text="V Client 2.4.1" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/misans"
+                                    android:text="Latest stable channel"
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="24dp"
+                                android:background="@drawable/bg_tip_chip"
                                 android:fontFamily="@font/misans"
-                                android:textColor="@color/on_surface"
-                                android:textSize="14sp"
-                                android:textStyle="bold" />
+                                android:gravity="center"
+                                android:paddingHorizontal="10dp"
+                                android:text="UP TO DATE"
+                                android:textColor="@color/primary"
+                                android:textSize="9sp"
+                                android:textStyle="bold"
+                                android:letterSpacing="0.08"
+                                android:textAllCaps="true" />
                         </LinearLayout>
 
                         <View
                             android:layout_width="match_parent"
                             android:layout_height="1dp"
-                            android:layout_marginTop="14dp"
-                            android:layout_marginBottom="14dp"
+                            android:layout_marginBottom="16dp"
+                            android:layout_marginTop="16dp"
                             android:background="@color/divider" />
 
                         <LinearLayout
@@ -1039,31 +1202,31 @@
                             android:orientation="horizontal">
 
                             <FrameLayout
-                                android:layout_width="34dp"
-                                android:layout_height="34dp"
+                                android:layout_width="38dp"
+                                android:layout_height="38dp"
                                 android:background="@drawable/bg_icon_tile">
 
                                 <ImageView
-                                    android:layout_width="18dp"
-                                    android:layout_height="18dp"
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
                                     android:layout_gravity="center"
+                                    android:contentDescription="@null"
                                     android:src="@drawable/ic_modules"
-                                    app:tint="@color/on_surface_variant"
-                                    android:contentDescription="@null" />
+                                    app:tint="@color/on_surface_variant" />
                             </FrameLayout>
 
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
+                                android:layout_marginStart="14dp"
                                 android:layout_weight="1"
-                                android:layout_marginStart="12dp"
                                 android:orientation="vertical">
 
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="@string/preloader_sigs_title"
                                     android:fontFamily="@font/misans"
+                                    android:text="@string/preloader_sigs_title"
                                     android:textColor="@color/on_surface"
                                     android:textSize="14sp"
                                     android:textStyle="bold" />
@@ -1081,26 +1244,27 @@
                             <Button
                                 android:id="@+id/btn_update_preloader_sigs"
                                 android:layout_width="wrap_content"
-                                android:layout_height="38dp"
-                                android:paddingHorizontal="18dp"
+                                android:layout_height="42dp"
+                                android:background="@drawable/bg_launch_button"
+                                android:elevation="1dp"
+                                android:fontFamily="@font/misans"
                                 android:insetTop="0dp"
                                 android:insetBottom="0dp"
                                 android:minWidth="0dp"
                                 android:minHeight="0dp"
+                                android:paddingHorizontal="20dp"
                                 android:stateListAnimator="@null"
-                                android:background="@drawable/bg_btn_launch"
-                                app:backgroundTint="@null"
                                 android:text="@string/preloader_sigs_update"
-                                android:fontFamily="@font/misans"
+                                android:textAllCaps="false"
+                                android:textColor="@color/on_primary"
                                 android:textSize="12sp"
                                 android:textStyle="bold"
-                                android:textColor="@color/on_primary"
-                                android:textAllCaps="false" />
+                                app:backgroundTint="@null" />
                         </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- ═══════════════ ABOUT ═══════════════ -->
+                <!-- ═══ ABOUT ═══ -->
                 <LinearLayout
                     android:id="@+id/section_about"
                     android:layout_width="match_parent"
@@ -1112,61 +1276,91 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_card"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="18dp">
-
-                        <FrameLayout
-                            android:layout_width="34dp"
-                            android:layout_height="34dp"
-                            android:background="@drawable/bg_icon_tile">
-
-                            <ImageView
-                                android:layout_width="18dp"
-                                android:layout_height="18dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_info"
-                                app:tint="@color/on_surface_variant"
-                                android:contentDescription="@null" />
-                        </FrameLayout>
+                        android:elevation="2dp"
+                        android:orientation="vertical"
+                        android:padding="20dp">
 
                         <LinearLayout
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="12dp"
-                            android:orientation="vertical">
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/about_title"
-                                android:fontFamily="@font/misans"
-                                android:textColor="@color/on_surface"
-                                android:textSize="14sp"
-                                android:textStyle="bold" />
+                            <FrameLayout
+                                android:layout_width="38dp"
+                                android:layout_height="38dp"
+                                android:background="@drawable/bg_icon_tile_accent">
 
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="@string/copyright"
-                                android:fontFamily="@font/misans"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="11sp" />
+                                <ImageView
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
+                                    android:layout_gravity="center"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_leaf_logo" />
+                            </FrameLayout>
 
-                            <TextView
-                                android:layout_width="wrap_content"
+                            <LinearLayout
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:text="@string/font_license"
-                                android:fontFamily="@font/misans"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="11sp" />
+                                android:layout_marginStart="14dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/misans"
+                                    android:text="@string/app_name"
+                                    android:textColor="@color/on_surface"
+                                    android:textSize="16sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/misans"
+                                    android:text="@string/about_subtitle"
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
                         </LinearLayout>
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginTop="16dp"
+                            android:background="@color/divider" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:fontFamily="@font/misans"
+                            android:text="@string/copyright"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:fontFamily="@font/misans"
+                            android:text="@string/about_license_note"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:fontFamily="@font/misans"
+                            android:text="@string/font_license"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp" />
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- ═══════════════ MIGRATION ═══════════════ -->
+                <!-- ═══ MIGRATION ═══ -->
                 <LinearLayout
                     android:id="@+id/section_migration"
                     android:layout_width="match_parent"
@@ -1178,8 +1372,9 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_card"
+                        android:elevation="2dp"
                         android:orientation="vertical"
-                        android:padding="18dp">
+                        android:padding="20dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -1188,34 +1383,34 @@
                             android:orientation="horizontal">
 
                             <FrameLayout
-                                android:layout_width="34dp"
-                                android:layout_height="34dp"
+                                android:layout_width="38dp"
+                                android:layout_height="38dp"
                                 android:background="@drawable/bg_icon_tile_accent">
 
                                 <ImageView
-                                    android:layout_width="18dp"
-                                    android:layout_height="18dp"
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
                                     android:layout_gravity="center"
+                                    android:contentDescription="@null"
                                     android:src="@drawable/ic_transfer"
-                                    app:tint="@color/primary"
-                                    android:contentDescription="@null" />
+                                    app:tint="@color/primary" />
                             </FrameLayout>
 
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:layout_marginStart="12dp"
                                 android:layout_marginEnd="8dp"
+                                android:layout_marginStart="14dp"
+                                android:layout_weight="1"
                                 android:orientation="vertical">
 
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="@string/shared_storage_layout_title"
                                     android:fontFamily="@font/misans"
+                                    android:text="@string/shared_storage_layout_title"
                                     android:textColor="@color/on_surface"
-                                    android:textSize="14sp"
+                                    android:textSize="14.5sp"
                                     android:textStyle="bold" />
 
                                 <TextView
@@ -1223,8 +1418,8 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:text="@string/shared_storage_layout_desc"
                                     android:fontFamily="@font/misans"
+                                    android:text="@string/shared_storage_layout_desc"
                                     android:textColor="@color/text_secondary"
                                     android:textSize="11sp" />
                             </LinearLayout>
@@ -1242,10 +1437,10 @@
                             android:id="@+id/shared_storage_layout_status"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
+                            android:layout_marginTop="16dp"
                             android:background="@drawable/bg_status_box"
                             android:fontFamily="@font/misans"
-                            android:padding="12dp"
+                            android:padding="14dp"
                             android:textColor="@color/on_surface_variant"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -1253,26 +1448,27 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="14dp"
                         android:background="@drawable/bg_card"
+                        android:elevation="2dp"
                         android:orientation="vertical"
-                        android:padding="18dp">
+                        android:padding="20dp">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/migration_cleanup_title"
                             android:fontFamily="@font/misans"
+                            android:text="@string/migration_cleanup_title"
                             android:textColor="@color/on_surface"
-                            android:textSize="14sp"
+                            android:textSize="15sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="@string/migration_cleanup_desc"
+                            android:layout_marginTop="6dp"
                             android:fontFamily="@font/misans"
+                            android:text="@string/migration_cleanup_desc"
                             android:textColor="@color/text_secondary"
                             android:textSize="11sp" />
 
@@ -1280,10 +1476,10 @@
                             android:id="@+id/migration_cleanup_path"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
+                            android:layout_marginTop="16dp"
                             android:background="@drawable/bg_status_box"
                             android:fontFamily="@font/misans"
-                            android:padding="12dp"
+                            android:padding="14dp"
                             android:textColor="@color/on_surface_variant"
                             android:textSize="11sp" />
 
@@ -1299,27 +1495,25 @@
                         <Button
                             android:id="@+id/btn_cleanup_legacy_dir"
                             android:layout_width="wrap_content"
-                            android:layout_height="38dp"
-                            android:layout_marginTop="14dp"
-                            android:paddingHorizontal="20dp"
+                            android:layout_height="42dp"
+                            android:layout_marginTop="16dp"
+                            android:background="@drawable/bg_btn_danger"
+                            android:fontFamily="@font/misans"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:minWidth="0dp"
                             android:minHeight="0dp"
+                            android:paddingHorizontal="22dp"
                             android:stateListAnimator="@null"
-                            android:background="@drawable/bg_btn_danger"
-                            app:backgroundTint="@null"
                             android:text="@string/migration_cleanup_button"
-                            android:fontFamily="@font/misans"
+                            android:textAllCaps="false"
+                            android:textColor="@color/on_error"
                             android:textSize="12sp"
                             android:textStyle="bold"
-                            android:textColor="@color/on_error"
-                            android:textAllCaps="false" />
+                            app:backgroundTint="@null" />
                     </LinearLayout>
                 </LinearLayout>
-
             </FrameLayout>
-
         </LinearLayout>
     </ScrollView>
-</LinearLayout>
+</FrameLayout>

@@ -1,27 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Signature aurora panel: solid surface + diagonal light sweep + hairline stroke -->
+<!-- Premium hero · layered surface + aurora sweep + hairline + inner glow -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- base -->
     <item>
         <shape android:shape="rectangle">
             <solid android:color="@color/surface" />
-            <corners android:radius="24dp" />
+            <corners android:radius="28dp" />
         </shape>
     </item>
+    <!-- aurora diagonal sweep top-right -->
     <item>
         <shape android:shape="rectangle">
             <gradient
-                android:angle="315"
-                android:startColor="@color/aurora_1"
-                android:centerColor="#00000000"
-                android:endColor="@color/aurora_2" />
-            <corners android:radius="24dp" />
+                android:angle="135"
+                android:type="linear"
+                android:startColor="#1410B981"
+                android:centerColor="#090284C7"
+                android:endColor="#00000000" />
+            <corners android:radius="28dp" />
         </shape>
     </item>
+    <!-- left bottom subtle emerald haze -->
+    <item android:left="0dp" android:top="80dp" android:right="200dp" android:bottom="0dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="45"
+                android:startColor="#0E10B981"
+                android:endColor="#00000000" />
+            <corners android:radius="28dp" />
+        </shape>
+    </item>
+    <!-- grid dot pattern overlay (simulated via stroke dash is not used, keep subtle) -->
     <item>
         <shape android:shape="rectangle">
             <solid android:color="#00000000" />
-            <stroke android:width="1dp" android:color="@color/card_stroke" />
-            <corners android:radius="24dp" />
+            <stroke android:width="1.2dp" android:color="@color/hero_stroke" />
+            <corners android:radius="28dp" />
+        </shape>
+    </item>
+    <!-- inner top highlight -->
+    <item android:bottom="1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#00000000" />
+            <stroke android:width="0.6dp" android:color="#18FFFFFF" />
+            <corners android:radius="28dp" />
         </shape>
     </item>
 </layer-list>
