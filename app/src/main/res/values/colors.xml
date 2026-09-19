@@ -1,5 +1,5 @@
 <resources>
-    <!-- V Client · "Onyx & Aurora" design system -->
+    <!-- V Client · "Onyx & Aurora" — Premium 360° System -->
 
     <color name="primary">#059669</color>
     <color name="on_primary">#FFFFFF</color>
@@ -27,6 +27,7 @@
     <color name="background">#F1F4F9</color>
     <color name="surface">#FFFFFF</color>
     <color name="surface_variant">#E8EDF5</color>
+    <color name="surface_elevated">#FFFFFF</color>
     <color name="on_background">#0E1524</color>
     <color name="on_surface">#0E1524</color>
     <color name="on_surface_variant">#4A5B72</color>
@@ -60,18 +61,21 @@
     <color name="qa_icon_color">#0E1524</color>
     <color name="ic_launcher_adaptive_back">#059669</color>
 
+    <!-- Hero / launch premium tokens -->
+    <color name="hero_stroke">#E6EAF2</color>
+    <color name="hero_stroke_dark">#1C2A44</color>
+    <color name="hero_inner_glow">#0F10B981</color>
+    <color name="launch_chip_bg">#F0F7F2</color>
+    <color name="launch_tip_bg">#EEF6F0</color>
+    <color name="launch_tip_border">#DDEFE3</color>
+
     <!-- Minecraft Java Edition-style mod menu palette -->
-    <!-- Translucent dark overlay like the in-game menu background -->
     <color name="jme_scrim">#A5000000</color>
     <color name="jme_scrim_soft">#80000000</color>
-
-    <!-- Classic Java Edition panel colors (semi-transparent dark grey) -->
     <color name="jme_panel_bg">#CC0F0F0F</color>
     <color name="jme_panel_inset">#B3000000</color>
     <color name="jme_panel_top">#E6141414</color>
     <color name="jme_panel_slot">#8A000000</color>
-
-    <!-- "Button" face / border highlights used by Minecraft's widget textures -->
     <color name="jme_btn_face">#FF373737</color>
     <color name="jme_btn_face_hover">#FF4A4A4A</color>
     <color name="jme_btn_face_selected">#FF2E7D32</color>
@@ -79,60 +83,41 @@
     <color name="jme_btn_top">#FF8B8B8B</color>
     <color name="jme_btn_bottom">#FF1F1F1F</color>
     <color name="jme_btn_outline">#FF000000</color>
-
-    <!-- Title bar gradient -->
     <color name="jme_title_bg">#E61A1A1A</color>
     <color name="jme_title_highlight">#33FFFFFF</color>
     <color name="jme_title_shadow">#80000000</color>
-
-    <!-- Text colors used by the menu -->
     <color name="jme_text_white">#FFFFFFFF</color>
     <color name="jme_text_grey">#FFCFCFCF</color>
     <color name="jme_text_yellow">#FFFFE070</color>
     <color name="jme_text_dim">#FF808080</color>
     <color name="jme_text_green">#FF55FF55</color>
-
-    <!-- Accent (matches Minecraft's selected widget green) -->
     <color name="jme_accent">#FF55FF55</color>
     <color name="jme_accent_dark">#FF2E7D32</color>
     <color name="jme_accent_outline">#FF1F4F1F</color>
-
-    <!-- "Chunk" separator lines (1px white-with-shadow hairline) -->
     <color name="jme_hairline_top">#33FFFFFF</color>
     <color name="jme_hairline_bottom">#80000000</color>
-
-    <!-- Mod card colors (Java-style slot) -->
     <color name="jme_card_bg">#CC1A1A1A</color>
     <color name="jme_card_bg_enabled">#CC243F24</color>
     <color name="jme_card_border">#FF000000</color>
     <color name="jme_card_border_top">#66555555</color>
-
-    <!-- Tooltip background -->
     <color name="jme_tooltip_bg">#F0101010</color>
     <color name="jme_tooltip_border">#FF505050</color>
 
-    <!-- ============================================================ -->
-    <!-- Settings modules palette - "aurora glass" theme.             -->
-    <!-- A complete redesign: deep navy surfaces + teal-to-cyan       -->
-    <!-- gradient accents, rounded cards with soft strokes.           -->
-    <!-- ============================================================ -->
+    <!-- Settings modules palette - aurora glass -->
     <color name="settings_panel_bg">#F20B1120</color>
     <color name="settings_card_bg">#FF141E36</color>
     <color name="settings_card_bg_selected">#FF1B2E52</color>
     <color name="settings_card_bg_elevated">#FF1E3052</color>
     <color name="settings_icon_bg">#FF1E3052</color>
-
     <color name="settings_stroke">#FF2A3A5C</color>
     <color name="settings_stroke_soft">#FF223049</color>
     <color name="settings_track">#FF223049</color>
-
     <color name="settings_accent">#FF2DD4BF</color>
     <color name="settings_accent_dark">#FF0E7490</color>
     <color name="settings_accent_deep">#FF134E4A</color>
     <color name="settings_accent_soft">#332DD4BF</color>
     <color name="settings_accent_2">#FF38BDF8</color>
     <color name="settings_on_accent">#FF032B2E</color>
-
     <color name="settings_text">#FFEAF2FB</color>
     <color name="settings_text_dim">#FF93A7C4</color>
     <color name="settings_text_muted">#FF61718C</color>

@@ -1,5 +1,5 @@
 <resources>
-    <!-- V Client · "Onyx & Aurora" design system (dark) -->
+    <!-- V Client · "Onyx & Aurora" design system (dark) — Premium -->
 
     <color name="primary">#10B981</color>
     <color name="on_primary">#FFFFFF</color>
@@ -14,7 +14,6 @@
     <color name="on_tertiary">#04212B</color>
     <color name="external_mod_ad">#FFB74D</color>
 
-    <!-- Signature aurora gradient -->
     <color name="gradient_start">#34D399</color>
     <color name="gradient_end">#0EA5E9</color>
     <color name="aurora_1">#3810B981</color>
@@ -23,21 +22,19 @@
     <color name="error">#F87171</color>
     <color name="on_error">#1A0505</color>
 
-    <!-- Layered surfaces -->
     <color name="background">#070B12</color>
     <color name="surface">#101724</color>
     <color name="surface_variant">#1A2433</color>
+    <color name="surface_elevated">#161E2E</color>
     <color name="on_background">#E8EFF7</color>
     <color name="on_surface">#E8EFF7</color>
     <color name="on_surface_variant">#9DAFC6</color>
 
-    <!-- Hairlines & strokes -->
     <color name="outline">#26334A</color>
     <color name="divider">#182335</color>
     <color name="card_stroke">#1E2B3E</color>
     <color name="nav_bg">#0B111C</color>
 
-    <!-- Tiles, chips & badges -->
     <color name="tile_bg">#182335</color>
     <color name="tile_bg_accent">#0E2E24</color>
     <color name="badge_bg">#1A2433</color>
@@ -59,4 +56,10 @@
     <color name="text_secondary">#8FA1B8</color>
     <color name="qa_icon_color">#E8EFF7</color>
     <color name="ic_launcher_adaptive_back">#10B981</color>
+
+    <color name="hero_stroke">#1C2A44</color>
+    <color name="hero_inner_glow">#2810B981</color>
+    <color name="launch_chip_bg">#111E2E</color>
+    <color name="launch_tip_bg">#0E1E1A</color>
+    <color name="launch_tip_border">#1E3A2E</color>
 </resources>
