@@ -132,14 +132,6 @@ enum class SignatureId : std::uint16_t {
     ItemInHandRendererRenderFirstPerson,
     MobGetModifiedSwingDuration,
     ContainerScreenControllerHandleAutoPlace,
-    // The game's own drop handler (the one the inventory screen's drop button
-    // and the drop key run): what a piece leaves its slot for the ground,
-    // including the matching inventory request to the server. The pattern
-    // resolves the UI's drop callback thunk (it loads the screen's own
-    // controller and forwards the call), which is what the button itself runs.
-    // When the build does not have it, resolve() answers 0 and the drop
-    // feature degrades to "not available" instead of calling anything.
-    ContainerScreenControllerHandleDropItem,
     ActorGetOffhandSlot,
     Count
 };
