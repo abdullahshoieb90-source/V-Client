@@ -179,11 +179,14 @@ public:
     // does not bind cannot take the game down the way an auto-place on it
     // might (the game's lookup throws and is caught here).
     //
-    // The handler takes the amount as an ItemTransferAmount; it is passed the
-    // way the game's own callers pass it - the address of a whole-stack
-    // request, not the struct by value. When the build's bytes land in the
-    // signature table, confirm the fourth parameter's register use in the
-    // disassembly before trusting this on a new architecture.
+    // The signature resolves the UI's drop callback thunk, not the handler
+    // itself: it replaces X0 with the screen's own controller (baked into the
+    // callback when the screen opened) and branches to the body that forwards
+    // (collection, index, ItemTransferAmount) to _handleDropItem. So the
+    // controller passed here is ignored, the amount is the address of a
+    // whole-stack request - the way the game's own callers pass it - and the
+    // call is only safe while this screen is the one the callback was built
+    // for, which the modules check before calling.
     bool dropItem(const std::string& collection, int slot) const {
         using Function = void (*)(void*, const std::string*, int, const ItemTransferAmount*);
         const auto address = signatureAddress(memory::SignatureId::ContainerScreenControllerHandleDropItem);

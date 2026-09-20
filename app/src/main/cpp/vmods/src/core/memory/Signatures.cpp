@@ -132,15 +132,17 @@ const std::array<SignatureDefinition, SignatureCount> definitions{{
     SignatureDefinition{SignatureId::ItemInHandRendererRenderFirstPerson, "? ? ? D1 ? ? ? 6D ? ? ? 6D ? ? ? 6D ? ? ? 6D ? ? ? A9 ? ? ? A9 ? ? ? A9 ? ? ? A9 ? ? ? A9 ? ? ? A9 ? ? ? 91 ? ? ? D5 FC 03 00 AA"},
     SignatureDefinition{SignatureId::MobGetModifiedSwingDuration, "? ? ? A9 ? ? ? A9 FD 03 00 91 ? ? ? 52 F3 03 00 AA ? ? ? 94 ? ? ? B4"},
     SignatureDefinition{SignatureId::ContainerScreenControllerHandleAutoPlace, "? ? ? D1 ? ? ? A9 ? ? ? F9 ? ? ? A9 ? ? ? A9 ? ? ? A9 ? ? ? A9 ? ? ? 91 58 D0 3B D5 F3 03 03 2A F4 03 02 AA ? ? ? F9 F5 03 00 AA F6 03 01 2A ? ? ? F8 ? ? ? F9 ? ? ? F9"},
-    // Reserved slot. The pattern is the ARM64 byte signature of
-    // ContainerScreenController::_handleDropItem(string const&, int,
-    // ItemTransferAmount) in the game build this table targets, read off the
-    // build's libminecraftpe.so the way the patterns above were. It is left
-    // empty on purpose: resolveAll skips empty patterns, so until the build's
-    // real bytes are filled in here the signature resolves to nothing and the
-    // AutoArmor drop feature reports itself as unavailable instead of guessing
-    // an address. Do not fill this in from another architecture or build.
-    SignatureDefinition{SignatureId::ContainerScreenControllerHandleDropItem, ""},
+    // The inventory screen's drop callback: the thunk the UI's drop button
+    // runs, which loads the screen's own controller and branches to the body
+    // that forwards (collection, index, ItemTransferAmount) to
+    // ContainerScreenController::_handleDropItem. Calling it is what the
+    // button does - X0 is replaced by the thunk, X1/X2/X3 are the call's
+    // arguments. The no-op default that follows the thunk (PACIBSP; RET, the
+    // class' pure-virtual default) is what makes the span unique in the
+    // library. The wildcards are the ADRP/ADD immediates and the branch
+    // offsets - position-dependent, everything else is kept byte-for-byte.
+    SignatureDefinition{SignatureId::ContainerScreenControllerHandleDropItem,
+                        "5F 24 03 D5 ? ? ? D0 ? ? ? 91 ? ? ? 15 5F 24 03 D5 C0 03 5F D6 5F 24 03 D5 ? ? ? 17 5F 24 03 D5 ? ? ? B4"},
     SignatureDefinition{SignatureId::ActorGetOffhandSlot, "? ? ? A9 FD 03 00 91 ? ? ? 91 ? ? ? 94 ? ? ? F9 ? ? ? F9 21 00 80 52 ? ? ? A8 40 00 1F D6"},
 }};
 }
