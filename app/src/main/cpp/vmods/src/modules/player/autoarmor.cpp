@@ -64,10 +64,8 @@ constexpr int kOpenSettleMs = 500;
 constexpr int kTouchQuietMs = 1000;
 // How often the same move may not land before the module stops for this screen.
 constexpr int kMaxRepeats = 4;
-// How many moves one visit to the inventory screen may take. A swap is two
-// moves and every leftover piece is one, so the limit has to cover a full
-// clean-up of all 36 stacks plus the four swaps it may take along the way.
-constexpr int kMaxMovesPerScreen = 72;
+// How many moves one visit to the inventory screen may take.
+constexpr int kMaxMovesPerScreen = 24;
 // How long the status line stays up after the inventory screen is closed.
 constexpr int kStatusHoldMs = 8000;
 
@@ -276,7 +274,7 @@ std::uint64_t hashText(std::uint64_t hash, std::string_view text) {
 AutoArmorModule::AutoArmorModule()
     : Module("AutoArmor",
              "Equips the strongest armor piece of every slot from your inventory while the "
-             "inventory screen is open, and drops the weaker pieces it leaves behind.") {}
+             "inventory screen is open.") {}
 
 AutoArmorModule::~AutoArmorModule() = default;
 
@@ -295,9 +293,8 @@ void AutoArmorModule::onInit() {
     bus().subscribe<ContainerSlotSelectedEvent>([this](auto& event) { onSlotSelected(event); });
     bus().subscribe<ClientInstanceUpdateEvent>([this](auto&) { onUpdate(); });
 
-    logLine(ANDROID_LOG_WARN, "AutoArmor: quick-move=%s, drop=%s",
-            ContainerScreenController::available() ? "available" : "missing",
-            ContainerScreenController::dropAvailable() ? "available" : "missing");
+    logLine(ANDROID_LOG_WARN, "AutoArmor: quick-move=%s",
+            ContainerScreenController::available() ? "available" : "missing");
 }
 
 void AutoArmorModule::onDisable() {
@@ -314,16 +311,13 @@ void AutoArmorModule::loadConfig(const nlohmann::json& json) {
     int delay = m_delayMs;
     bool swapWorn = m_swapWorn;
     bool keepElytra = m_keepElytra;
-    bool dropLeftoverArmor = m_dropLeftoverArmor;
     bool debugLog = m_debugLog;
     if (json.contains("delay")) delay = std::clamp(json["delay"].get<int>(), kMinDelayMs, kMaxDelayMs);
     if (json.contains("swapWorn")) swapWorn = json["swapWorn"].get<bool>();
     if (json.contains("keepElytra")) keepElytra = json["keepElytra"].get<bool>();
-    if (json.contains("dropLeftoverArmor")) dropLeftoverArmor = json["dropLeftoverArmor"].get<bool>();
     if (json.contains("debugLog")) debugLog = json["debugLog"].get<bool>();
 
-    if (delay != m_delayMs || swapWorn != m_swapWorn || keepElytra != m_keepElytra ||
-        dropLeftoverArmor != m_dropLeftoverArmor) {
+    if (delay != m_delayMs || swapWorn != m_swapWorn || keepElytra != m_keepElytra) {
         // Start over with the new rules: nothing is in flight, so the next step
         // only looks at the game state.
         m_issued = IssuedMove{};
@@ -334,7 +328,6 @@ void AutoArmorModule::loadConfig(const nlohmann::json& json) {
     m_delayMs = delay;
     m_swapWorn = swapWorn;
     m_keepElytra = keepElytra;
-    m_dropLeftoverArmor = dropLeftoverArmor;
     m_debugLog = debugLog;
 }
 
@@ -343,7 +336,6 @@ void AutoArmorModule::saveConfig(nlohmann::json& json) {
     json["delay"] = clampedDelayMs();
     json["swapWorn"] = m_swapWorn;
     json["keepElytra"] = m_keepElytra;
-    json["dropLeftoverArmor"] = m_dropLeftoverArmor;
     json["debugLog"] = m_debugLog;
 }
 
@@ -376,7 +368,6 @@ void AutoArmorModule::onScreenState(const bedrocktools::events::ScreenStateEvent
     m_armorBound = false;
     m_digestLogged = false;
     m_hotbarNoticed = false;
-    m_dropNoticed = false;
     m_snapshot = Snapshot{};
     m_issued = IssuedMove{};
     m_repeats = 0;
@@ -414,7 +405,6 @@ void AutoArmorModule::onSlotSelected(const bedrocktools::events::ContainerSlotSe
     m_armorBound = true;
     m_stopped = false;
     m_digestLogged = false;
-    m_dropNoticed = false;
     m_snapshot = Snapshot{};
     m_issued = IssuedMove{};
     m_repeats = 0;
@@ -549,25 +539,7 @@ void AutoArmorModule::step() {
     }
 
     Candidate candidate;
-    const bool hasCandidate = findCandidate(worn, player, candidate);
-
-    // Nothing to equip. With "Drop Leftover Armor" on, the weaker pieces that
-    // did not win their slot are dropped one by one instead of staying in the
-    // grid. A build without the game's drop handler is told so once, and the
-    // screen goes quiet the way it did before the rule existed.
-    DropTarget drop;
-    bool hasDrop = false;
-    if (!hasCandidate && m_dropLeftoverArmor) {
-        if (ContainerScreenController::dropAvailable()) {
-            hasDrop = findDropTarget(worn, player, drop);
-        } else if (!m_dropNoticed) {
-            m_dropNoticed = true;
-            logLine(ANDROID_LOG_WARN,
-                    "AutoArmor: this build has no drop - the leftover armor stays in the inventory");
-        }
-    }
-
-    if (!hasCandidate && !hasDrop) {
+    if (!findCandidate(worn, player, candidate)) {
         if (!m_digestLogged) {
             m_digestLogged = true;
             logInventoryDigest(player);
@@ -583,8 +555,6 @@ void AutoArmorModule::step() {
                             "and it will be worn");
                 }
                 setStatus("working", "armor in your hotbar: move it into your inventory");
-            } else if (m_dropLeftoverArmor && !ContainerScreenController::dropAvailable()) {
-                setStatus("working", "leftover armor stays: no drop in this build");
             } else {
                 setStatus("working", "nothing left to equip");
             }
@@ -597,11 +567,6 @@ void AutoArmorModule::step() {
         debug("AutoArmor: move limit reached for this screen");
         m_stopped = true;
         setStatus("stopped", "too many moves for one screen");
-        return;
-    }
-
-    if (hasDrop) {
-        issueDrop(drop, player, snapshot);
         return;
     }
 
@@ -815,46 +780,6 @@ bool AutoArmorModule::findCandidate(const WornArmor& worn, void* player, Candida
     return found;
 }
 
-bool AutoArmorModule::findDropTarget(const WornArmor& worn, void* player, DropTarget& target) const {
-    const bedrocktools::huditems::ContainerSlots inventory =
-        bedrocktools::huditems::playerInventory(player);
-    if (!inventory) return false;
-
-    // Every stack the player carries is looked at, hotbar first, the same way
-    // the equip rule does. The piece is dropped only when the equip rule has
-    // finished with it for sure:
-    //
-    //   * no identifier at all on this build: a piece the module cannot name
-    //     cannot be compared with the worn one, so it is never dropped;
-    //   * the elytra and everything the game files under armor but never goes
-    //     into one of the four slots: there is no "better" to be dropped for;
-    //   * a slot the equip phase would still fill, or whose worn piece the
-    //     module cannot measure: the module would still act on it, so it is
-    //     not a leftover yet;
-    //   * a piece that beats the worn one: the equip phase is meant to take
-    //     it - unless "Swap Worn Armor" is off, in which case it stays too.
-    for (std::size_t index = 0; index < inventory.count && index < kInventorySlots; ++index) {
-        const ReadStack piece = readStack(player, static_cast<int>(index));
-        if (!piece.filled || piece.name.empty()) continue;
-
-        const cheststealer::ArmorSlot slot = cheststealer::armorSlotOf(piece.name);
-        if (!cheststealer::isArmorSlot(slot)) continue;
-        const std::size_t slotIndex = cheststealer::armorIndex(slot);
-        if (!worn.occupied[slotIndex]) continue;
-        if (!worn.scored.known[slotIndex]) continue;
-
-        const cheststealer::ArmorScore score =
-            cheststealer::armorScoreOf(ItemStack(inventoryStack(player, static_cast<int>(index))), piece.name);
-        if (worn.scored.wouldImprove(slot, score)) continue;
-
-        target.stackIndex = static_cast<int>(index);
-        target.slot = slot;
-        target.name = piece.name;
-        return true;
-    }
-    return false;
-}
-
 void AutoArmorModule::judgeLastMove(const WornArmor& worn, void* player, const Snapshot& snapshot) {
     const IssuedMove move = m_issued;
     m_issued = IssuedMove{};
@@ -890,30 +815,18 @@ void AutoArmorModule::judgeLastMove(const WornArmor& worn, void* player, const S
         // piece the module cannot measure (an elytra it took off because "Keep
         // Elytra" is off) is judged the same way.
         landed = !worn.occupied[slotIndex] || worn.names[slotIndex] != move.name;
-    } else if (move.kind == IssuedMove::Kind::Drop) {
-        // The piece left the stack it was in. Its only other destination is
-        // the ground - a drop cannot merge it somewhere else, armor does not
-        // stack. A drop always carries the piece's name, so the name check is
-        // the one that runs.
-        const ReadStack after = readStack(player, move.stackIndex);
-        landed = move.name.empty() ? !snapshot.sameAs(move.before)
-                                   : !after.filled || after.name != move.name;
     }
-
-    const char* kindName = move.kind == IssuedMove::Kind::Equip
-                               ? "equip"
-                               : (move.kind == IssuedMove::Kind::Unequip ? "unequip" : "drop");
 
     if (landed && !movedWithoutWearing) {
         m_repeats = 0;
         m_failedKey.clear();
-        debug("AutoArmor: %s landed", kindName);
+        debug("AutoArmor: %s landed", move.kind == IssuedMove::Kind::Equip ? "the equip" : "the unequip");
         return;
     }
 
     // The move did not change anything. Retry it a few times, then give up on
     // this screen with a message instead of looping.
-    const std::string key = std::string(kindName) + "#" +
+    const std::string key = std::string(move.kind == IssuedMove::Kind::Equip ? "equip#" : "unequip#") +
                             std::to_string(move.stackIndex) + "#" + std::to_string(static_cast<int>(move.slot));
     if (key == m_failedKey) {
         ++m_repeats;
@@ -930,8 +843,8 @@ void AutoArmorModule::judgeLastMove(const WornArmor& worn, void* player, const S
                   movedWithoutWearing ? "the game moves the piece but does not wear it"
                                       : "the game does not move this piece");
         logLine(ANDROID_LOG_WARN,
-                "AutoArmor: giving up on this screen - the %s on %s#%d did not change anything",
-                kindName, move.kind == IssuedMove::Kind::Unequip ? "armor" : "inventory", move.stackIndex);
+                "AutoArmor: giving up on this screen - the quick-move on %s#%d did not change anything",
+                move.kind == IssuedMove::Kind::Equip ? "inventory" : "armor", move.stackIndex);
     }
 }
 
@@ -1020,67 +933,6 @@ void AutoArmorModule::issueUnequip(const Candidate& candidate, const Snapshot& b
     ++m_moves;
     debug("AutoArmor: quick-moving the worn piece out of armor_items[%d]", index);
     setStatus("working", "taking the worn piece off");
-    reschedule();
-}
-
-void AutoArmorModule::issueDrop(const DropTarget& target, void* player, const Snapshot& before) {
-    if (!ContainerScreenController::dropAvailable()) {
-        // step() already checked this before calling; keep the guard so a
-        // future caller cannot hand a missing handler to the screen.
-        if (!m_dropNoticed) {
-            m_dropNoticed = true;
-            logLine(ANDROID_LOG_WARN,
-                    "AutoArmor: this build has no drop - the leftover armor stays in the inventory");
-        }
-        setStatus("working", "leftover armor stays: no drop in this build");
-        reschedule();
-        return;
-    }
-
-    // Ask the screen where the piece is, exactly as an equip does: the module
-    // never hands the game a collection and index it has not just read back,
-    // and a piece the screen does not show where the module thinks it is stays
-    // where it is.
-    std::string collection;
-    int index = -1;
-    bool hotbar = false;
-    if (!locateInScreen(player, target.stackIndex, target.name, collection, index, hotbar)) {
-        debug("AutoArmor: the screen does not show inventory slot %d (%s)", target.stackIndex,
-              target.name.c_str());
-        setStatus(m_statusState.empty() ? "working" : m_statusState,
-                  target.stackIndex < static_cast<int>(kHotbarSlots)
-                      ? "hotbar piece: move it into your inventory"
-                      : "the screen does not show that piece");
-        reschedule();
-        return;
-    }
-    if (hotbar) {
-        // The piece is only in the hotbar's own collection. Dropping from it is
-        // what the game's own drop button does for a hotbar row, so the call is
-        // named on its own line, like the quick-move version, in case a build
-        // disagrees.
-        logLine(ANDROID_LOG_WARN,
-                "AutoArmor: dropping from the hotbar's own collection (hotbar_items[%d])", index);
-    }
-
-    const ContainerScreenController screen(m_controller);
-    if (!screen.dropItem(collection, index)) {
-        m_stopped = true;
-        setStatus("stopped", "the drop call failed");
-        return;
-    }
-
-    m_issued.kind = IssuedMove::Kind::Drop;
-    m_issued.slot = target.slot;
-    m_issued.name = target.name;
-    m_issued.stackIndex = target.stackIndex;
-    m_issued.collection = collection;
-    m_issued.index = index;
-    m_issued.before = before;
-    m_issued.armorBefore = before.armor;
-    ++m_moves;
-    debug("AutoArmor: dropping %s[%d] (%s)", collection.c_str(), index, target.name.c_str());
-    setStatus("working", "dropping " + target.name);
     reschedule();
 }
 

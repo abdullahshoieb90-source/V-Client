@@ -82,19 +82,9 @@ private:
     void* m_stack = nullptr;
 };
 
-// The amount a container move transfers, in the shape the game's handlers take
-// it: a tagged union. Tag 0 is "a requested amount" whose payload is the count
-// itself, 0x7FFFFFFF of which is the game's own "the whole stack" - the same
-// value _handleAutoPlace's amount argument uses for "move the whole stack".
-struct ItemTransferAmount {
-    int tag = 0;          // 0 = a requested amount
-    int amount = 0;       // 0x7FFFFFFF = the whole stack
-    int8_t fromMax = 0;   // the game's third word; 0 for a requested amount
-};
-
 // The screen controller behind every open container screen (chest, barrel,
 // shulker box, hopper, dispenser, ...). The launcher already hooks this class'
-// open/close functions, so a module only needs a few of its members:
+// open/close functions, so a module only needs two of its members:
 //
 //   * the item stack of a slot of a bound collection, to find what to take,
 //   * the game's own quick-move ("auto place"), which is exactly what a
@@ -102,16 +92,10 @@ struct ItemTransferAmount {
 //     picks the destination slot itself and sends the matching inventory
 //     transaction to the server. No packet is built by hand.
 //
-//   * the game's own drop handler, which is what the inventory screen's drop
-//     button and the drop key run: the stack leaves its slot for the ground
-//     and the matching inventory request goes to the server. Same story - the
-//     game's own member, the game's own types, nothing built by hand.
-//
-// These are the members the game's own UI calls, with the game's own types:
+// Both are the members the game's own UI calls, with the game's own types:
 //
 //     ItemStack const& _getItemStack(std::string const& collectionName, int index) const;
 //     void _handleAutoPlace(int amount, std::string const& collectionName, int index);
-//     void _handleDropItem(std::string const& collectionName, int index, ItemTransferAmount const& amount);
 //
 // The collection is a plain std::string, and its names are the ones the game's
 // UI properties use: "container_items" is the container's own grid, while
@@ -164,40 +148,6 @@ public:
         if (!m_controller || !address) return false;
         reinterpret_cast<Function>(address)(m_controller, amount, &collection, slot);
         return true;
-    }
-
-    // True when this build exposes the drop handler at all. It is a separate
-    // signature from the quick-move, so a build may have one without the
-    // other - the caller degrades to "cannot drop" instead of guessing.
-    static bool dropAvailable() {
-        return signatureAddress(memory::SignatureId::ContainerScreenControllerHandleDropItem) != 0;
-    }
-
-    // Runs the game's own drop for one slot of a bound collection - what the
-    // inventory screen's drop button runs for a whole stack. Returns false
-    // when the build does not expose the handler, and a collection the screen
-    // does not bind cannot take the game down the way an auto-place on it
-    // might (the game's lookup throws and is caught here).
-    //
-    // The signature resolves the UI's drop callback thunk, not the handler
-    // itself: it replaces X0 with the screen's own controller (baked into the
-    // callback when the screen opened) and branches to the body that forwards
-    // (collection, index, ItemTransferAmount) to _handleDropItem. So the
-    // controller passed here is ignored, the amount is the address of a
-    // whole-stack request - the way the game's own callers pass it - and the
-    // call is only safe while this screen is the one the callback was built
-    // for, which the modules check before calling.
-    bool dropItem(const std::string& collection, int slot) const {
-        using Function = void (*)(void*, const std::string*, int, const ItemTransferAmount*);
-        const auto address = signatureAddress(memory::SignatureId::ContainerScreenControllerHandleDropItem);
-        if (!m_controller || !address) return false;
-        try {
-            const ItemTransferAmount amount{0, WholeStack, 0};
-            reinterpret_cast<Function>(address)(m_controller, &collection, slot, &amount);
-            return true;
-        } catch (...) {
-            return false;
-        }
     }
 
 private:

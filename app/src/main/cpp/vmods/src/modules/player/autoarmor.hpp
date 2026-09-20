@@ -41,19 +41,6 @@ struct ContainerSlotSelectedEvent;
 // kept unless "Keep Elytra" is off; a piece the module cannot measure is never
 // taken off; "Swap Worn Armor" off means only empty slots are ever filled.
 //
-// Once no piece beats what is worn anymore, the "Drop Leftover Armor" rule
-// takes over, if it is on: every piece in the inventory - hotbar included -
-// that is not one of the four worn slots, or that does not beat the piece worn
-// in its slot, is dropped, one piece per move, through the game's own drop
-// handler (the one the inventory screen's drop button runs), which takes the
-// stack out of the slot for the ground and sends the matching inventory
-// request to the server. What never gets dropped: the elytra and everything
-// the module cannot measure (an unreadable identifier, a worn piece it cannot
-// score, a slot the equip rule would still fill), so a piece the module cannot
-// compare is never lost. A build that does not expose the drop handler at all
-// is told so once per screen on the HUD and in the log, and keeps equipping
-// exactly as before.
-//
 // When it acts, and when it does not:
 //
 //   * The module never calls into the game from an event. Opening, closing and
@@ -145,18 +132,6 @@ private:
         }
     };
 
-    // One piece that did not win its slot and is worth dropping.
-    struct DropTarget {
-        // Index into the player's 36-stack inventory container (0-8 hotbar,
-        // 9-35 grid).
-        int stackIndex = -1;
-        // The armor slot the piece belongs to.
-        cheststealer::ArmorSlot slot = cheststealer::ArmorSlot::None;
-        // The base identifier of the piece, so the screen can be asked to show
-        // it where the module thinks it is, and the landing can be judged.
-        std::string name;
-    };
-
     // The move that was issued last, kept until the step after it can tell
     // whether it landed.
     struct IssuedMove {
@@ -164,7 +139,6 @@ private:
             None,
             Equip,   // quick-move a piece out of the inventory
             Unequip, // quick-move the worn piece out of its armor slot
-            Drop,    // the game's own drop: the piece leaves the slot for good
         };
 
         Kind kind = Kind::None;
@@ -197,12 +171,6 @@ private:
     // The strongest piece the inventory holds that is worth a move. Reads only.
     bool findCandidate(const WornArmor& worn, void* player, Candidate& candidate) const;
 
-    // A piece the equip rule finished with: not one of the four worn slots, or
-    // no stronger than the piece worn in its slot - the first one of those the
-    // inventory holds, reads only. Never answers with a piece the module
-    // cannot measure or compare (see the class comment).
-    bool findDropTarget(const WornArmor& worn, void* player, DropTarget& target) const;
-
     // Does the player's hotbar hold a wearable piece? What is in the hotbar
     // cannot be moved by the module (see the class comment), so this is what
     // turns "nothing to equip" into an instruction the player can act on.
@@ -227,7 +195,6 @@ private:
 
     void issueEquip(const Candidate& candidate, void* player, const Snapshot& before);
     void issueUnequip(const Candidate& candidate, const Snapshot& before);
-    void issueDrop(const DropTarget& target, void* player, const Snapshot& before);
 
     void logInventoryDigest(void* player);
     void endSession();
@@ -246,10 +213,6 @@ private:
     bool m_swapWorn = true;
     // Never replace a worn elytra with a chestplate.
     bool m_keepElytra = true;
-    // Drop the leftover armor the equip rule finished with, through the
-    // game's own drop handler. Off keeps the old behavior: everything stays
-    // where the equipping left it.
-    bool m_dropLeftoverArmor = true;
     // Write the module's decisions to logcat and to the on-screen status line.
     bool m_debugLog = true;
 
@@ -268,8 +231,6 @@ private:
     bool m_digestLogged = false;
     // The "move it out of the hotbar" instruction was logged for this screen.
     bool m_hotbarNoticed = false;
-    // The "no drop in this build" notice was logged for this screen.
-    bool m_dropNoticed = false;
     void* m_controller = nullptr;
 
     TimePoint m_nextStepAt{};
