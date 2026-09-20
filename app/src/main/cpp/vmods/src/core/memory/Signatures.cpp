@@ -132,6 +132,15 @@ const std::array<SignatureDefinition, SignatureCount> definitions{{
     SignatureDefinition{SignatureId::ItemInHandRendererRenderFirstPerson, "? ? ? D1 ? ? ? 6D ? ? ? 6D ? ? ? 6D ? ? ? 6D ? ? ? A9 ? ? ? A9 ? ? ? A9 ? ? ? A9 ? ? ? A9 ? ? ? A9 ? ? ? 91 ? ? ? D5 FC 03 00 AA"},
     SignatureDefinition{SignatureId::MobGetModifiedSwingDuration, "? ? ? A9 ? ? ? A9 FD 03 00 91 ? ? ? 52 F3 03 00 AA ? ? ? 94 ? ? ? B4"},
     SignatureDefinition{SignatureId::ContainerScreenControllerHandleAutoPlace, "? ? ? D1 ? ? ? A9 ? ? ? F9 ? ? ? A9 ? ? ? A9 ? ? ? A9 ? ? ? A9 ? ? ? 91 58 D0 3B D5 F3 03 03 2A F4 03 02 AA ? ? ? F9 F5 03 00 AA F6 03 01 2A ? ? ? F8 ? ? ? F9 ? ? ? F9"},
+    // Reserved slot. The pattern is the ARM64 byte signature of
+    // ContainerScreenController::_handleDropItem(string const&, int,
+    // ItemTransferAmount) in the game build this table targets, read off the
+    // build's libminecraftpe.so the way the patterns above were. It is left
+    // empty on purpose: resolveAll skips empty patterns, so until the build's
+    // real bytes are filled in here the signature resolves to nothing and the
+    // AutoArmor drop feature reports itself as unavailable instead of guessing
+    // an address. Do not fill this in from another architecture or build.
+    SignatureDefinition{SignatureId::ContainerScreenControllerHandleDropItem, ""},
     SignatureDefinition{SignatureId::ActorGetOffhandSlot, "? ? ? A9 FD 03 00 91 ? ? ? 91 ? ? ? 94 ? ? ? F9 ? ? ? F9 21 00 80 52 ? ? ? A8 40 00 1F D6"},
 }};
 }
@@ -140,14 +149,22 @@ bool resolveAll(std::string_view libraryName) {
     const std::string library(libraryName);
     std::vector<std::string> patterns;
     patterns.reserve(definitions.size());
-    for (const auto& definition : definitions) patterns.emplace_back(definition.pattern);
+    for (const auto& definition : definitions) {
+        // An empty pattern is a reserved slot waiting for a build-specific
+        // signature; it must not be handed to the scanner (an empty pattern
+        // would "match" the start of the library).
+        if (definition.pattern.empty()) continue;
+        patterns.emplace_back(definition.pattern);
+    }
     const auto resolved = pl::memory::resolveSignatures(patterns, library.c_str());
     addresses.fill(0);
     bool any = false;
     for (std::size_t i = 0; i < definitions.size(); ++i) {
-        const auto it = resolved.find(patterns[i]);
+        const auto& definition = definitions[i];
+        if (definition.pattern.empty()) continue;
+        const auto it = resolved.find(std::string(definition.pattern));
         if (it == resolved.end() || it->second == 0) continue;
-        addresses[static_cast<std::size_t>(definitions[i].id)] = it->second;
+        addresses[static_cast<std::size_t>(definition.id)] = it->second;
         any = true;
     }
     return any;
