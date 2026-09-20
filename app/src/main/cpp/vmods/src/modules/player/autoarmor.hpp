@@ -59,13 +59,6 @@ struct ContainerSlotSelectedEvent;
 //   * The module never calls into the game from an event. Opening, closing and
 //     tapping a screen only record state - the game's own click and teardown
 //     paths are never re-entered.
-//   * A screen is acted on only once the screen itself says it is the player's
-//     own inventory: the armor collection bound or the screen's class recognized,
-//     and no container of its own. A storage screen binds the player's side too,
-//     and there the same quick-move means "put it into the container", so the
-//     armor would go into the chest; the check runs before every move, not just
-//     at the start of a session, so a tap inside a chest screen cannot turn that
-//     screen into one the module acts on.
 //   * A move is issued only after the game's inventory has been unchanged for a
 //     whole step (twice the delay), so a move never lands on top of another one
 //     or on top of something the player just did.
@@ -228,13 +221,6 @@ private:
     // it took the game down on a device), so a stack of the hotbar has no
     // location here at all and is reported to the player instead of moved.
     bool locateInScreen(int stackIndex, const std::string& name, std::string& collection, int& index) const;
-
-    // Is the screen still the player's own inventory screen - recognized by the
-    // same two signals the session was accepted on, and holding no container of
-    // its own? Asked again right before a move: the move is the only step here
-    // the game cannot undo, and on any other screen the same quick-move means
-    // "put it into the container".
-    bool screenTakesMoves() const;
 
     // Did the move issued last change what it was meant to change? False when it
     // did not and the module has to try again or give up on the screen.

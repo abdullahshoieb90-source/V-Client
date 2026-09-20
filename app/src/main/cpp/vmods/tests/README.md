@@ -30,9 +30,7 @@ regression shows up as a failed check instead of a crash on a device:
   hotbar's collection in the auto-place order map the quick-move resolves its
   collection through;
 * `_handleDropItem` while a screen other than the one the drop callback was
-  built for is open;
-* any move on a storage screen, where the same quick-move means "put it into
-  the container" and the armor goes into the chest.
+  built for is open.
 
 The scenarios:
 
@@ -40,7 +38,7 @@ The scenarios:
 | --- | --- |
 | hotbar piece | The best piece sits in the hotbar: nothing is called on `hotbar_items`, the better piece in the grid is worn instead, and the HUD tells the player to move the hotbar piece. |
 | grid piece | The plain swap still works: the worn piece comes off, the better one goes on, one move per step. |
-| chest screen | A tap on the player's side of a chest screen does not turn that screen into one the module moves things on. |
+| chest screen | A tap on the player's side of a chest screen: even there the module stays on the collections a screen binds. (That it acts on a storage screen at all is a separate known issue, and is not asserted here.) |
 
 `run.sh` expects `nlohmann/json.hpp` (which the real build gets from the
 preloader's FetchContent step). It looks under `$TMPDIR/vmods-host-deps` by

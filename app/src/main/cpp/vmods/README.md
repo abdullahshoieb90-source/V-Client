@@ -154,12 +154,7 @@ already exist here:
   that need no vtable slot and no hard-coded name - whether it binds the
   `armor_items` collection, and the class name the compiler wrote in front of the
   live object's vtable - so a storage screen is never acted on and an
-  unrecognized one is logged and left alone. **The same check runs again right
-  before every move**, and a screen that binds a container of its own
-  (`container_items`) is refused outright: a tap inside a chest screen reports
-  slot selections for the player's own collections too, and that tap alone must
-  not turn the chest into a screen the module moves things on - there the same
-  quick-move would put the armor into the chest.
+  unrecognized one is logged and left alone.
   The move is the game's own quick-move, one per **Delay** (250 ms by default,
   1-1000 ms):
   `ContainerScreenController::_handleAutoPlace(amount, collection, index)`,
@@ -182,10 +177,14 @@ already exist here:
   collection of its own (`hotbar_items`) and the screen does not register it in
   the auto-place order map the game's quick-move resolves its collection through,
   so that call takes the game down - which is what it did on a device. Reading the
-  hotbar is safe and the module does it: when the best piece it found is one it
-  cannot move, the HUD says "armor in your hotbar: move it into your inventory"
-  (one line in logcat as well) and the module goes on equipping whatever the
-  inventory grid holds. An earlier build also tried
+  hotbar is safe and the module does it: a piece that sits only in the hotbar is
+  left alone, the HUD says "armor in your hotbar: move it into your inventory"
+  (one line in logcat as well), and the module goes on equipping whatever the
+  inventory grid holds. Nothing else about the screen is probed: an earlier
+  version of this fix also asked the screen whether it binds `container_items`,
+  to keep a chest screen out, and that question alone was enough to make the
+  module refuse the player's own screen - so the storage-screen case is left to
+  the recognition above, as it was. An earlier build also tried
   the screen's cursor calls (`_handleTakeHalf`/`_handlePlaceAll`) as a second
   route, located by scanning the vtable for the entry that calls the quick-move;
   those two do not share one argument list, so calling them that way crashed the

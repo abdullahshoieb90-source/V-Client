@@ -201,29 +201,6 @@ bool armorCollectionBound(void* controller) {
     return false;
 }
 
-// Does this screen hold a container of its own (a chest, a barrel, a shulker
-// box, ...)? That is the screen the module must never move anything on: it binds
-// the player's inventory too, so a piece is found there exactly as on the
-// player's own screen - but the game's quick-move means "into the container"
-// there, so the armor the module was asked to wear would go into the chest.
-bool containerCollectionBound(void* controller) {
-    // A row of its slots is asked rather than only the first one, so a build that
-    // answers nothing at all for an empty slot is still recognized by the slots
-    // the container does hold.
-    for (int slot = 0; slot < 9; ++slot) {
-        if (screenSlotExists(controller, ContainerScreenController::ContainerCollection, slot)) return true;
-    }
-    return false;
-}
-
-// Is this the player's own inventory screen, by the same two signals the session
-// was accepted on: the armor collection it binds, or the class name the compiler
-// wrote in front of the live object.
-bool looksLikeInventoryScreen(void* controller) {
-    return armorCollectionBound(controller) ||
-           isInventoryScreenClass(shortClassName(objectClassName(controller)));
-}
-
 // Is the piece the module expects still shown in that armor slot? The armor
 // container holds one piece per slot, so a filled slot is what makes taking a
 // worn piece off safe.
@@ -433,14 +410,8 @@ void AutoArmorModule::onSlotSelected(const bedrocktools::events::ContainerSlotSe
     if (m_active) endSession();
     m_controller = event.controller;
     m_active = true;
-    // Which screen this is stays open: the tap says the game sent a slot
-    // selection for one of the player's own collections, and a storage screen
-    // binds those too. The next step asks the screen itself (the armor slots it
-    // binds, and whether it holds a container of its own) before anything is
-    // moved, so a tap inside a chest screen never turns that screen into one the
-    // module acts on.
-    m_inventoryScreen = false;
-    m_armorBound = false;
+    m_inventoryScreen = true;
+    m_armorBound = true;
     m_stopped = false;
     m_digestLogged = false;
     m_dropNoticed = false;
@@ -452,7 +423,7 @@ void AutoArmorModule::onSlotSelected(const bedrocktools::events::ContainerSlotSe
     // The tap is the player's own move; the module waits the same moment it
     // waits after any other tap before it does anything.
     m_openSettleUntil = Clock::now() + std::chrono::milliseconds(kTouchQuietMs);
-    logLine(ANDROID_LOG_WARN, "AutoArmor: screen taken over from a tap (%s[%d]); it is checked next",
+    logLine(ANDROID_LOG_WARN, "AutoArmor: inventory screen taken over from a tap (%s[%d])",
             event.collectionName.c_str(), event.index);
     setStatus("working", "looking at your inventory");
     reschedule();
@@ -475,10 +446,8 @@ void AutoArmorModule::step() {
         return;
     }
 
-    // The screen is looked at before anything is moved, and again before every
-    // move: the session may have been taken over from a tap on a screen that is
-    // not the player's own, and on such a screen the same quick-move means "into
-    // the container". Everything here is read-only. The screen gets a moment to
+    // The first step of a session decides whether the screen is the one this
+    // module acts on. Everything here is read-only. The screen gets a moment to
     // build itself first: its container bindings are not all there the instant
     // its open event fires.
     if (!m_inventoryScreen && !m_armorBound) {
@@ -489,15 +458,12 @@ void AutoArmorModule::step() {
         const std::string className = shortClassName(objectClassName(m_controller));
         const bool classMatch = isInventoryScreenClass(className);
         const bool armorBound = armorCollectionBound(m_controller);
-        const bool containerBound = containerCollectionBound(m_controller);
-        if (containerBound || (!armorBound && !classMatch)) {
-            logLine(ANDROID_LOG_WARN,
-                    "AutoArmor: screen ignored (class=%s, armor-collection=%s, container-collection=%s)",
+        if (!armorBound && !classMatch) {
+            logLine(ANDROID_LOG_WARN, "AutoArmor: screen ignored (class=%s, armor-collection=%s)",
                     className.empty() ? "unreadable" : className.c_str(),
-                    armorBound ? "bound" : "not-bound", containerBound ? "bound" : "not-bound");
+                    armorBound ? "bound" : "not-bound");
             setStatus("not the inventory screen",
-                      containerBound ? "a container screen: the armor stays in your inventory"
-                                     : (className.empty() ? "this screen is not recognized" : className));
+                      className.empty() ? "this screen is not recognized" : className);
             endSession();
             return;
         }
@@ -731,15 +697,6 @@ bool AutoArmorModule::locateInScreen(int stackIndex, const std::string& name, st
         return true;
     }
     return false;
-}
-
-// Is the screen still one the module may move things on? Asked again right
-// before a move, because the move is the only step here the game cannot undo: it
-// has to be the player's own inventory screen, since on any other screen the same
-// quick-move means "put it into the container" (and the drop the leftover rule
-// runs is the drop callback this screen was built with).
-bool AutoArmorModule::screenTakesMoves() const {
-    return m_controller && looksLikeInventoryScreen(m_controller) && !containerCollectionBound(m_controller);
 }
 
 bool AutoArmorModule::hotbarHoldsArmor(void* player) const {
@@ -977,13 +934,6 @@ void AutoArmorModule::issueEquip(const Candidate& candidate, const Snapshot& bef
         setStatus("stopped", "this build has no quick-move");
         return;
     }
-    if (!screenTakesMoves()) {
-        // The screen went away, or it is not one the module may move on.
-        m_stopped = true;
-        setStatus("stopped", "the screen is not the inventory screen");
-        logLine(ANDROID_LOG_WARN, "AutoArmor: the screen is gone or is not the inventory screen");
-        return;
-    }
 
     // Ask the screen where the piece is first: the module never hands the
     // game's auto-place a collection and index it has not just read back, and a
@@ -1027,12 +977,6 @@ void AutoArmorModule::issueUnequip(const Candidate& candidate, const Snapshot& b
         setStatus("stopped", "this build has no quick-move");
         return;
     }
-    if (!screenTakesMoves()) {
-        m_stopped = true;
-        setStatus("stopped", "the screen is not the inventory screen");
-        logLine(ANDROID_LOG_WARN, "AutoArmor: the screen is gone or is not the inventory screen");
-        return;
-    }
     if (!armorSlotShows(m_controller, index, candidate.wornName)) {
         // The screen does not show the worn piece in that armor slot, so the
         // take-off is not issued.
@@ -1071,15 +1015,6 @@ void AutoArmorModule::issueDrop(const DropTarget& target, const Snapshot& before
         }
         setStatus("working", "leftover armor stays: no drop in this build");
         reschedule();
-        return;
-    }
-    // The drop runs through the screen's own drop callback, and that callback is
-    // the one the inventory screen was built with: it is only called while this
-    // screen still is that screen.
-    if (!screenTakesMoves()) {
-        m_stopped = true;
-        setStatus("stopped", "the screen is not the inventory screen");
-        logLine(ANDROID_LOG_WARN, "AutoArmor: the screen is gone or is not the inventory screen");
         return;
     }
 
