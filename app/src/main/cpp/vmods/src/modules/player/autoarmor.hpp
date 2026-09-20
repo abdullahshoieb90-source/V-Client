@@ -208,27 +208,26 @@ private:
     // turns "nothing to equip" into an instruction the player can act on.
     bool hotbarHoldsArmor(void* player) const;
 
-    // Which index of the screen's own inventory collection holds the inventory
-    // stack `stackIndex` - asked of the screen itself, and only accepted when
-    // the screen reports the piece the module is about to move there. This is
-    // what keeps the quick-move call safe: the game's auto-place dereferences
+    // Which collection of the screen holds the inventory stack `stackIndex`, and
+    // at which index inside it - asked of the screen itself, and only accepted
+    // when the screen reports the piece the module is about to move there. This
+    // is what keeps the quick-move call safe: the game's auto-place dereferences
     // its slot lookup without a null check and resolves the collection through a
     // map of the collections the screen registered, so it is only ever called on
     // a collection and index that were just read back successfully.
     //
-    // The collection is always `inventory_items`, the one the screen registers
-    // for the quick-move; the hotbar's own collection is never offered (a call on
-    // it took the game down on a device), so a stack of the hotbar has no
-    // location here at all and is reported to the player instead of moved.
-    bool locateInScreen(int stackIndex, const std::string& name, std::string& collection, int& index) const;
+    // `hotbar` is set when the piece had to be looked up in the hotbar's own
+    // collection, which the game's quick-move may not support at all.
+    bool locateInScreen(void* player, int stackIndex, const std::string& name,
+                        std::string& collection, int& index, bool& hotbar) const;
 
     // Did the move issued last change what it was meant to change? False when it
     // did not and the module has to try again or give up on the screen.
     void judgeLastMove(const WornArmor& worn, void* player, const Snapshot& snapshot);
 
-    void issueEquip(const Candidate& candidate, const Snapshot& before);
+    void issueEquip(const Candidate& candidate, void* player, const Snapshot& before);
     void issueUnequip(const Candidate& candidate, const Snapshot& before);
-    void issueDrop(const DropTarget& target, const Snapshot& before);
+    void issueDrop(const DropTarget& target, void* player, const Snapshot& before);
 
     void logInventoryDigest(void* player);
     void endSession();
