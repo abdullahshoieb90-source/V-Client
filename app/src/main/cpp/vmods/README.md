@@ -21,7 +21,7 @@ game launch:
 | **Reach Counter** | Displays the reach distance of your last attack on the HUD. |
 | **AutoSprint** | Holds Minecraft's native sprint input for you, so you keep sprinting without holding the button. |
 | **ChestStealer** | Quick-moves items from an opened storage container (chest, barrel, shulker box, hopper, dispenser, dropper), with independently selectable **Blocks**, **Armor**, **Tools**, and **Other Items** types plus **Auto Close** and a move **Delay**. Armor can be narrowed down to the strongest piece of each slot (**Best Armor Only**) and to pieces that beat what you already wear (**Armor Upgrade Only**). |
-| **AutoArmor** | Equips the strongest armor piece of every slot from your own inventory screen, using the game's own quick-move - the call a shift-click makes, which routes a wearable item into the armor slot it belongs to. A worn piece it beats is taken off first (a quick-move never replaces an occupied armor slot). Every move is confirmed against the screen and the player's slots before it is made and verified afterwards. Pieces in the inventory **and in the hotbar** are equipped; which collection of the screen holds a piece is asked of the screen itself. Move **Delay**, **Swap Worn Armor** (only fill empty slots when off), **Keep Elytra** and **Debug Log**; the module also draws its state and its last action on the HUD while **Debug Log** is on. |
+| **AutoArmor** | Equips the strongest armor piece of every slot from your own inventory screen, using the game's own quick-move - the call a shift-click makes, which routes a wearable item into the armor slot it belongs to. A worn piece it beats is taken off first (a quick-move never replaces an occupied armor slot). Every move is confirmed against the screen and the player's slots before it is made and verified afterwards. Pieces in the inventory **grid** are equipped; a piece that sits only in the hotbar cannot be moved by the game's quick-move, so the module says so on the HUD instead. Move **Delay**, **Swap Worn Armor** (only fill empty slots when off), **Keep Elytra** and **Debug Log**; the module also draws its state and its last action on the HUD while **Debug Log** is on. |
 
 ## Provenance
 
@@ -172,13 +172,19 @@ already exist here:
   working implementations of this feature use for exactly that - and only after
   the screen has reported that worn piece in that slot and a free inventory stack
   exists for it to land in.
-  **A piece in the hotbar is equipped like any other**: every stack of the
-  player's inventory takes part (hotbar first), and which collection of the
-  screen holds it is asked of the screen - the screen's own inventory collection
-  with the hotbar's index, then the hotbar's own collection. The call on the
-  hotbar's own collection is the one whose collection the screen may not have
-  registered for the quick-move, so it is named on its own log line; a piece the
-  screen does not show anywhere is reported on the HUD instead of being moved. An earlier build also tried
+  **A piece in the hotbar is never moved**: the quick-move is only ever called on
+  `inventory_items`, the collection the screen registers for it. The hotbar is a
+  collection of its own (`hotbar_items`) and the screen does not register it in
+  the auto-place order map the game's quick-move resolves its collection through,
+  so that call takes the game down - which is what it did on a device. Reading the
+  hotbar is safe and the module does it: a piece that sits only in the hotbar is
+  left alone, the HUD says "armor in your hotbar: move it into your inventory"
+  (one line in logcat as well), and the module goes on equipping whatever the
+  inventory grid holds. Nothing else about the screen is probed: an earlier
+  version of this fix also asked the screen whether it binds `container_items`,
+  to keep a chest screen out, and that question alone was enough to make the
+  module refuse the player's own screen - so the storage-screen case is left to
+  the recognition above, as it was. An earlier build also tried
   the screen's cursor calls (`_handleTakeHalf`/`_handlePlaceAll`) as a second
   route, located by scanning the vtable for the entry that calls the quick-move;
   those two do not share one argument list, so calling them that way crashed the
@@ -224,6 +230,14 @@ The library is built as part of the normal Gradle build:
 `libvmods.so` (arm64-v8a) alongside `libpreloader.so`. It links against the
 in-tree `preloader` target for the `pl::*` SDK, plus `nlohmann_json`
 (provided by the preloader's FetchContent) and `EnTT` (fetched here).
+
+## Tests
+
+`tests/` holds host tests that need no Android toolchain: the module under test
+is compiled unmodified and run against a small fake game, which records the
+calls that would take the real game down. See `tests/README.md`; AutoArmor's is
+run with `sh app/src/main/cpp/vmods/tests/run.sh`. Nothing in `tests/` is part
+of `VMODS_SOURCES`, so the Gradle build is untouched by it.
 
 ## Loading
 
