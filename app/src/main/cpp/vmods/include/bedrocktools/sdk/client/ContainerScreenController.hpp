@@ -83,24 +83,37 @@ private:
 };
 
 // The screen controller behind every open container screen (chest, barrel,
-// shulker box, hopper, dispenser, ...). The launcher already hooks this class'
-// open/close functions, so a module only needs two of its members:
+// shulker box, hopper, dispenser, ...) and the player's own inventory screen.
+// The launcher already hooks this class' open/close functions, so a module only
+// needs three of its members:
 //
 //   * the item stack of a slot of a bound collection, to find what to take,
 //   * the game's own quick-move ("auto place"), which is exactly what a
 //     shift-click runs: it merges the stack onto matching inventory stacks,
 //     picks the destination slot itself and sends the matching inventory
 //     transaction to the server. No packet is built by hand.
+//   * the game's own slot tap ("on container slot selected"), which is exactly
+//     what a finger on a slot runs: it picks a stack up onto the screen's
+//     cursor or puts the cursor's stack down into the slot, merging, swapping
+//     and sending the matching transaction the way the game always does. It is
+//     the only route to a chosen destination slot - the quick-move picks the
+//     destination itself - so it is what an inventory that has to be arranged
+//     is arranged with.
 //
-// Both are the members the game's own UI calls, with the game's own types:
+// All three are the members the game's own UI calls, with the game's own types:
 //
 //     ItemStack const& _getItemStack(std::string const& collectionName, int index) const;
 //     void _handleAutoPlace(int amount, std::string const& collectionName, int index);
+//     std::uint32_t onContainerSlotSelected(std::string const& collectionName, int index);
 //
 // The collection is a plain std::string, and its names are the ones the game's
 // UI properties use: "container_items" is the container's own grid, while
 // "inventory_items" is the player's side of the same screen (the launcher's
-// built-in mods call the same names "ItemSource"). The amount is what the game
+// built-in mods call the same names "ItemSource"). The player's own inventory
+// screen additionally binds "hotbar_items" and "armor_items", and which of them
+// holds which slot differs between builds - so a module that moves something in
+// the player's own inventory asks the screen for every slot it touches instead
+// of assuming a layout. The amount is what the game
 // passes for "move the whole stack".
 class ContainerScreenController {
 public:
@@ -126,6 +139,18 @@ public:
                signatureAddress(memory::SignatureId::ContainerScreenControllerHandleAutoPlace) != 0;
     }
 
+    // False when this build does not expose the slot read below, so a caller
+    // cannot even tell what a slot holds.
+    static bool stacksReadable() {
+        return signatureAddress(memory::SignatureId::ContainerScreenControllerGetItemStack) != 0;
+    }
+
+    // False when this build does not expose the tap below.
+    static bool tapAvailable() {
+        return signatureAddress(
+                   memory::SignatureId::ContainerScreenControllerOnContainerSlotSelected) != 0;
+    }
+
     // The stack of one slot of a bound collection. Null for an empty slot, for
     // an index outside the collection, or when the screen does not bind that
     // collection at all.
@@ -147,6 +172,38 @@ public:
         const auto address = signatureAddress(memory::SignatureId::ContainerScreenControllerHandleAutoPlace);
         if (!m_controller || !address) return false;
         reinterpret_cast<Function>(address)(m_controller, amount, &collection, slot);
+        return true;
+    }
+
+    // Taps one slot the way the player's own finger does:
+    //
+    //     std::uint32_t onContainerSlotSelected(std::string const& collectionName, int index);
+    //
+    // This is the member the launcher already hooks to publish
+    // ContainerSlotSelectedEvent, so the argument list is not a guess: the game
+    // calls the detour with exactly these arguments, every time a slot is
+    // tapped on a device. A module that calls the resolved address runs the same
+    // call the game's own UI runs, hook chain included - other modules see the
+    // tap as if the player had made it.
+    //
+    // What the game does with the tap is its own business and depends on the
+    // state of its cursor: an empty cursor picks the stack up, a filled one
+    // puts down what it holds (merging into a matching stack, swapping with a
+    // different one). A caller therefore cannot assume an outcome - it has to
+    // read the slots back and judge what happened, and it must never leave the
+    // cursor holding a stack it did not put down again.
+    //
+    // Returns false when the member is unavailable in this build or the screen
+    // does not bind that collection, so callers can stop instead of spinning.
+    bool selectSlot(const std::string& collection, int slot) const {
+        // Same argument list the launcher's own hook uses
+        // (GameHooks.cpp: ContainerSlotSelectedFn). On ARM64 a const std::string&
+        // is a pointer, so this is also how the game's UI calls the member.
+        using Function = std::uint32_t (*)(void*, const std::string&, int);
+        const auto address =
+            signatureAddress(memory::SignatureId::ContainerScreenControllerOnContainerSlotSelected);
+        if (!m_controller || !address) return false;
+        reinterpret_cast<Function>(address)(m_controller, collection, slot);
         return true;
     }
 

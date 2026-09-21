@@ -22,6 +22,7 @@ game launch:
 | **AutoSprint** | Holds Minecraft's native sprint input for you, so you keep sprinting without holding the button. |
 | **ChestStealer** | Quick-moves items from an opened storage container (chest, barrel, shulker box, hopper, dispenser, dropper), with independently selectable **Blocks**, **Armor**, **Tools**, and **Other Items** types plus **Auto Close** and a move **Delay**. Armor can be narrowed down to the strongest piece of each slot (**Best Armor Only**) and to pieces that beat what you already wear (**Armor Upgrade Only**). |
 | **AutoArmor** | Equips the strongest armor piece of every slot from your own inventory screen, using the game's own quick-move - the call a shift-click makes, which routes a wearable item into the armor slot it belongs to. A worn piece it beats is taken off first (a quick-move never replaces an occupied armor slot). Every move is confirmed against the screen and the player's slots before it is made and verified afterwards. Pieces in the inventory **and in the hotbar** are equipped; which collection of the screen holds a piece is asked of the screen itself. Move **Delay**, **Swap Worn Armor** (only fill empty slots when off), **Keep Elytra** and **Debug Log**; the module also draws its state and its last action on the HUD while **Debug Log** is on. |
+| **InvHelper** | The InvHelper module of LuminaClient. **Drop Useless Items** throws a blacklist of junk (dirt, gravel, rotten flesh, …) with the same Q the launcher's Quick Drop button sends, once the inventory is closed. **Organize Tools** puts the best sword, pickaxe, axe and shovel into the first hotbar slots. **Organize Blocks** puts the biggest stack of each useful building block (planks, cobblestone, obsidian, …) at the front of the grid. Moves are the game's own slot tap, so the inventory screen has to be open for them; a storage screen is left to ChestStealer. **Delay** (100 ms) and **Debug Log**. |
 
 ## Provenance
 
@@ -30,7 +31,7 @@ The sources are vendored from the
 project (commit `97c0d8e0caaf12aaae0a48f9f5c7b9291c8942f6`) and adapted
 minimally:
 
-- `src/modules/ModuleRegistry.cpp` registers only the six bundled modules
+- `src/modules/ModuleRegistry.cpp` registers only the bundled modules
   (upstream registers its full module collection here).
 - `main.cpp` is a new entry point (`VClientBuiltinMods`) that forwards the
   preloader lifecycle to the vendored `bedrocktools::core::Runtime`.
@@ -206,9 +207,31 @@ already exist here:
   loader, then asks `MoreButtonsMod.closeCurrentScreen` to dispatch the normal
   Back key on the Minecraft activity's UI thread. Older launcher builds fall
   back to `MoreButtonsMod.sendKey` with Escape.
-- `include/bedrocktools/sdk/client/ContainerScreenController.hpp` wraps the two
-  screen-controller members the module needs, next to the launcher's other SDK
-  wrappers.
+- `include/bedrocktools/sdk/client/ContainerScreenController.hpp` wraps the three
+  screen-controller members the inventory modules need, next to the launcher's
+  other SDK wrappers: the slot read, the quick-move, and the slot tap
+  (`onContainerSlotSelected`) InvHelper arranges the inventory with.
+- `src/modules/player/inventorymanager.{hpp,cpp}` is the InvHelper module of
+  [LuminaClient](https://github.com/TheProjectLumina/LuminaClient)
+  (`InvHelperElement.kt`). Lumina drives both the drop and the move through the
+  protocol. Running inside the game, this port keeps the same three jobs and
+  the same settings (**Drop Useless Items**, **Organize Tools**, **Organize
+  Blocks**, **Delay** 100 ms) but uses the game's own UI: a move is the slot
+  tap the launcher already hooks, so the inventory screen has to be open, and a
+  drop is the same Q the launcher's Quick Drop button sends, so the inventory
+  screen has to be closed. Junk in the grid is staged onto an empty hotbar
+  slot (the right-hand ones, so they do not sit on top of the tools) while the
+  screen is open, then thrown once it is closed. The best sword, pickaxe, axe
+  and shovel in the grid go to the first empty (or non-tool) hotbar slots,
+  strongest material first; the biggest stack of each useful building block
+  (planks, cobblestone, stone, wood, log, obsidian, netherrack, end stone) goes
+  to the front of the grid. A pick-up and a put-down happen inside one step and
+  the per-item totals of the 36 slots are checked afterwards, so a stack is
+  never left on the cursor. A Q that does not change the hotbar slot is the
+  build saying it will not drop that way, and Drop Useless Items is left alone
+  after that. A chest, a shulker box or the chat is never acted on. **Debug
+  Log** writes every decision to logcat under the `InvHelper` tag and draws
+  the module's state on the HUD.
 
 `src/modules/player/` is new to this tree (upstream keeps the same layout), and
 all of these files were added to `VMODS_SOURCES` in `CMakeLists.txt`.
