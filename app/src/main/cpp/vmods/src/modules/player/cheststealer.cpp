@@ -4,6 +4,8 @@
 #include "launcher/KeyInjection.hpp"
 #include "modules/hud/huditems.hpp"
 
+#include <android/log.h>
+
 #include <bedrocktools/events/EventBus.hpp>
 #include <bedrocktools/memory/Signatures.hpp>
 #include <bedrocktools/sdk/Memory.hpp>
@@ -15,6 +17,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdarg>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -517,12 +520,196 @@ ContainerSnapshot scanContainer(
     return snapshot;
 }
 
+// --- Best sword in hotbar slot 1 --------------------------------------------
+
+constexpr const char* kLogTag = "ChestStealer";
+
+void logLine(int priority, const char* format, ...) {
+    std::va_list args;
+    va_start(args, format);
+    __android_log_vprint(priority, kLogTag, format, args);
+    va_end(args);
+}
+
+// The player's own inventory, the way the rule reads it: 36 slots, the nine
+// hotbar slots first ("hotbar slot 1" is slot 0), the 27-slot grid behind.
+constexpr int kHotbarSlots = 9;
+constexpr int kInventorySlots = 36;
+// Issues of one phase of a sword move before the move is given up. The game
+// applies its own calls right away or a moment later, so one retry is cheap
+// and a stuck move is reported instead of retried forever.
+constexpr int kSwordPhaseTries = 3;
+// How long a slot handler call is given to become visible in the player's
+// inventory before the phase is retried, advanced, or given up. The game
+// applies its own calls right away; the grace also covers the short "is this
+// a tap or a drag" deciding window the current builds keep between the
+// touch-down and the item lifting.
+constexpr auto kSwordPhaseGrace = std::chrono::milliseconds(500);
+// A session never makes more moves than this: the rule is a few at most, and
+// the limit keeps a build whose slot selection behaves differently from
+// shuffling the inventory.
+constexpr int kSwordMovesPerSession = 6;
+// A tap by the player on this screen: the rule waits this long before it
+// moves anything again, the way AutoArmor waits.
+constexpr auto kSwordTouchQuiet = std::chrono::milliseconds(1000);
+
+// The collections a container screen binds for the player's side of it. Which
+// of the two layouts a build uses is decided per move, never assumed: the
+// 36-slot "inventory_items" with the hotbar first, or a 27-slot
+// "inventory_items" for the grid with the hotbar's own "hotbar_items".
+constexpr const char* kInventoryCollection = "inventory_items";
+constexpr const char* kHotbarCollection = "hotbar_items";
+
+// What the player's own inventory shows for the sword rule: what sits in each
+// of the 36 slots, which of those are swords, and the strongest one of them.
+struct SwordInventory {
+    bool readable = false;
+    std::string name[kInventorySlots]{};  // unqualified; the empty string for an empty slot
+    bool sword[kInventorySlots]{};
+    cheststealer::SwordScore score[kInventorySlots]{};
+    int bestSlot = -1;
+};
+
+SwordInventory readSwordInventory(void* player) {
+    SwordInventory view;
+    const bedrocktools::huditems::ContainerSlots slots = bedrocktools::huditems::playerInventory(player);
+    if (!slots) return view;
+    view.readable = true;
+    const std::size_t count = std::min<std::size_t>(slots.count, kInventorySlots);
+    for (std::size_t index = 0; index < count; ++index) {
+        const ItemStack stack(slots.stack(index));
+        if (stack.empty()) continue;
+        const std::string name = unqualifiedItemName(stack.rawNameId());
+        // The identifiers are unreadable in this build, so no sword can be
+        // recognized and the rule stays out the way the filters do.
+        if (name.empty()) continue;
+        view.name[index] = name;
+        if (cheststealer::isSwordName(name)) {
+            view.sword[index] = true;
+            view.score[index] = cheststealer::swordScoreOf(stack, name);
+        }
+    }
+    // The first strongest slot wins, so a sword that is only as strong as the
+    // one already in hotbar slot 1 never gets moved for it.
+    for (int index = 0; index < kInventorySlots; ++index) {
+        if (!view.sword[index]) continue;
+        if (view.bestSlot < 0 || view.score[index].betterThan(view.score[view.bestSlot])) view.bestSlot = index;
+    }
+    return view;
+}
+
+// The shape of the container screen's slot handlers. The discovery calls the
+// handler it finds through this pointer; the hooked select handler itself is
+// never called this way, only in its unhooked form through the game hooks.
+using SlotHandlerFn = std::uint32_t (*)(void* controller, const std::string& collection, int index);
+
+// What the screen itself shows in one slot of the player's side: the item
+// identifier, or the empty string for a slot that is empty, unbound, or cannot
+// be read.
+std::string screenSlotName(const ContainerScreenController& controller, const char* collection, int index) {
+    try {
+        const ItemStack stack(controller.stack(collection, index));
+        if (stack.empty()) return {};
+        return unqualifiedItemName(stack.rawNameId());
+    } catch (...) {
+        return {};
+    }
+}
+
+enum class ScreenLayout { Unknown, HotbarFirst, GridOnly };
+
+// Where the screen shows one player slot, and which of the two layouts it
+// uses. The answer is asked of a filled slot by name, so a layout the module
+// does not know - or a screen that does not show the slot at all - is found
+// before anything is moved.
+struct ScreenLocation {
+    bool valid = false;
+    std::string collection;
+    int index = -1;
+};
+
+ScreenLayout screenLayout(const ContainerScreenController& controller, const SwordInventory& view,
+                          int playerSlot, ScreenLocation& slot) {
+    const std::string& expected = view.name[playerSlot];
+    if (playerSlot < kHotbarSlots) {
+        if (screenSlotName(controller, kInventoryCollection, playerSlot) == expected) {
+            slot = {true, kInventoryCollection, playerSlot};
+            return ScreenLayout::HotbarFirst;
+        }
+        if (screenSlotName(controller, kHotbarCollection, playerSlot) == expected) {
+            slot = {true, kHotbarCollection, playerSlot};
+            return ScreenLayout::GridOnly;
+        }
+        return ScreenLayout::Unknown;
+    }
+    if (screenSlotName(controller, kInventoryCollection, playerSlot - kHotbarSlots) == expected) {
+        slot = {true, kInventoryCollection, playerSlot - kHotbarSlots};
+        return ScreenLayout::GridOnly;
+    }
+    if (screenSlotName(controller, kInventoryCollection, playerSlot) == expected) {
+        slot = {true, kInventoryCollection, playerSlot};
+        return ScreenLayout::HotbarFirst;
+    }
+    return ScreenLayout::Unknown;
+}
+
+// The screen slot that corresponds to one player slot in the layout a filled
+// slot just proved.
+ScreenLocation destinationLocation(ScreenLayout layout, int playerSlot) {
+    if (layout == ScreenLayout::HotbarFirst) return {true, kInventoryCollection, playerSlot};
+    if (playerSlot < kHotbarSlots) return {true, kHotbarCollection, playerSlot};
+    return {true, kInventoryCollection, playerSlot - kHotbarSlots};
+}
+
+// The one move that gets the layout one step closer to "strongest sword in
+// hotbar slot 1". It is false when the rule already holds, and when the layout
+// is one the module never changes: a non-sword item that sits in hotbar slot 1
+// is never displaced, and a sword that is no stronger than the one there is
+// not swapped with it.
+bool planSwordMove(const SwordInventory& view, int& from, int& to) {
+    if (view.bestSlot < 0 || view.bestSlot == 0) return false;
+    if (!view.name[0].empty() && !view.sword[0]) return false;
+    if (view.sword[0] && !view.score[view.bestSlot].betterThan(view.score[0])) return false;
+
+    // The first hotbar slot is empty: the strongest sword simply moves there.
+    if (view.name[0].empty()) {
+        from = view.bestSlot;
+        to = 0;
+        return true;
+    }
+
+    // Hotbar slot 1 holds a weaker sword, and the strongest one sits in the
+    // grid: one drop onto hotbar slot 1 swaps the two, so the weaker one lands
+    // back in the grid instead of staying in the hotbar.
+    if (view.bestSlot >= kHotbarSlots) {
+        from = view.bestSlot;
+        to = 0;
+        return true;
+    }
+    // The stronger sword is in another hotbar slot: get the weaker one out of
+    // the hotbar first, into a free grid slot. The rule looks again next step
+    // and moves the stronger one into the now empty first slot.
+    for (int index = kHotbarSlots; index < kInventorySlots; ++index) {
+        if (view.name[index].empty()) {
+            from = 0;
+            to = index;
+            return true;
+        }
+    }
+    // The grid is full: swap the two hotbar slots instead of leaving the
+    // weaker sword without a place to go.
+    from = view.bestSlot;
+    to = 0;
+    return true;
+}
+
 }
 
 ChestStealerModule::ChestStealerModule()
     : Module("ChestStealer",
              "Quick-moves selected item categories from the container you open, with an "
-             "option to take only the strongest armor.") {}
+             "option to take only the strongest armor and to keep your strongest sword "
+             "in hotbar slot 1.") {}
 
 ChestStealerModule::~ChestStealerModule() = default;
 
@@ -540,6 +727,10 @@ void ChestStealerModule::onInit() {
     // Stealing: paced on the game's own update, which runs every frame on the
     // main thread, the thread the container screen is touched on.
     bus().subscribe<ClientInstanceUpdateEvent>([this](auto&) { onUpdate(); });
+
+    // A tap by the player on the screen this session belongs to: the sword
+    // rule hands the screen back to them and waits for the tapping to settle.
+    bus().subscribe<ContainerSlotSelectedEvent>([this](auto& event) { onSlotSelected(event); });
 }
 
 void ChestStealerModule::onDisable() {
@@ -557,6 +748,7 @@ void ChestStealerModule::loadConfig(const nlohmann::json& json) {
     bool takeOther = m_takeOther;
     bool bestArmorOnly = m_bestArmorOnly;
     bool armorUpgradeOnly = m_armorUpgradeOnly;
+    bool swordToHotbar = m_swordToHotbar;
     const bool hasTypeToggles = json.contains("takeBlocks") ||
                                 json.contains("takeArmor") ||
                                 json.contains("takeTools") ||
@@ -595,13 +787,15 @@ void ChestStealerModule::loadConfig(const nlohmann::json& json) {
 
     if (json.contains("bestArmorOnly")) bestArmorOnly = json["bestArmorOnly"].get<bool>();
     if (json.contains("armorUpgradeOnly")) armorUpgradeOnly = json["armorUpgradeOnly"].get<bool>();
+    if (json.contains("swordToHotbar")) swordToHotbar = json["swordToHotbar"].get<bool>();
 
     const bool filtersChanged = takeBlocks != m_takeBlocks ||
                                 takeArmor != m_takeArmor ||
                                 takeTools != m_takeTools ||
                                 takeOther != m_takeOther ||
                                 bestArmorOnly != m_bestArmorOnly ||
-                                armorUpgradeOnly != m_armorUpgradeOnly;
+                                armorUpgradeOnly != m_armorUpgradeOnly ||
+                                swordToHotbar != m_swordToHotbar;
     if (filtersChanged) {
         // A pending move is judged against a snapshot of the previous filter,
         // and the armor rules come with a memory of what the container showed.
@@ -613,6 +807,7 @@ void ChestStealerModule::loadConfig(const nlohmann::json& json) {
         m_takeOther = takeOther;
         m_bestArmorOnly = bestArmorOnly;
         m_armorUpgradeOnly = armorUpgradeOnly;
+        m_swordToHotbar = swordToHotbar;
     }
 }
 
@@ -626,6 +821,7 @@ void ChestStealerModule::saveConfig(nlohmann::json& json) {
     json["takeOther"] = m_takeOther;
     json["bestArmorOnly"] = m_bestArmorOnly;
     json["armorUpgradeOnly"] = m_armorUpgradeOnly;
+    json["swordToHotbar"] = m_swordToHotbar;
 }
 
 int ChestStealerModule::clampedDelayMs() const {
@@ -709,6 +905,13 @@ void ChestStealerModule::onScreenState(const bedrocktools::events::ScreenStateEv
     m_refusedSlots = 0;
     m_pending = false;
     m_pendingArmorSlot = ArmorSlot::None;
+    resetSwordPhase();
+    m_swordPressStage = -1;
+    m_swordPrevFn = nullptr;
+    m_swordNextFn = nullptr;
+    m_swordMoves = 0;
+    m_swordStopped = false;
+    m_swordQuietUntil = TimePoint{};
 
     // The armor rules remember what a container showed and what it already sent
     // to the inventory. Reopening that very container picks the memory up, so
@@ -783,6 +986,309 @@ void ChestStealerModule::refreshWornArmor() {
     }
 }
 
+void ChestStealerModule::onSlotSelected(const bedrocktools::events::ContainerSlotSelectedEvent& event) {
+    if (event.afterSelection) return;
+    if (!m_active || event.controller != m_controller) return;
+    // A tap by the player on this screen: it meets whatever the game's cursor
+    // holds, so a sword move that is in flight is handed back to the player,
+    // and the rule waits for the tapping to settle before it moves anything.
+    if (m_swordPhase != SwordPhase::None) {
+        logLine(ANDROID_LOG_INFO, "ChestStealer: you tapped the screen; the sword move is yours now");
+        resetSwordPhase();
+    }
+    m_swordQuietUntil = Clock::now() + kSwordTouchQuiet;
+}
+
+void ChestStealerModule::resetSwordPhase() {
+    m_swordPhase = SwordPhase::None;
+    m_swordFrom = -1;
+    m_swordTo = -1;
+    m_swordName.clear();
+    m_swordDisplaced.clear();
+    m_swordFromCollection.clear();
+    m_swordFromIndex = -1;
+    m_swordToCollection.clear();
+    m_swordToIndex = -1;
+    m_swordPhaseAt = TimePoint{};
+    m_swordPhaseTries = 0;
+    m_swordProbeStage = -1;
+    m_swordReleaseA = -1;
+    m_swordReleaseB = -1;
+    m_swordActiveRelease = -1;
+}
+
+bool ChestStealerModule::swordPhaseLanded() const {
+    auto* player = localPlayer();
+    if (!player) return false;
+    const SwordInventory view = readSwordInventory(player);
+    if (!view.readable) return false;
+    if (m_swordPhase == SwordPhase::AwaitingLift) {
+        // The slot no longer shows the sword: it is in the screen's cursor.
+        return view.name[m_swordFrom] != m_swordName;
+    }
+    if (m_swordPhase == SwordPhase::Recovering) {
+        // The recovery release landed: the sword is back in its slot.
+        return view.name[m_swordFrom] == m_swordName;
+    }
+    // Dropping: the destination shows the sword now. A drop onto an occupied
+    // slot also put the displaced item back in the source slot; a plain move
+    // left the source empty.
+    if (view.name[m_swordTo] != m_swordName) return false;
+    if (m_swordDisplaced.empty()) return true;
+    return view.name[m_swordFrom].empty() || view.name[m_swordFrom] == m_swordDisplaced;
+}
+
+bool ChestStealerModule::resolveSwordHandlers() {
+    m_swordPrevFn = nullptr;
+    m_swordNextFn = nullptr;
+    const void* target = bedrocktools::core::gamehooks::containerSlotSelectedAddress();
+    if (!target) return false;
+    void* before = nullptr;
+    void* after = nullptr;
+    if (!bedrocktools::core::gamehooks::containerSlotHandlerNeighbours(m_controller, target, &before, &after)) {
+        return false;
+    }
+    m_swordPrevFn = before;
+    m_swordNextFn = after;
+    return true;
+}
+
+void* ChestStealerModule::swordProbeCandidate(int stage) const {
+    if (stage == 1) return m_swordPrevFn;
+    if (stage == 2) return m_swordNextFn;
+    return nullptr;
+}
+
+void ChestStealerModule::callSwordSlotFn(int stage, void* controller, const std::string& collection, int index) {
+    if (stage == 0) {
+        // The hooked handler, in its unhooked form: a synthetic call must not
+        // reach the event bus as a player tap.
+        bedrocktools::core::gamehooks::invokeContainerSlotSelected(controller, collection, index);
+        return;
+    }
+    void* fn = swordProbeCandidate(stage);
+    if (!fn) return;
+    reinterpret_cast<SlotHandlerFn>(fn)(controller, collection, index);
+}
+
+int ChestStealerModule::swordRecoveryReleaseStage(int tries) const {
+    const int first = (m_swordActiveRelease == m_swordReleaseB)
+                          ? m_swordReleaseA
+                          : (m_swordReleaseB != -1 ? m_swordReleaseB : m_swordReleaseA);
+    if (tries == 1) return first;
+    if (first == m_swordReleaseA) {
+        return m_swordReleaseB != -1 ? m_swordReleaseB : m_swordReleaseA;
+    }
+    return m_swordReleaseA;
+}
+
+// Advances the "strongest sword in hotbar slot 1" rule by one step, and
+// reports whether this step is consumed by it.
+//
+// A move is one drag through the screen's own slot handlers - press the
+// source slot so the game lifts the sword onto its cursor, release over the
+// destination slot so the game drops or swaps it there - issued and judged
+// the way a steal move is: the call is made on one step, and the result is
+// read from the player's own inventory on the next one.
+bool ChestStealerModule::stepSword(const ContainerScreenController& controller) {
+    const TimePoint now = Clock::now();
+
+    if (m_swordPhase != SwordPhase::None) {
+        // Judge the call issued on a previous step.
+        if (swordPhaseLanded()) {
+            if (m_swordPhase == SwordPhase::AwaitingLift) {
+                // The sword has left its slot: it is on the screen's cursor.
+                if (m_swordProbeStage >= 0) {
+                    // A discovery candidate lifted the sword: the press is
+                    // found. Which handler releases it depends on which one
+                    // that is - on the builds where the select handler is
+                    // the press, the release is the vtable neighbour
+                    // instead, and both candidates get their turn below.
+                    m_swordPressStage = m_swordProbeStage;
+                    m_swordProbeStage = -1;
+                }
+                if (m_swordPressStage == 0) {
+                    m_swordReleaseA = 0;
+                    m_swordReleaseB = m_swordPrevFn ? 1 : -1;
+                } else if (m_swordPressStage == 1) {
+                    m_swordReleaseA = 0;
+                    m_swordReleaseB = m_swordNextFn ? 2 : -1;
+                } else {
+                    m_swordReleaseA = 0;
+                    m_swordReleaseB = -1;
+                }
+                m_swordActiveRelease = m_swordReleaseA;
+                if (m_swordReleaseB != -1) {
+                    logLine(ANDROID_LOG_INFO, "ChestStealer: the press handler is slot handler %d; releasing "
+                            "with slot handler %d, or %d if that does not let the sword go",
+                            m_swordPressStage, m_swordReleaseA, m_swordReleaseB);
+                } else {
+                    logLine(ANDROID_LOG_INFO, "ChestStealer: the press handler is slot handler %d; releasing "
+                            "with slot handler %d",
+                            m_swordPressStage, m_swordReleaseA);
+                }
+                callSwordSlotFn(m_swordActiveRelease, m_controller, m_swordToCollection, m_swordToIndex);
+                m_swordPhase = SwordPhase::Dropping;
+                m_swordPhaseTries = 1;
+                m_swordPhaseAt = now;
+                logLine(ANDROID_LOG_INFO, "ChestStealer: dropping %s into %s[%d]", m_swordName.c_str(),
+                        m_swordToCollection.c_str(), m_swordToIndex);
+            } else if (m_swordPhase == SwordPhase::Dropping) {
+                // The move landed: look again next step, where another move may
+                // bring the layout closer to the rule or the screen is closed.
+                ++m_swordMoves;
+                logLine(ANDROID_LOG_INFO, "ChestStealer: %s is in place (move %d)", m_swordName.c_str(),
+                        m_swordMoves);
+                resetSwordPhase();
+                m_nextStepAt = now + std::chrono::milliseconds(clampedDelayMs());
+                return true;
+            } else {
+                // The recovery release landed: the sword is back in its slot.
+                logLine(ANDROID_LOG_WARN, "ChestStealer: the sword is back in its slot; not retrying this session");
+                m_swordStopped = true;
+                resetSwordPhase();
+                return false;
+            }
+        } else if (now - m_swordPhaseAt < kSwordPhaseGrace) {
+            // The game may apply the call a moment later; keep waiting.
+        } else if (m_swordPhase == SwordPhase::AwaitingLift && m_swordProbeStage >= 0) {
+            // Discovery: this candidate did not lift the sword. Try the next
+            // one, on the same slot.
+            const int tried = m_swordProbeStage;
+            m_swordProbeStage += 1;
+            if (m_swordProbeStage <= 2) {
+                logLine(ANDROID_LOG_INFO, "ChestStealer: slot handler %d did not lift the sword; trying %d",
+                        tried, m_swordProbeStage);
+                callSwordSlotFn(m_swordProbeStage, m_controller, m_swordFromCollection, m_swordFromIndex);
+                m_swordPhaseAt = now;
+            } else {
+                // None of the candidates lifts the sword in this build: give
+                // the rule up for the session instead of guessing at the
+                // screen's handlers.
+                logLine(ANDROID_LOG_WARN, "ChestStealer: no slot handler lifts the sword in this build; "
+                        "leaving it where it is");
+                m_swordStopped = true;
+                resetSwordPhase();
+                return false;
+            }
+        } else if (m_swordPhase == SwordPhase::Dropping && m_swordActiveRelease == m_swordReleaseA &&
+                   m_swordReleaseB != -1) {
+            // The primary release did not let the sword go. On the builds
+            // where the select handler is the press, the release is its
+            // vtable neighbour: try it before the drop is given up.
+            m_swordActiveRelease = m_swordReleaseB;
+            m_swordPhaseTries = 1;
+            m_swordPhaseAt = now;
+            logLine(ANDROID_LOG_INFO, "ChestStealer: slot handler %d did not release the sword; trying %d",
+                    m_swordReleaseA, m_swordReleaseB);
+            callSwordSlotFn(m_swordActiveRelease, m_controller, m_swordToCollection, m_swordToIndex);
+        } else if (++m_swordPhaseTries < kSwordPhaseTries) {
+            // Issue the call once more, with the handler the phase runs on.
+            int stage;
+            const std::string* collection;
+            int index;
+            if (m_swordPhase == SwordPhase::AwaitingLift) {
+                stage = m_swordPressStage;
+                collection = &m_swordFromCollection;
+                index = m_swordFromIndex;
+            } else if (m_swordPhase == SwordPhase::Dropping) {
+                stage = m_swordActiveRelease;
+                collection = &m_swordToCollection;
+                index = m_swordToIndex;
+            } else {
+                stage = swordRecoveryReleaseStage(m_swordPhaseTries);
+                collection = &m_swordFromCollection;
+                index = m_swordFromIndex;
+            }
+            callSwordSlotFn(stage, m_controller, *collection, index);
+            m_swordPhaseAt = now;
+        } else if (m_swordPhase == SwordPhase::Dropping) {
+            // The drop will not land: hand the sword back to its slot, and
+            // let that release settle before anything else is issued.
+            logLine(ANDROID_LOG_WARN, "ChestStealer: the sword did not drop; returning it to slot %d",
+                    m_swordFrom);
+            callSwordSlotFn(swordRecoveryReleaseStage(1), m_controller, m_swordFromCollection,
+                            m_swordFromIndex);
+            m_swordPhase = SwordPhase::Recovering;
+            m_swordPhaseTries = 1;
+            m_swordPhaseAt = now;
+        } else {
+            // The phase has not landed on the third attempt: give the move up
+            // for this session instead of looping on it. The rule is looked
+            // at again when the next container opens.
+            if (m_swordPhase == SwordPhase::AwaitingLift) {
+                // A late lift may still hold the sword in the cursor: release
+                // it back over its slot, which is a no-op when the cursor is
+                // empty.
+                callSwordSlotFn(m_swordReleaseA != -1 ? m_swordReleaseA : 0, m_controller,
+                                m_swordFromCollection, m_swordFromIndex);
+            }
+            logLine(ANDROID_LOG_WARN, "ChestStealer: the sword did not %s; leaving it where it is",
+                    m_swordPhase == SwordPhase::Recovering ? "return" : "lift");
+            m_swordStopped = true;
+            resetSwordPhase();
+            return false;
+        }
+        m_nextStepAt = now + std::chrono::milliseconds(clampedDelayMs());
+        return true;
+    }
+
+    // No move in flight: does the rule still hold?
+    if (m_swordStopped) return false;
+    if (now < m_swordQuietUntil) return false;
+    if (m_swordMoves >= kSwordMovesPerSession) return false;
+    if (!bedrocktools::core::gamehooks::containerSlotSelectedAvailable()) return false;
+
+    auto* player = localPlayer();
+    if (!player) return false;
+    const SwordInventory view = readSwordInventory(player);
+    if (!view.readable) return false;
+
+    int from = -1;
+    int to = -1;
+    if (!planSwordMove(view, from, to)) return false;
+
+    // The screen is asked where the moving sword's slot is, by name: a screen
+    // that does not show it gets no move from the rule, for this session.
+    ScreenLocation source;
+    const ScreenLayout layout = screenLayout(controller, view, from, source);
+    if (!source.valid) {
+        logLine(ANDROID_LOG_WARN, "ChestStealer: the screen does not show inventory slot %d; the sword "
+              "stays where it is", from);
+        m_swordStopped = true;
+        return false;
+    }
+    const ScreenLocation destination = destinationLocation(layout, to);
+
+    m_swordFrom = from;
+    m_swordTo = to;
+    m_swordName = view.name[from];
+    m_swordDisplaced = view.name[to];
+    m_swordFromCollection = source.collection;
+    m_swordFromIndex = source.index;
+    m_swordToCollection = destination.collection;
+    m_swordToIndex = destination.index;
+    m_swordPhaseTries = 1;
+    m_swordPhaseAt = now;
+    m_swordProbeStage = (m_swordPressStage < 0) ? 0 : -1;
+    if (m_swordProbeStage >= 0 && !resolveSwordHandlers()) {
+        // The vtable lookup could not be made in this build: the discovery
+        // then only ever tries the select handler itself, which is what the
+        // older builds' single tap used.
+        logLine(ANDROID_LOG_WARN, "ChestStealer: the slot handlers could not be located in this build; "
+              "falling back to the select handler alone");
+    }
+
+    // Press the source slot. When the press handler exists this is what lifts
+    // the sword onto the cursor; when it does not, the select handler is the
+    // tap itself, and the discovery settles that on the next step.
+    callSwordSlotFn(m_swordProbeStage, m_controller, m_swordFromCollection, m_swordFromIndex);
+    m_swordPhase = SwordPhase::AwaitingLift;
+    logLine(ANDROID_LOG_INFO, "ChestStealer: moving %s from slot %d to slot %d", m_swordName.c_str(), from, to);
+    m_nextStepAt = now + std::chrono::milliseconds(clampedDelayMs());
+    return true;
+}
+
 void ChestStealerModule::step() {
     const ContainerScreenController controller(m_controller);
     refreshWornArmor();
@@ -834,6 +1340,10 @@ void ChestStealerModule::step() {
     }
 
     if (before.stacks == 0) {
+        // No matching stack is left in the container: make the sword layout
+        // hold before the screen is closed or kept open, so the move never
+        // fights the steal for a slot.
+        if (m_swordToHotbar && stepSword(controller)) return;
         if (!m_sawItems) {
             // The container had no item matching the enabled types when its
             // screen opened. Leave a screen the module never worked on exactly
@@ -852,6 +1362,13 @@ void ChestStealerModule::step() {
         // taken too.
         m_refusedSlots = 0;
         m_nextStepAt = Clock::now() + kEmptyInterval;
+        return;
+    }
+
+    // A sword move is in flight: the screen's cursor holds the sword, so let
+    // the drag finish before any other move is issued.
+    if (m_swordPhase != SwordPhase::None) {
+        m_nextStepAt = Clock::now() + std::chrono::milliseconds(clampedDelayMs());
         return;
     }
 
@@ -905,6 +1422,13 @@ void ChestStealerModule::endSession() {
     m_pendingArmorSlot = ArmorSlot::None;
     m_preferredSlot = 0;
     m_refusedSlots = 0;
+    resetSwordPhase();
+    m_swordPressStage = -1;
+    m_swordPrevFn = nullptr;
+    m_swordNextFn = nullptr;
+    m_swordMoves = 0;
+    m_swordStopped = false;
+    m_swordQuietUntil = TimePoint{};
 
     // What this visit learned about the container it worked on is kept for the
     // next visit to that same container.
