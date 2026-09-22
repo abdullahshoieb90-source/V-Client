@@ -14,6 +14,7 @@
 
 namespace bedrocktools::events {
 struct ClientInstanceUpdateEvent;
+struct ContainerSlotSelectedEvent;
 struct GameModeActionEvent;
 struct ScreenStateEvent;
 }
@@ -197,6 +198,78 @@ inline ArmorScore armorScoreOf(const bedrocktools::sdk::ItemStack& stack, std::s
     return score;
 }
 
+// --- Sword strength ---------------------------------------------------------
+
+// Is this a sword? Every vanilla sword identifier ends in "_sword", and so do
+// the ones a behavior pack adds under its own name.
+inline bool isSwordName(std::string_view name) { return name.ends_with("_sword"); }
+
+// The vanilla sword materials, weakest first, matched by the prefix of the
+// base identifier so every sword of a material gets the same rank, the way
+// the armor materials above it do.
+struct SwordMaterial {
+    std::string_view prefix;
+    int rank;
+};
+
+inline constexpr SwordMaterial kSwordMaterials[] = {
+    {"wooden_", 1},
+    {"stone_", 2},
+    {"golden_", 3},
+    {"gold_", 3},
+    {"iron_", 4},
+    {"diamond_", 5},
+    {"netherite_", 6},
+};
+
+// A sword a behavior pack adds under its own identifier: such a weapon is
+// built to be an upgrade over the vanilla one, so it ranks above them. The
+// durability that follows in the comparison still separates the pack's own
+// tiers.
+inline constexpr int kCustomSwordRank = 7;
+
+inline int swordMaterialRank(std::string_view name) {
+    for (const SwordMaterial& material : kSwordMaterials) {
+        if (name.starts_with(material.prefix)) return material.rank;
+    }
+    return kCustomSwordRank;
+}
+
+// How strong one sword is, compared in this order:
+//
+//   1. the material (wood ... netherite; an identifier this module does not
+//      know - a behavior pack's own sword - ranks above the vanilla sets),
+//   2. the durability the sword can take in total, which separates two
+//      materials of the same rank,
+//   3. the durability it has left, so the least damaged one of two otherwise
+//      identical swords wins.
+//
+// Enchantments are not part of the comparison, like for armor.
+struct SwordScore {
+    int material = 0;
+    int maxDurability = 0;
+    int durability = 0;
+
+    bool betterThan(const SwordScore& other) const {
+        if (material != other.material) return material > other.material;
+        if (maxDurability != other.maxDurability) return maxDurability > other.maxDurability;
+        return durability > other.durability;
+    }
+
+    bool operator==(const SwordScore& other) const = default;
+};
+
+// How strong one stack is. The identifier is handed in because the caller had
+// to read it anyway to tell what the stack is.
+inline SwordScore swordScoreOf(const bedrocktools::sdk::ItemStack& stack, std::string_view name) {
+    SwordScore score;
+    score.material = swordMaterialRank(name);
+    score.maxDurability = stack.maxDamage();
+    const int damage = stack.damage();
+    score.durability = score.maxDurability > damage ? score.maxDurability - damage : 0;
+    return score;
+}
+
 } // namespace cheststealer
 
 // Empties the storage container you open into your inventory.
@@ -237,6 +310,24 @@ inline ArmorScore armorScoreOf(const bedrocktools::sdk::ItemStack& stack, std::s
 // has no strength to compare and keeps being taken by the Armor toggle, the way
 // it was before the search existed.
 //
+// The strongest sword the player carries is kept in the first hotbar slot by
+// "Sword To Hotbar" (on by default). The moment no matching stack remains in
+// the container the screen belongs to, the swords the player holds are
+// compared - the material
+// (wood ... netherite, an addon's own sword ranking above them), then the
+// total durability, then the durability that is left - and the strongest one
+// is put in hotbar slot 1. A find that beats the sword already there takes the
+// slot, and the weaker one it replaces is moved back to the inventory instead
+// of staying in the hotbar. The move uses the screen's own slot handlers the
+// way a drag by the player does: the touch-down handler lifts the sword onto
+// the screen's cursor and the release handler drops it where it belongs, so
+// the game itself sends the matching transaction, exactly like the quick-move
+// above. What the rule never touches: a non-sword item that sits in hotbar
+// slot 1, a sword that is no stronger than the one there, and the player's
+// own taps (a tap while a move is in flight hands the move back to the
+// player, and the rule waits for the tapping to settle before it moves
+// anything again).
+//
 // Where the original drives the move through the protocol (it owns the packets
 // the mod sits on), this module runs inside the game and uses the game's own
 // quick-move: the same "auto place" a shift-click runs, which merges the stack
@@ -274,6 +365,44 @@ private:
     // Reads the armor the player wears, for the upgrade rule.
     void refreshWornArmor();
 
+    // A tap on this screen by the player: the sword rule hands the screen
+    // back to them.
+    void onSlotSelected(const bedrocktools::events::ContainerSlotSelectedEvent& event);
+
+    // Advances the "strongest sword in hotbar slot 1" rule by one step. It is
+    // called only while the container holds no matching stack left, so the
+    // move never fights the steal, and it reports whether this step is
+    // consumed by it.
+    bool stepSword(const bedrocktools::sdk::ContainerScreenController& controller);
+
+    // Whether the sword phase issued on a previous step is done, read from
+    // the player's own inventory.
+    bool swordPhaseLanded() const;
+
+    // Clears a sword move that is in flight. The handlers the discovery
+    // identified are kept: they are properties of the screen, not of one
+    // move.
+    void resetSwordPhase();
+
+    // Finds the slot handlers this session pairs a move out of. The select
+    // handler (the one the launcher hooks) has a signature; the press
+    // handler does not, so it is looked up next to the select handler in the
+    // controller's vtable.
+    bool resolveSwordHandlers();
+
+    // The raw handler of one discovery stage (0 is the hooked select handler,
+    // never handed out raw: it must be called in its unhooked form), or
+    // nullptr when the stage does not exist in this build.
+    void* swordProbeCandidate(int stage) const;
+
+    // Issues one call of a discovery stage on the game's own function.
+    void callSwordSlotFn(int stage, void* controller, const std::string& collection, int index);
+
+    // The release handler the recovery of a drop should use on its attempt
+    // `tries` (1-based): the release candidates both get their turn, the one
+    // the drop did not use last going first.
+    int swordRecoveryReleaseStage(int tries) const;
+
     // Asks the game to leave the container screen; the close event it sends
     // ends the session.
     void requestClose();
@@ -297,6 +426,10 @@ private:
     // ... and only when that piece beats the one the player wears in the same
     // slot.
     bool m_armorUpgradeOnly = false;
+    // Keep the strongest sword the player carries in the first hotbar slot:
+    // a stronger find takes the slot, and the weaker sword it replaces is
+    // moved back to the inventory.
+    bool m_swordToHotbar = true;
     // Pause between two moves. 50 ms is one game tick, the rate the original
     // uses; higher values are gentler on servers that rate-limit.
     int m_delayMs = 50;
@@ -368,4 +501,66 @@ private:
     // during this session, so the module worked on it and may close it once
     // those matching items are gone.
     bool m_sawItems = false;
+
+    // --- Sword placement ----------------------------------------------------
+
+    // One drag of a sword through the screen's own slot handlers, in phases:
+    // press the source slot (the game lifts the sword onto the screen's
+    // cursor), release over the destination slot (the game drops or swaps it
+    // there), and - when a drop never lands - release back over the source.
+    // None means no move is in flight.
+    //
+    // The press and the release are two separate handlers on current builds,
+    // with a state machine between them that ignores a release with no
+    // matching press. The press handler has no signature of its own, so the
+    // first move of a session discovers it: the candidates (the select
+    // handler, then the two virtuals next to it in the controller's vtable)
+    // are tried on the slot that is moving, and the one whose call makes the
+    // item leave the slot is the press. The pair is remembered for the rest
+    // of the session.
+    enum class SwordPhase { None, AwaitingLift, Dropping, Recovering };
+    SwordPhase m_swordPhase = SwordPhase::None;
+    // The player slots the move runs over (36 slots, the hotbar first), the
+    // identifiers it verifies against, and the screen locations they map to.
+    int m_swordFrom = -1;
+    int m_swordTo = -1;
+    std::string m_swordName;       // the moving sword
+    std::string m_swordDisplaced;  // what the destination held before the drop; empty for a plain move
+    std::string m_swordFromCollection;
+    int m_swordFromIndex = -1;
+    std::string m_swordToCollection;
+    int m_swordToIndex = -1;
+    // When the slot handler call of the phase in flight was issued: the game
+    // may apply it a moment later, and only after this passes is the phase
+    // retried or given up.
+    TimePoint m_swordPhaseAt{};
+    int m_swordPhaseTries = 0;  // how many times the phase in flight has been issued
+    // The slot handlers that perform a move, by discovery stage (-1 for not
+    // identified yet): 0 is the select handler the launcher hooks, 1 and 2
+    // are the virtual functions directly before and after it in the
+    // controller's vtable.
+    int m_swordPressStage = -1;
+    // The release handlers a move issues with: the primary one, and - when
+    // the primary does not let the sword go - the alternate. Which pair that
+    // is depends on which handler the discovery found to be the press: when
+    // the select handler is the press (the builds where it is), the release
+    // is its vtable neighbour instead, and both get their turn.
+    int m_swordReleaseA = -1;
+    int m_swordReleaseB = -1;
+    int m_swordActiveRelease = -1; // the release handler the in-flight drop uses
+    // The stage currently being probed on the slot that is moving, or -1
+    // while the pair is known and a phase of a move is in flight.
+    int m_swordProbeStage = -1;
+    // The vtable neighbours of the hooked select handler, kept for the
+    // discovery; null when the lookup could not be made.
+    void* m_swordPrevFn = nullptr;
+    void* m_swordNextFn = nullptr;
+    int m_swordMoves = 0;       // completed moves this session
+    // The rule gave up for this session (a move would not land, or the screen
+    // does not show the slot it needs): it is looked at again with the next
+    // container instead of being retried on this one.
+    bool m_swordStopped = false;
+    // No sword move while the player is tapping the screen: a tap meets
+    // whatever the cursor holds.
+    TimePoint m_swordQuietUntil{};
 };
