@@ -10,10 +10,8 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
-#include <dlfcn.h>
 #include <mutex>
 #include <string>
-#include <string_view>
 
 namespace bedrocktools::core::gamehooks {
 namespace {
@@ -354,81 +352,6 @@ void uninstall() {
 
 void* clientInstance() {
     return currentClientInstance.load(std::memory_order_acquire);
-}
-
-bool containerSlotSelectedAvailable() {
-    return containerSlotSelectedOriginal != nullptr;
-}
-
-std::uint32_t invokeContainerSlotSelected(void* controller, const std::string& collection, int index) {
-    // The unhooked original: a synthetic selection must not publish a
-    // ContainerSlotSelectedEvent, or the other modules read it as a tap by
-    // the player.
-    return containerSlotSelectedOriginal ? containerSlotSelectedOriginal(controller, collection, index) : 0;
-}
-
-bool insideGameLibrary(const void* address) {
-    if (!address) return false;
-    Dl_info info{};
-    if (dladdr(address, &info) == 0 || !info.dli_fname) return false;
-    return std::string_view(info.dli_fname).find("libminecraftpe") != std::string_view::npos;
-}
-
-void* containerSlotSelectedAddress() {
-    return reinterpret_cast<void*>(
-        bedrocktools::memory::resolve(SignatureId::ContainerScreenControllerOnContainerSlotSelected));
-}
-
-namespace {
-
-// The C++ class name of a live object, read from the type information the
-// compiler puts in front of every vtable ("24CraftingScreenController", with
-// the name's length first). This is a pure read: no game function is called,
-// so it is safe anywhere, including after a screen has closed.
-std::string objectClassName(const void* object) {
-    if (!object) return {};
-    auto** vtable = *reinterpret_cast<void***>(const_cast<void*>(object));
-    if (!vtable) return {};
-
-    const auto typeInfoAddress = reinterpret_cast<std::uintptr_t>(vtable[-1]);
-    if (!typeInfoAddress || !insideGameLibrary(reinterpret_cast<const void*>(typeInfoAddress))) {
-        return {};
-    }
-    const auto namePointer = *reinterpret_cast<const char* const*>(typeInfoAddress + sizeof(std::uintptr_t));
-    if (!namePointer || !insideGameLibrary(namePointer)) return {};
-
-    std::string name;
-    for (std::size_t index = 0; index < 128; ++index) {
-        const char character = namePointer[index];
-        if (character == '\0') break;
-        const auto value = static_cast<unsigned char>(character);
-        if (value < 0x20 || value > 0x7E) return {};
-        name.push_back(character);
-    }
-    return name;
-}
-
-}
-
-bool containerSlotHandlerNeighbours(void* controller, const void* target, void** before, void** after) {
-    if (!controller || !target || !before || !after) return false;
-
-    // The object must really be one of the game's container screen
-    // controllers: the RTTI name says so, and its vtable pointer points into
-    // the game library. Anything else gets no virtual functions called on it.
-    if (objectClassName(controller).find("ContainerScreenController") == std::string::npos) return false;
-    auto** vtable = *reinterpret_cast<void***>(controller);
-    if (!vtable || !insideGameLibrary(vtable)) return false;
-
-    for (int index = 2; index < 128; ++index) {
-        if (!vtable[index]) return false;
-        if (vtable[index] == target) {
-            *before = vtable[index - 1];
-            *after = vtable[index + 1];
-            return true;
-        }
-    }
-    return false;
 }
 
 }
