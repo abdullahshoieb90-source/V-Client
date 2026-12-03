@@ -100,7 +100,9 @@ jobs:
             "configuration_version": "1"
           }
           JSON
-            exit 0
+
+          echo "firebase.crashlytics.symbolUpload=false" >> local.properties
+          exit 0
           fi
 
           mkdir -p app
