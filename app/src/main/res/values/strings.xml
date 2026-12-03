@@ -712,8 +712,6 @@ Migration must complete before V Client can continue.</string>
     <string name="inbuilt_mod_camera_desc">Toggle camera view</string>
     <string name="inbuilt_mod_hud">Hide HUD</string>
     <string name="inbuilt_mod_hud_desc">Hide hotbar and UI</string>
-        <item>Settings lets you adjust theme, color, background, and other appearance options to match your setup.</item>
-        <item>V Client is open source. Use GitHub issues to report launcher problems or suggest improvements.</item>
     <string name="inbuilt_mod_zoom">Zoom</string>
     <string name="inbuilt_mod_zoom_desc">Hold to zoom in, like OptiFine zoom</string>
     <string name="zoom_level_label">Zoom Level:</string>
@@ -923,8 +921,7 @@ Migration must complete before V Client can continue.</string>
     <string name="about_star_fork">Star / Fork</string>
 
     <string-array name="launcher_tips">
-    <!-- License & Security -->
-       <item>Settings lets you adjust theme, color, background, and other appearance options to match your setup.</item>
+        <item>Settings lets you adjust theme, color, background, and other appearance options to match your setup.</item>
         <item>V Client is open source. Use GitHub issues to report launcher problems or suggest improvements.</item>
         <item>Use the version dropdown to switch the current instance quickly.</item>
         <item>Do people actually read these?</item>
