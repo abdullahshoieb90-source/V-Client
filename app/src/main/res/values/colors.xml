@@ -110,9 +110,4 @@
     <color name="jme_title_shadow">#80000000</color>
     <color name="settings_text_dim">#FF93A7C4</color>
     <color name="settings_section">#FF7DD3FC</color>
-    <!-- Referenced by tip's item_settings_switch.xml; upstream resolves these from the
-         (private) Discord SocialSDK AAR. Defined locally so the build works without it;
-         app resources override library resources, so enabling the AAR later is safe. -->
-    <color name="switch_thumb_color">#FF10B981</color>
-    <color name="switch_track_color">#FFC3CEDD</color>
 </resources>
