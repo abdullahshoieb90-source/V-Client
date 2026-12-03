@@ -103,6 +103,8 @@ public class MainActivity extends BaseActivity {
     private TextView worldsCountText;
     private TextView resourcePacksCountText;
     private TextView skinPacksCountText;
+    private FileHandler fileHandler;
+    private android.widget.LinearLayout modsListContainer;
 
     private OnBackPressedCallback onBackPressedCallback;
     private boolean launcherInitialized;

@@ -108,6 +108,10 @@ public class SettingsActivity extends BaseActivity {
     private ActivityResultLauncher<Uri> bgFolderPickerLauncher;
     private int updateButtonTapCount = 0;
     private long lastUpdateButtonTapTime = 0;
+    private SwitchMaterial switchSharedStorageLayout;
+    private TextView sharedStorageLayoutStatus;
+    private TextView migrationCleanupStatus;
+    private android.widget.Button migrationCleanupButton;
 
     private PersonalizationManager personalizationManager;
     private ThemeManager themeManager;
