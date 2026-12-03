@@ -10,7 +10,9 @@ import androidx.core.content.edit
 import android.widget.Toast
 import android.view.Gravity
 import org.vclient.launcher.R
+import androidx.annotation.Keep
 
+@Keep
 object NativeBridgeHelper {
     @Volatile
     private var gxcoreLoaded = false
@@ -66,6 +68,16 @@ object NativeBridgeHelper {
             true
         } catch (_: Throwable) {
             false
+        }
+    }
+
+    @JvmStatic
+    fun loadMinecraftRuntime(libraryPath: String) {
+        if (!ensureGxCoreLoaded()) {
+            throw UnsatisfiedLinkError("Failed to load gxcore for the Minecraft runtime")
+        }
+        nativeLoadMinecraftRuntime(libraryPath)?.let { error ->
+            throw UnsatisfiedLinkError(error)
         }
     }
 
@@ -143,12 +155,24 @@ object NativeBridgeHelper {
         }
     }
 
+    // The prebuilt libgxcore.so registers its native methods at JNI_OnLoad
+    // against the hard-coded class org/levimc/launcher/util/NativeBridgeHelper,
+    // so the actual JNI bindings live in that shim package. These helpers only
+    // delegate to it (see org.levimc.launcher.util.NativeBridgeHelper).
     @JvmStatic
-    private external fun nativeScanImage(inputPath: String): Boolean
+    private fun nativeScanImage(inputPath: String): Boolean =
+        org.levimc.launcher.util.NativeBridgeHelper.nativeScanImage(inputPath)
 
     @JvmStatic
-    private external fun nativeRewriteImage(inputPath: String, outputPath: String): Boolean
+    private fun nativeRewriteImage(inputPath: String, outputPath: String): Boolean =
+        org.levimc.launcher.util.NativeBridgeHelper.nativeRewriteImage(inputPath, outputPath)
 
     @JvmStatic
-    private external fun nativeBootstrapGxCore()
+    private fun nativeBootstrapGxCore() {
+        org.levimc.launcher.util.NativeBridgeHelper.nativeBootstrapGxCore()
+    }
+
+    @JvmStatic
+    private fun nativeLoadMinecraftRuntime(libraryPath: String): String? =
+        org.levimc.launcher.util.NativeBridgeHelper.nativeLoadMinecraftRuntime(libraryPath)
 }

@@ -2,22 +2,22 @@
   "schemaVersion": 1,
   "items": [
     {
-      "id": "2026-09-17-minecraft-26-50-supported",
-      "title": "Minecraft 26.50 is now supported",
-      "summary": "V Client now supports Minecraft 26.50 (1.26.50). In-game mods and the mod menu work with the new version, and the chat keyboard no longer closes right after opening.",
-      "publishedAt": "2026-09-17T00:00:00Z",
+      "id": "2026-09-28-levilauncher-mods-curseforge",
+      "title": "Help bring LeviLauncher mods to CurseForge",
+      "summary": "CurseForge is considering support for LeviLauncher Mods. Vote for the proposal and help bring LeviLauncher mods to CurseForge.",
+      "publishedAt": "2026-09-28T11:32:00Z",
       "category": "Important",
-      "url": "",
+      "url": "https://curseforge-ideas.overwolf.com/ideas/CF-I-8666",
       "important": true,
       "notify": true
     },
     {
       "id": "2026-09-09-android-17-supported",
       "title": "Android 17 is now supported",
-      "summary": "V Client now supports Android 17. You can now use the launcher on devices running Android 17.",
+      "summary": "LeviLauncher now supports Android 17. You can now use the launcher on devices running Android 17.",
       "publishedAt": "2026-09-08T23:02:00Z",
       "category": "Important",
-      "url": "https://github.com/LiteLDev/LeviLaunchroid/commit/8dce7b88a53b57883d69885357d027cf8c2763e4",
+      "url": "https://github.com/LiteLDev/LeviLauncher-Android/commit/8dce7b88a53b57883d69885357d027cf8c2763e4",
       "important": true,
       "notify": false
     },
@@ -44,7 +44,7 @@
     {
       "id": "2026-08-26-android-17-compatibility",
       "title": "Android 17 compatibility issue",
-      "summary": "V Client currently does not support Android 17. If you rely on V Client, do not update your device to Android 17 yet. Please wait until Android 17 support is announced.",
+      "summary": "LeviLauncher currently does not support Android 17. If you rely on LeviLauncher, do not update your device to Android 17 yet. Please wait until Android 17 support is announced.",
       "publishedAt": "2026-08-26T21:13:00Z",
       "category": "Important",
       "url": "",
@@ -54,10 +54,10 @@
     {
       "id": "2026-08-26-launcher-news",
       "title": "Launcher news is now built in",
-      "summary": "Tap the bell at the top of V Client to see announcements, release information, and important notices in one place.",
+      "summary": "Tap the bell at the top of LeviLauncher to see announcements, release information, and important notices in one place.",
       "publishedAt": "2026-08-26T18:00:00Z",
       "category": "Launcher",
-      "url": "https://github.com/LiteLDev/LeviLaunchroid/releases",
+      "url": "https://github.com/LiteLDev/LeviLauncher-Android/releases",
       "important": false,
       "notify": false
     }

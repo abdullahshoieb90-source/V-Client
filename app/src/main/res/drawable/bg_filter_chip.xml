@@ -12,16 +12,9 @@
             <corners android:radius="20dp" />
         </shape>
     </item>
-    <item android:state_pressed="true">
-        <shape android:shape="rectangle">
-            <solid android:color="@color/tile_bg" />
-            <corners android:radius="20dp" />
-        </shape>
-    </item>
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="@color/surface" />
-            <stroke android:width="1dp" android:color="@color/chip_outline" />
+            <solid android:color="#1A888888" />
             <corners android:radius="20dp" />
         </shape>
     </item>

@@ -202,6 +202,14 @@ Java_org_vclient_launcher_preloader_PreloaderInput_nativeShouldForceGlobalModMen
 }
 
 JNIEXPORT void JNICALL
+Java_org_vclient_launcher_preloader_PreloaderInput_nativePrepareRuntime(
+    JNIEnv *env, jclass clazz) {
+  (void)env;
+  (void)clazz;
+  pl::runtime::InitGameHooks();
+}
+
+JNIEXPORT void JNICALL
 Java_org_vclient_launcher_preloader_PreloaderInput_nativeConfigureSignatureRules(
     JNIEnv *env, jclass clazz, jstring rulesPath, jstring minecraftVersion) {
   (void)clazz;

@@ -1,51 +1,40 @@
 {
   "schemaVersion": 1,
-  "headline": "V Client v0.1.0",
-  "summary": "This update adds Minecraft 26.50 support, foreground service support, improved gyroscope sensitivity, an external mods catalog, mod scanning improvements, redesigned content management, and updated translations.",
+  "headline": "LeviLauncher v1.7.2",
+  "summary": "Restored foreground service support, added Thai, Korean, Bangla, and Arabic translations, added support for Minecraft 1.27.0.20 Beta, and fixed World Map image exports.",
   "sections": [
     {
-      "title": "Features",
+      "title": "v1.7.2 - New Features",
       "items": [
         {
-          "text": "Added support for Minecraft 26.50 (1.26.50), including the in-game mod menu and inbuilt mods.",
-          "url": ""
+          "text": "Restored foreground service support to keep Minecraft running when switching apps.",
+          "url": "https://github.com/LiteLDev/LeviLauncher-Android/commit/10f4ff96464c245528cd7877259c50bfd2bc285e"
         },
         {
-          "text": "Fixed the chat keyboard closing immediately after opening in Minecraft 1.26.50.",
-          "url": ""
+          "text": "Added Thai, Korean, Bangla, and Modern Standard Arabic translations.",
+          "url": "https://github.com/LiteLDev/LeviLauncher-Android/commit/60f47e0d463f84c2d0b5a97d6d7f29bea9c7aa1a"
         },
         {
-          "text": "Added foreground service support to keep Minecraft active while the launcher is in the background.",
-          "url": "https://github.com/LiteLDev/LeviLaunchroid/commit/bad68971aa17b8fd45096c86fe632fcfa89d22b6"
-        },
-        {
-          "text": "Greatly increased gyroscope sensitivity and improved gyro controls.",
-          "url": "https://github.com/LiteLDev/LeviLaunchroid/commit/7df568702dae976734fddeeaed9685a31e63ccb7"
-        },
-        {
-          "text": "Added an external mods catalog with built-in mod download functionality.",
-          "url": "https://github.com/LiteLDev/LeviLaunchroid/commit/fae70e53378b7d9b90487addbaca32ef60b13d29"
-        },
-        {
-          "text": "Added a Community Discord button and improved scanned mods so users can choose which mods to add.",
-          "url": "https://github.com/LiteLDev/LeviLaunchroid/commit/e867b9fa87d8a236fac9d3c60b8e0e1c9f09b923"
+          "text": "Added support for Minecraft 1.27.0.20 Beta.",
+          "url": "https://github.com/LiteLDev/LeviLauncher-Android/commit/05a22300c2b0ad4decb881a8fa409d008e81ab8d"
         }
       ]
     },
     {
-      "title": "Improvements",
+      "title": "v1.7.2 - Improvements",
       "items": [
         {
-          "text": "Redesigned the custom flat world editor.",
-          "url": "https://github.com/LiteLDev/LeviLaunchroid/commit/2c0224728cdc930190647523726c2f01cc9dfcb7"
-        },
+          "text": "Added Android app category and game flags to identify LeviLauncher as a game.",
+          "url": "https://github.com/LiteLDev/LeviLauncher-Android/commit/971b6aa32c05fb4dfbad6e8c3971e7ef10b56973"
+        }
+      ]
+    },
+    {
+      "title": "v1.7.2 - Fixes",
+      "items": [
         {
-          "text": "Redesigned content management lists for a cleaner and easier-to-use interface.",
-          "url": "https://github.com/LiteLDev/LeviLaunchroid/commit/c71c5247dffd9a678c67ceb419c9f725dbdb7bb7"
-        },
-        {
-          "text": "Updated and completed strings and translations across supported languages.",
-          "url": "https://github.com/LiteLDev/LeviLaunchroid/commit/54902df4f923b4237bb4b6cb23378f69575bc674"
+          "text": "Fixed World Map screenshot and selection image exports generating empty PNG files. (#486)",
+          "url": "https://github.com/LiteLDev/LeviLauncher-Android/commit/da69feb0ab42de8e78b949fd2cbabf9244f55a6e"
         }
       ]
     }

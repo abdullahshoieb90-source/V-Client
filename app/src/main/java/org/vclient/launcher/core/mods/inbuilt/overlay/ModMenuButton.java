@@ -205,6 +205,18 @@ public class ModMenuButton {
         return false;
     }
     
+    /** Toggle the mod menu (used by the mod-menu keybind shortcut). */
+    public void toggleMenu() {
+        onButtonClick();
+    }
+
+    /** Open the mod menu if it is not already showing (used by the native mod-menu bridge). */
+    public void openMenu() {
+        if (!isMenuShowing()) {
+            onButtonClick();
+        }
+    }
+
     private void onButtonClick() {
         InbuiltModManager manager = InbuiltModManager.getInstance(activity);
         if (manager.isPauseMenuOnly() &&

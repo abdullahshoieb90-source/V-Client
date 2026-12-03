@@ -14,10 +14,15 @@ namespace {
 // game (the launcher hosts Minecraft in its own activity). Application-class
 // lookup needs the Android class-loader fallback below when this is called from
 // a native-attached game thread.
+//
+// The bridge stays in the org.levimc nativemod package: that is where the
+// launcher keeps the JNI entry points libinbuiltmods.so exports, and the class
+// there carries both sendKey(int, boolean) and closeCurrentScreen() that this
+// file resolves below.
 constexpr const char* kBridgeClass =
-    "org/vclient/launcher/core/mods/inbuilt/nativemod/MoreButtonsMod";
+    "org/levimc/launcher/core/mods/inbuilt/nativemod/MoreButtonsMod";
 constexpr const char* kBridgeClassBinary =
-    "org.vclient.launcher.core.mods.inbuilt.nativemod.MoreButtonsMod";
+    "org.levimc.launcher.core.mods.inbuilt.nativemod.MoreButtonsMod";
 
 #if defined(__ANDROID__)
 

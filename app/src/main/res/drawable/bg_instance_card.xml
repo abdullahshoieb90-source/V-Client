@@ -1,50 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_activated="true">
-        <layer-list>
-            <item>
-                <shape android:shape="rectangle">
-                    <solid android:color="@color/surface" />
-                    <corners android:radius="20dp" />
-                </shape>
-            </item>
-            <item>
-                <shape android:shape="rectangle">
-                    <gradient android:angle="135" android:startColor="#1410B981" android:endColor="#00000000" />
-                    <corners android:radius="20dp" />
-                </shape>
-            </item>
-            <item>
-                <shape android:shape="rectangle">
-                    <solid android:color="#00000000" />
-                    <stroke android:width="2dp" android:color="@color/primary" />
-                    <corners android:radius="20dp" />
-                </shape>
-            </item>
-        </layer-list>
-    </item>
-    <item android:state_pressed="true">
         <shape android:shape="rectangle">
-            <solid android:color="@color/tile_bg" />
-            <stroke android:width="1dp" android:color="@color/chip_outline" />
-            <corners android:radius="20dp" />
+            <solid android:color="@color/surface" />
+            <corners android:radius="12dp" />
+            <stroke android:width="2dp" android:color="@color/primary" />
         </shape>
     </item>
     <item>
-        <layer-list>
-            <item>
-                <shape android:shape="rectangle">
-                    <solid android:color="@color/surface" />
-                    <corners android:radius="20dp" />
-                </shape>
-            </item>
-            <item>
-                <shape android:shape="rectangle">
-                    <solid android:color="#00000000" />
-                    <stroke android:width="1dp" android:color="@color/card_stroke" />
-                    <corners android:radius="20dp" />
-                </shape>
-            </item>
-        </layer-list>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/surface" />
+            <corners android:radius="12dp" />
+            <stroke android:width="1dp" android:color="@color/outline" />
+        </shape>
     </item>
 </selector>
