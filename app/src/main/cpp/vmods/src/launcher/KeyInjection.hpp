@@ -9,7 +9,7 @@ inline constexpr int GameKeyEscape = 27;
 
 // Injects one key press (down, then up) into the game through the launcher's
 // key-injection bridge (the prebuilt library behind
-// org.vclient.launcher.core.mods.inbuilt.nativemod.MoreButtonsMod, which the
+// org.levimc.launcher.core.mods.inbuilt.nativemod.MoreButtonsMod, which the
 // launcher's hotbar buttons already use to press the number keys).
 //
 // Returns false when the bridge cannot be reached - an older launcher build,

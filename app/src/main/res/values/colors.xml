@@ -1,125 +1,110 @@
 <resources>
-    <!-- V Client · "Onyx & Aurora" — Premium 360° System -->
-
-    <color name="primary">#059669</color>
+    <!-- Palette aligned with LeviLauncher for Windows (emerald brand, zinc neutrals).
+         values-night/colors.xml holds the dark values. -->
+    <color name="primary">#10B981</color>
     <color name="on_primary">#FFFFFF</color>
 
-    <color name="secondary">#0891B2</color>
+    <color name="secondary">#059669</color>
     <color name="on_secondary">#FFFFFF</color>
 
-    <color name="primary_container">#D7F5EA</color>
-    <color name="on_primary_container">#065F46</color>
+    <color name="primary_container">#E8F5E9</color>
+    <color name="on_primary_container">#047857</color>
 
     <color name="tertiary">#0284C7</color>
     <color name="on_tertiary">#FFFFFF</color>
     <color name="external_mod_ad">#E65100</color>
 
-    <!-- Signature aurora gradient -->
-    <color name="gradient_start">#10B981</color>
-    <color name="gradient_end">#0284C7</color>
-    <color name="aurora_1">#2B10B981</color>
-    <color name="aurora_2">#260284C7</color>
-
     <color name="error">#EF4444</color>
     <color name="on_error">#FFFFFF</color>
 
-    <!-- Layered surfaces -->
-    <color name="background">#F1F4F9</color>
-    <color name="surface">#FFFFFF</color>
-    <color name="surface_variant">#E8EDF5</color>
-    <color name="surface_elevated">#FFFFFF</color>
-    <color name="on_background">#0E1524</color>
-    <color name="on_surface">#0E1524</color>
-    <color name="on_surface_variant">#4A5B72</color>
+    <color name="background">#F8FFF0</color>
+    <color name="surface">#F1F8E9</color>
+    <color name="surface_variant">#E8F5E9</color>
+    <color name="on_background">#27272A</color>
+    <color name="on_surface">#27272A</color>
+    <color name="on_surface_variant">#047857</color>
 
-    <!-- Hairlines & strokes -->
-    <color name="outline">#C6D0DE</color>
-    <color name="divider">#E2E8F1</color>
-    <color name="card_stroke">#DDE4EE</color>
-    <color name="nav_bg">#FAFCFE</color>
-
-    <!-- Tiles, chips & badges -->
-    <color name="tile_bg">#EDF1F8</color>
-    <color name="tile_bg_accent">#DCF2E9</color>
-    <color name="badge_bg">#E8EDF5</color>
-    <color name="chip_outline">#D3DCE8</color>
-    <color name="switch_track">#C3CEDD</color>
-
-    <color name="warning_amber">#F59E0B</color>
-
+    <color name="outline">#BDBDBD</color>
     <color name="white">#FFFFFF</color>
+    <color name="divider">#E0E0E0</color>
+
     <color name="scrim">#66000000</color>
 
-    <color name="glow_green">#10B981</color>
-    <color name="glow_cyan">#22D3EE</color>
+    <color name="glow_green">#34D399</color>
+    <color name="glow_cyan">#06B6D4</color>
 
     <color name="abi_label_text">#000000</color>
     <color name="accent_text">#059669</color>
 
-    <color name="text_primary">#0E1524</color>
-    <color name="text_secondary">#5B6B81</color>
-    <color name="qa_icon_color">#0E1524</color>
-    <color name="ic_launcher_adaptive_back">#059669</color>
+    <color name="text_primary">#27272A</color>
+    <color name="text_secondary">#52525B</color>
+    <color name="qa_icon_color">#27272A</color>
+    <color name="ic_launcher_adaptive_back">#F6F3EA</color>
 
-    <!-- Hero / launch premium tokens -->
+    <!-- Launcher UI tokens (Windows: surface / default / segment / border / input). -->
+    <color name="ui_chrome">@color/background</color>
+    <color name="ui_default">@color/surface_variant</color>
+    <color name="ui_segment">@color/primary</color>
+    <color name="ui_border">@color/outline</color>
+    <color name="ui_input">@color/surface_variant</color>
+    <color name="ui_strip">@color/surface</color>
+    <color name="ui_muted">#71717A</color>
+    <color name="ui_heading">#059669</color>
+    <color name="ui_card_surface">@color/surface</color>
+    <color name="ui_card_stroke">@android:color/transparent</color>
+    <color name="ui_inner_card_stroke">@android:color/transparent</color>
+    <color name="ui_danger">#C52F3B</color>
+    <color name="ui_danger_soft">#FDE8E8</color>
+    <color name="ui_warning_soft">#FFF8E6</color>
+    <color name="warning_amber">#F59E0B</color>
+    <color name="ui_warning">#B45309</color>
+    <color name="card_stroke">#DDE4EE</color>
     <color name="hero_stroke">#E6EAF2</color>
-    <color name="hero_stroke_dark">#1C2A44</color>
-    <color name="hero_inner_glow">#0F10B981</color>
-    <color name="launch_chip_bg">#F0F7F2</color>
     <color name="launch_tip_bg">#EEF6F0</color>
     <color name="launch_tip_border">#DDEFE3</color>
+    <color name="tile_bg">#EDF1F8</color>
+    <color name="tile_bg_accent">#DCF2E9</color>
 
-    <!-- Minecraft Java Edition-style mod menu palette -->
-    <color name="jme_scrim">#A5000000</color>
-    <color name="jme_scrim_soft">#80000000</color>
-    <color name="jme_panel_bg">#CC0F0F0F</color>
-    <color name="jme_panel_inset">#B3000000</color>
-    <color name="jme_panel_top">#E6141414</color>
-    <color name="jme_panel_slot">#8A000000</color>
-    <color name="jme_btn_face">#FF373737</color>
-    <color name="jme_btn_face_hover">#FF4A4A4A</color>
-    <color name="jme_btn_face_selected">#FF2E7D32</color>
-    <color name="jme_btn_face_active">#FF245924</color>
-    <color name="jme_btn_top">#FF8B8B8B</color>
-    <color name="jme_btn_bottom">#FF1F1F1F</color>
-    <color name="jme_btn_outline">#FF000000</color>
-    <color name="jme_title_bg">#E61A1A1A</color>
-    <color name="jme_title_highlight">#33FFFFFF</color>
-    <color name="jme_title_shadow">#80000000</color>
-    <color name="jme_text_white">#FFFFFFFF</color>
-    <color name="jme_text_grey">#FFCFCFCF</color>
-    <color name="jme_text_yellow">#FFFFE070</color>
-    <color name="jme_text_dim">#FF808080</color>
-    <color name="jme_text_green">#FF55FF55</color>
+    <!-- Restored from fork (mod-menu / settings UI resources) -->
+    <color name="badge_bg">#E8EDF5</color>
+    <color name="chip_outline">#D3DCE8</color>
+    <color name="gradient_end">#0284C7</color>
+    <color name="gradient_start">#10B981</color>
     <color name="jme_accent">#FF55FF55</color>
     <color name="jme_accent_dark">#FF2E7D32</color>
     <color name="jme_accent_outline">#FF1F4F1F</color>
-    <color name="jme_hairline_top">#33FFFFFF</color>
-    <color name="jme_hairline_bottom">#80000000</color>
+    <color name="jme_btn_bottom">#FF1F1F1F</color>
+    <color name="jme_btn_face">#FF373737</color>
+    <color name="jme_btn_top">#FF8B8B8B</color>
     <color name="jme_card_bg">#CC1A1A1A</color>
     <color name="jme_card_bg_enabled">#CC243F24</color>
     <color name="jme_card_border">#FF000000</color>
-    <color name="jme_card_border_top">#66555555</color>
+    <color name="jme_hairline_bottom">#80000000</color>
+    <color name="jme_hairline_top">#33FFFFFF</color>
+    <color name="jme_panel_bg">#CC0F0F0F</color>
+    <color name="jme_panel_inset">#B3000000</color>
+    <color name="jme_panel_top">#E6141414</color>
+    <color name="jme_scrim">#A5000000</color>
+    <color name="jme_text_dim">#FF808080</color>
+    <color name="jme_text_green">#FF55FF55</color>
+    <color name="jme_text_grey">#FFCFCFCF</color>
+    <color name="jme_text_white">#FFFFFFFF</color>
+    <color name="jme_text_yellow">#FFFFE070</color>
     <color name="jme_tooltip_bg">#F0101010</color>
     <color name="jme_tooltip_border">#FF505050</color>
-
-    <!-- Settings modules palette - aurora glass -->
-    <color name="settings_panel_bg">#F20B1120</color>
-    <color name="settings_card_bg">#FF141E36</color>
-    <color name="settings_card_bg_selected">#FF1B2E52</color>
-    <color name="settings_card_bg_elevated">#FF1E3052</color>
-    <color name="settings_icon_bg">#FF1E3052</color>
-    <color name="settings_stroke">#FF2A3A5C</color>
-    <color name="settings_stroke_soft">#FF223049</color>
-    <color name="settings_track">#FF223049</color>
+    <color name="nav_bg">#FAFCFE</color>
     <color name="settings_accent">#FF2DD4BF</color>
+    <color name="settings_accent_2">#FF38BDF8</color>
     <color name="settings_accent_dark">#FF0E7490</color>
     <color name="settings_accent_deep">#FF134E4A</color>
     <color name="settings_accent_soft">#332DD4BF</color>
-    <color name="settings_accent_2">#FF38BDF8</color>
+    <color name="settings_card_bg">#FF141E36</color>
     <color name="settings_on_accent">#FF032B2E</color>
+    <color name="settings_panel_bg">#F20B1120</color>
+    <color name="settings_stroke">#FF2A3A5C</color>
+    <color name="settings_stroke_soft">#FF223049</color>
     <color name="settings_text">#FFEAF2FB</color>
-    <color name="settings_text_dim">#FF93A7C4</color>
     <color name="settings_text_muted">#FF61718C</color>
-    <color name="settings_section">#FF7DD3FC</color>
+    <color name="settings_track">#FF223049</color>
+    <color name="switch_track">#C3CEDD</color>
 </resources>

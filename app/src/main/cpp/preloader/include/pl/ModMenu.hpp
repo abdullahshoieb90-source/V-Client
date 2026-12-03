@@ -241,6 +241,10 @@ namespace pl::modmenu {
  */
     PL_EXPORT void unregisterButton(std::string_view buttonId);
 
+    PL_EXPORT void requestOpenMenu();
+    PL_EXPORT void requestCloseMenu();
+    PL_EXPORT bool setFloatingMenuButtonVisible(bool visible);
+
 /**
  * @brief Fluent helper for building and registering ModuleInfo.
  */

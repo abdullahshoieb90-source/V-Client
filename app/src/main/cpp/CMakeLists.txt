@@ -10,5 +10,8 @@ if(ANDROID)
 endif()
 
 add_subdirectory(preloader)
+# V Client built-in native modules (libvmods.so), loaded by BuiltInMod.java. Links the
+# in-tree preloader target and the nlohmann_json it fetches, so it must follow preloader.
 add_subdirectory(vmods)
 add_subdirectory(libHttpClient/Build/libHttpClient.Android)
+add_subdirectory(worldtools)

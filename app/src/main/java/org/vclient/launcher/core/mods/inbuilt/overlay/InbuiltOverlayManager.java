@@ -29,6 +29,11 @@ public class InbuiltOverlayManager {
     private FpsDisplayOverlay fpsDisplayOverlay;
     private CpsDisplayOverlay cpsDisplayOverlay;
     private ModMenuButton modMenuButton;
+    private boolean activityActive = true;
+    private volatile boolean launcherHudHidden;
+    private boolean hudVisibilityUpdating;
+    private boolean overlaysTeardown;
+    private int modMenuShortcutHeld = android.view.KeyEvent.KEYCODE_UNKNOWN;
     private HudOverlay hudOverlay;
     private BaseOverlayButton selectedHudEditorOverlay;
     private String selectedDisplayModId;
@@ -372,6 +377,7 @@ public class InbuiltOverlayManager {
 
 
     public void hideAllOverlays() {
+        overlaysTeardown = true;
         selectHudEditorOverlay(null);
         for (BaseOverlayButton overlay : overlays) {
             overlay.hide();
@@ -402,6 +408,7 @@ public class InbuiltOverlayManager {
             hudOverlay.hide();
             hudOverlay = null;
         }
+        overlaysTeardown = false;
         instance = null;
     }
 
@@ -426,7 +433,110 @@ public class InbuiltOverlayManager {
         return false;
     }
 
+    public boolean handleKeyEvent(android.view.KeyEvent event) {
+        return handleKeyEvent(event.getKeyCode(), event.getAction());
+    }
+
+    public boolean handleModMenuShortcut(android.view.KeyEvent event) {
+        int keyCode = event.getKeyCode();
+        int action = event.getAction();
+        if (keyCode == modMenuShortcutHeld) {
+            if (action == android.view.KeyEvent.ACTION_UP) {
+                modMenuShortcutHeld = android.view.KeyEvent.KEYCODE_UNKNOWN;
+            }
+            return action == android.view.KeyEvent.ACTION_DOWN || action == android.view.KeyEvent.ACTION_UP;
+        }
+        if (action != android.view.KeyEvent.ACTION_DOWN || event.getRepeatCount() != 0
+                || (!event.hasNoModifiers() && !android.view.KeyEvent.isModifierKey(keyCode))) return false;
+        if (modMenuButton == null) return false;
+        InbuiltModManager manager = InbuiltModManager.getInstance(activity);
+        if (keyCode == android.view.KeyEvent.KEYCODE_UNKNOWN
+                || keyCode != manager.getModMenuKeybind()) return false;
+        if (manager.isPauseMenuOnly() && !modMenuButton.isMenuShowing()
+                && !org.vclient.launcher.preloader.PreloaderInput.isPauseMenuOpen()) return false;
+        modMenuShortcutHeld = keyCode;
+        modMenuButton.toggleMenu();
+        return true;
+    }
+
+    public void releaseModMenuShortcut() {
+        modMenuShortcutHeld = android.view.KeyEvent.KEYCODE_UNKNOWN;
+    }
+
+    public void releaseKeybinds() {
+        if (zoomOverlay != null && zoomOverlay.isZooming()) {
+            zoomOverlay.onKeyUp();
+        }
+    }
+
+    public void setActivityActive(boolean active) {
+        if (activityActive == active) return;
+        activityActive = active;
+        if (!active) {
+            releaseKeybinds();
+            for (BaseOverlayButton overlay : overlays) {
+                overlay.pauseInput();
+            }
+            if (modMenuButton != null) {
+                modMenuButton.hideMenu();
+            }
+        } else {
+            refreshRuntimeVisibility();
+        }
+    }
+
+    public void showModMenu() {
+        if (modMenuButton != null) {
+            modMenuButton.openMenu();
+        }
+    }
+
+    public void hideModMenu() {
+        if (modMenuButton != null) {
+            modMenuButton.hideMenu();
+        }
+    }
+
+    private boolean isLauncherHudHideActive() {
+        return launcherHudHidden && InbuiltModManager.getInstance(activity).isLauncherHudHideEnabled();
+    }
+
+    public void setLauncherHudHidden(boolean hidden) {
+        if (hudVisibilityUpdating || overlaysTeardown || launcherHudHidden == hidden) return;
+        hudVisibilityUpdating = true;
+        try {
+            launcherHudHidden = hidden;
+            if (hidden) {
+                for (BaseOverlayButton overlay : overlays) {
+                    // Keep the toggle control itself clickable so the HUD can be shown again.
+                    if (overlay instanceof ToggleHudOverlay) continue;
+                    overlay.hide();
+                }
+                if (modMenuButton != null) {
+                    modMenuButton.hide();
+                }
+            } else {
+                for (BaseOverlayButton overlay : overlays) {
+                    overlay.reshow();
+                }
+                if (modMenuButton == null) {
+                    InbuiltModManager manager = InbuiltModManager.getInstance(activity);
+                    if (manager.isModMenuEnabled()) {
+                        int savedX = manager.getOverlayPositionX(ModIds.MOD_MENU, START_X);
+                        int savedY = manager.getOverlayPositionY(ModIds.MOD_MENU, baseY);
+                        modMenuButton = new ModMenuButton(activity);
+                        modMenuButton.show(savedX, savedY);
+                    }
+                }
+            }
+        } finally {
+            hudVisibilityUpdating = false;
+        }
+        refreshRuntimeVisibility();
+    }
+
     public boolean handleScrollEvent(float scrollDelta) {
+        if (isLauncherHudHideActive()) return false;
         for (ExternalButtonOverlay overlay : externalButtonOverlayMap.values()) {
             if (overlay.onScroll(scrollDelta)) {
                 return true;
@@ -440,6 +550,7 @@ public class InbuiltOverlayManager {
     }
 
     public boolean handleTouchEvent(MotionEvent event) {
+        if (isLauncherHudHideActive()) return false;
         if (cpsDisplayOverlay != null) {
             return cpsDisplayOverlay.handleTouchEvent(event);
         }
@@ -447,6 +558,7 @@ public class InbuiltOverlayManager {
     }
 
     public boolean handleMouseEvent(MotionEvent event) {
+        if (isLauncherHudHideActive()) return false;
         if (cpsDisplayOverlay != null) {
             return cpsDisplayOverlay.handleMouseEvent(event);
         }
@@ -673,16 +785,18 @@ public class InbuiltOverlayManager {
         boolean isHudScreenOpen = org.vclient.launcher.preloader.PreloaderInput.isHudScreenOpen();
         boolean isShowingMenu = org.vclient.launcher.preloader.PreloaderInput.isShowingMenu();
         boolean showGameOverlays = isHudScreenOpen && !isShowingMenu && !isPauseOpen;
+        boolean hideLauncherOverlays = isLauncherHudHideActive();
         boolean inbuiltVisible = hudEditorMode || showGameOverlays;
         boolean hotbarVisible = inbuiltVisible || manager.isOverlayShowEverywhere(ModIds.HOTBAR_SLOT);
 
         for (BaseOverlayButton overlay : overlays) {
-            if (inbuiltVisible || manager.isOverlayShowEverywhere(overlay.getOverlayConfigKey())) {
+            if (!hideLauncherOverlays
+                    && (inbuiltVisible || manager.isOverlayShowEverywhere(overlay.getOverlayConfigKey()))) {
                 overlay.tick();
             }
         }
         for (HotbarSlotOverlay hotbar : hotbarSlotOverlayMap.values()) {
-            hotbar.setRenderVisible(hotbarVisible);
+            hotbar.setRenderVisible(hotbarVisible && !hideLauncherOverlays);
         }
 
         long stateHash = manager.getOverlayVisibilityRevision();

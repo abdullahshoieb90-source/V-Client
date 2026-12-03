@@ -25,6 +25,8 @@ public class InbuiltModManager {
     private static final String KEY_EXTERNAL_MODULE_ENABLED_PREFIX = "external_module_enabled_";
     private static final String KEY_ZOOM_LEVEL = "zoom_level";
     private static final String KEY_ZOOM_KEYBIND = "zoom_keybind";
+    private static final String KEY_MOD_MENU_KEYBIND = "mod_menu_keybind";
+    private static final String KEY_HIDE_LAUNCHER_HUD = "hide_launcher_hud_with_minecraft";
     private static final String KEY_ZOOM_TRANSITION_DURATION = "zoom_transition_duration";
     private static final String KEY_OVERLAY_POSITION_X_PREFIX = "overlay_pos_x_";
     private static final String KEY_OVERLAY_POSITION_Y_PREFIX = "overlay_pos_y_";
@@ -203,6 +205,22 @@ public class InbuiltModManager {
 
     public int getZoomKeybind() {
         return prefs.getInt(KEY_ZOOM_KEYBIND, KeyEvent.KEYCODE_C);
+    }
+
+    public int getModMenuKeybind() {
+        return prefs.getInt(KEY_MOD_MENU_KEYBIND, KeyEvent.KEYCODE_M);
+    }
+
+    public void setModMenuKeybind(int keyCode) {
+        prefs.edit().putInt(KEY_MOD_MENU_KEYBIND, Math.max(KeyEvent.KEYCODE_UNKNOWN, keyCode)).apply();
+    }
+
+    public boolean isLauncherHudHideEnabled() {
+        return prefs.getBoolean(KEY_HIDE_LAUNCHER_HUD, true);
+    }
+
+    public void setLauncherHudHideEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_HIDE_LAUNCHER_HUD, enabled).apply();
     }
 
     public void setZoomKeybind(int keyCode) {

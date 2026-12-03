@@ -1,3 +1,11 @@
+<!-- NOTE: Keep this file aligned with the English default (values/strings.xml):
+     same resource keys and order, comments, sections, XML structure, and formatting
+     (including indentation, spaces, and blank lines).
+
+     Translations must remain grammatically and linguistically correct for the target
+     language. Locale-specific plural forms may differ when required by the language.
+     Do not change placeholders or resource attributes. -->
+
 <resources>
     <!-- Common -->
     <string name="app_name">V Client</string>
@@ -24,7 +32,7 @@
     <string name="about_title">☕ About</string>
     <string name="copyright">©2024–2026 LeviMC. All rights reserved.</string>
     <string name="font_license">This app uses the Misans font.</string>
-    <string name="about_footer_github">GitHub: https://github.com/LiteLDev/LeviLaunchroid</string>
+    <string name="about_footer_github">GitHub: https://github.com/LiteLDev/LeviLauncher-Android</string>
     <string name="quick_actions_title">Quick Actions</string>
     <string name="content_mgmt_section_title">Content Management</string>
     <string name="misc_section_title">Miscellaneous</string>
@@ -73,7 +81,6 @@
     <string name="overlay_permission_message">Please grant the overlay permission</string>
     <string name="overlay_permission_denied_message">Please grant overlay permission, otherwise the log window cannot be displayed.</string>
     <string name="overlay_permission_not_granted">Overlay permission not granted</string>
-    <string name="storage_permission_not_granted">Storage permission not granted</string>
 
     <string name="import_apk">Import APK</string>
     <string name="install">Install</string>
@@ -98,8 +105,14 @@
     <string name="settings_tab_basic">Basic Settings</string>
     <string name="settings_tab_personalize">Personalization</string>
     <string name="settings_tab_updates">Updates</string>
-    <string name="settings_tab_about">About</string>
     <string name="settings_tab_migration">Migration</string>
+    <string name="settings_tab_about">About</string>
+    <string name="settings_tab_components">Package Management</string>
+    <string name="settings_tab_others">Others</string>
+    <string name="settings_tab_privacy">Privacy</string>
+    <string name="settings_personalize_theme">Theme and colors</string>
+    <string name="settings_personalize_wallpaper">Wallpaper</string>
+    <string name="settings_current_version">Current version</string>
     <string name="settings_theme_desc">Choose the application theme</string>
 
     <string name="unknown_sources_permission_title">Install Permission</string>
@@ -205,20 +218,21 @@ Migration must complete before V Client can continue.</string>
     <string name="shared_storage_layout_status">Current mode: %1$s\nInternal: %2$s\nExternal: %3$s</string>
     <string name="shared_storage_layout_changed">Storage directory selection updated. Restart Minecraft and reopen content management for the change to fully apply.</string>
 
+    <!-- Theme -->
     <string name="theme_title">Theme Mode</string>
     <string name="theme_follow_system">Follow System</string>
     <string name="theme_light">Light Mode</string>
     <string name="theme_dark">Dark Mode</string>
 
     <string name="error_no_browser">No browser available</string>
-
-    <string name="eula_title">V Client License Agreement</string>
-    <string name="eula_message"><b>Welcome to V Client</b>\n\nBy using this software you agree to:\n\n• This is an <b>unofficial</b> Minecraft launcher\n• You must own a <b>licensed</b> copy of Minecraft\n• Any form of piracy or cheating is prohibited\n• Mods/resource packs are used at your own risk\n• Not affiliated with Mojang/Microsoft\n\nContinued use constitutes agreement</string>
+    <!-- License & Security -->
+    <string name="eula_title">LeviLauncher License Agreement</string>
+    <string name="eula_message"><b>Welcome to LeviLauncher</b>\n\nBy using this software you agree to:\n\n• This is an <b>unofficial</b> Minecraft launcher\n• You must own a <b>licensed</b> copy of Minecraft\n• Any form of piracy or cheating is prohibited\n• Mods/resource packs are used at your own risk\n• Not affiliated with Mojang/Microsoft\n\nContinued use constitutes agreement</string>
     <string name="eula_agree">Accept</string>
     <string name="eula_exit">Decline</string>
 
     <string name="allow_unknown_sources">Please allow installation from unknown sources before proceeding</string>
-
+    <!-- Version Management -->
     <string name="dialog_title_delete_version">Delete Version</string>
     <string name="dialog_message_delete_version">Are you sure to delete this custom version? This action cannot be undone.</string>
     <string name="dialog_positive_delete">Delete</string>
@@ -227,22 +241,26 @@ Migration must complete before V Client can continue.</string>
     <string name="toast_delete_failed">Delete failed: %1$s</string>
     <string name="error_delete_builtin_version">Cannot delete built-in version</string>
     <string name="invalid_mod_file">Failed</string>
-    <string name="invalid_mod_file_reason">Only .so files, .zip mod packages, or .levipack mod packages are allowed. The selected file is not a valid native mod import package.</string>
+    <string name="invalid_mod_file_reason">Only .so files, .zip mod packages, or .levipack/.mcmod mod packages are allowed. The selected file is not a valid native mod import package.</string>
     <string name="invalid_zip_mod_package_title">Invalid ZIP Mod Package</string>
     <string name="invalid_zip_mod_package_message">The ZIP mod package must contain manifest.json and a .so file.</string>
+    <string name="invalid_mcmod_package_title">Invalid .mcmod Package</string>
+    <string name="invalid_mcmod_package_message">A .mcmod holds exactly the contents of mods/&lt;name&gt;/: manifest.json at its root, with \"name\" as the folder name, \"type\": \"preload-native\" and an \"entry\" .so file.</string>
+    <string name="mod_import_refused_by_packages">Cannot import into mods/%1$s: %2$s. Update or remove it with the package manager instead.</string>
     <string name="error_versions">Error Versions</string>
 
-    <string name="dialog_title_delete_mod">Delete Mod</string>
-    <string name="dialog_message_delete_mod">Are you sure you want to delete this mod?</string>
+    <string name="dialog_title_delete_mod">Uninstall Mod</string>
+    <string name="dialog_message_delete_mod">Are you sure you want to uninstall this mod?</string>
 
     <string name="version_isolation">Version Isolation</string>
     <string name="launch_vertically">Launch Vertically</string>
     <string name="launch_vertically_desc">Force the game to launch in portrait mode</string>
-
+    <!-- Instance Management -->
     <string name="instance_settings_title">Instance Settings</string>
     <string name="instance_tab_general">General</string>
     <string name="instance_tab_launch_options">Launch Options</string>
     <string name="instance_tab_management">Management</string>
+    <string name="instance_tab_loader">Loader</string>
     <string name="instance_new_name">New Name</string>
     <string name="instance_rename_hint">Only rename the folder. Game version and type are unaffected.</string>
     <string name="instance_custom_icon">Custom Icon (square required)</string>
@@ -300,6 +318,10 @@ Migration must complete before V Client can continue.</string>
     <!-- Sort all other languages alphabetically by their display name. -->
     <string name="language">Language</string>
     <string name="english">English</string>
+    <string name="arabic">العربية الفصحى (Arabic)</string>
+    <string name="bangla">বাংলা (Bangla)</string>
+    <string name="korean">한국어 (Korean)</string>
+    <string name="thai">ไทย (Thai)</string>
     <string name="chinese">简体中文 (Chinese)</string>
     <string name="french">Français (French)</string>
     <string name="hindi">हिन्दी (Hindi)</string>
@@ -445,20 +467,6 @@ Migration must complete before V Client can continue.</string>
     <string name="total_mods">Total Mods:</string>
     <string name="enabled_mods">Enabled:</string>
     <string name="add_mod">Add Mod</string>
-    <string name="scan_downloads">Scan</string>
-    <string name="scan_downloads_scanning">Scanning…</string>
-    <string name="scan_downloads_none_found">No .levipack or .so mods found in Downloads</string>
-    <string name="scan_downloads_failed">Could not scan Downloads</string>
-    <string name="scan_downloads_permission_denied">Storage access is needed to scan Downloads</string>
-    <string name="scan_downloads_results_title">Mods in Downloads</string>
-    <string name="scan_downloads_results_subtitle">Choose a mod to add. Scan checks only the main Downloads folder.</string>
-    <string name="scan_downloads_add">Add</string>
-    <string name="scan_downloads_adding">Adding…</string>
-    <string name="scan_downloads_added">Added</string>
-    <string name="scan_downloads_added_message">%1$s added</string>
-    <string name="scan_downloads_levipack">LeviPack</string>
-    <string name="scan_downloads_native_library">Native library</string>
-    <string name="scan_downloads_file_details">%1$s • %2$s</string>
     <string name="external_mods">External Mods</string>
     <string name="external_mods_subtitle">Community mods for Minecraft %1$s</string>
     <string name="external_mods_no_version">Select a Minecraft version before installing mods</string>
@@ -495,7 +503,7 @@ Migration must complete before V Client can continue.</string>
 
     <!-- Mod Detail -->
     <string name="mod_detail_title">Mod Details</string>
-    <string name="delete_mod">Delete Mod</string>
+    <string name="delete_mod">Uninstall Mod</string>
     <string name="error_loading_mod">Error loading mod details</string>
     <string name="mod_enabled">Mod enabled</string>
     <string name="mod_disabled">Mod disabled</string>
@@ -539,7 +547,7 @@ Migration must complete before V Client can continue.</string>
     <string name="mod_config_error_maximum">%1$s must be at most %2$s</string>
     <string name="mod_config_error_boolean">%1$s must be on or off</string>
     <string name="mod_config_error_string">%1$s must be text</string>
-
+    <!-- Mod Configuration -->
     <plurals name="mod_config_files_count">
         <item quantity="one">%d editable config</item>
         <item quantity="other">%d editable configs</item>
@@ -640,9 +648,11 @@ Migration must complete before V Client can continue.</string>
     <!-- Popup labels -->
     <string name="label_current_account">Current Account</string>
     <string name="label_other_accounts">Other Accounts</string>
-
+    <!-- Crash & Diagnostics -->
     <string name="crash_title">Application crashed</string>
     <string name="crash_upload">Crash report upload</string>
+    <string name="discord_rich_presence">Discord Rich Presence</string>
+    <string name="discord_rich_presence_desc">Show launcher activity, Minecraft version, and elapsed time on Discord</string>
     <string name="crash_details_title">Crash details</string>
     <string name="crash_back_to_main">Back to Home</string>
     <string name="crash_share_log">Share Log</string>
@@ -665,6 +675,12 @@ Migration must complete before V Client can continue.</string>
     <string name="foreground_service_channel">Minecraft background protection</string>
     <string name="foreground_service_notification_title">Minecraft is being kept active</string>
     <string name="foreground_service_notification_text">Minecraft background mode is active. CPU and network access are being kept available for the current session.</string>
+
+
+
+
+
+
     <string name="logcat_live">Logcat: <b>live</b></string>
     <string name="logcat_paused">Logcat: paused</string>
     <!-- Logcat Overlay i18n -->
@@ -696,6 +712,8 @@ Migration must complete before V Client can continue.</string>
     <string name="inbuilt_mod_camera_desc">Toggle camera view</string>
     <string name="inbuilt_mod_hud">Hide HUD</string>
     <string name="inbuilt_mod_hud_desc">Hide hotbar and UI</string>
+        <item>Settings lets you adjust theme, color, background, and other appearance options to match your setup.</item>
+        <item>V Client is open source. Use GitHub issues to report launcher problems or suggest improvements.</item>
     <string name="inbuilt_mod_zoom">Zoom</string>
     <string name="inbuilt_mod_zoom_desc">Hold to zoom in, like OptiFine zoom</string>
     <string name="zoom_level_label">Zoom Level:</string>
@@ -751,6 +769,10 @@ Migration must complete before V Client can continue.</string>
     <string name="mod_menu_appearance">Appearance</string>
     <string name="mod_menu_pause_menu_only">Pause Menu Only</string>
     <string name="mod_menu_pause_menu_only_desc">Only show mod menu in pause screen</string>
+    <string name="mod_menu_keybind">Mod Menu Keybind</string>
+    <string name="mod_menu_keybind_desc">Press to change the keyboard shortcut</string>
+    <string name="mod_menu_keybind_reset">Reset to M</string>
+    <string name="mod_menu_keybind_unbound">Unbound</string>
     <string name="mod_menu_default_percent" formatted="false">100%</string>
     <string name="mod_menu_percent_value">%1$d%%</string>
     <string name="mod_menu_settings_coming">Settings coming soon</string>
@@ -867,6 +889,7 @@ Migration must complete before V Client can continue.</string>
 
     <!-- Navigation Bar -->
     <string name="nav_launch">Launch</string>
+    <string name="nav_download">Download</string>
     <string name="nav_import">Import</string>
     <string name="nav_instances">Instances</string>
     <string name="nav_about">About</string>
@@ -900,6 +923,7 @@ Migration must complete before V Client can continue.</string>
     <string name="about_star_fork">Star / Fork</string>
 
     <string-array name="launcher_tips">
+    <!-- License & Security -->
        <item>Settings lets you adjust theme, color, background, and other appearance options to match your setup.</item>
         <item>V Client is open source. Use GitHub issues to report launcher problems or suggest improvements.</item>
         <item>Use the version dropdown to switch the current instance quickly.</item>
@@ -910,8 +934,14 @@ Migration must complete before V Client can continue.</string>
         <item>Manage multiple Xbox accounts inside the launcher and switch between them seamlessly.</item>
         <item>CurseForge lets you browse and download community content directly.</item>
         <item>Import mods to extend or enhance Minecraft features and performance.</item>
+        <item>Animated GIFs work as launcher wallpapers too.</item>
+        <item>Change an instance’s icon from its settings.</item>
+        <item>Star modules in the mod menu to find them in Favorites.</item>
+        <item>Drag the mod-menu title to move it, or its bottom-right corner to resize it.</item>
+        <item>Use Compatible only in External Mods to filter for your Minecraft version.</item>
+        <item>Back up your world before editing its NBT data.</item>
     </string-array>
-
+    <!-- Personalization -->
     <string name="theme_color_title">Theme Color</string>
     <string name="theme_color_desc">The primary accent color of the application - Green theme</string>
     <string name="preset_colors">PRESET COLORS - GREEN THEME</string>
@@ -990,6 +1020,7 @@ Migration must complete before V Client can continue.</string>
     <string name="mod_config_hotbar_slot_enabled">Show hotbar slot %1$d</string>
     <string name="mod_config_hotbar_slot_size">Hotbar slot %1$d size (dp)</string>
     <string name="mod_config_hotbar_slot_opacity">Hotbar slot %1$d opacity</string>
+    <!-- Changelog & News -->
     <string name="changelog_title">What’s new</string>
     <string name="changelog_version">V Client %1$s</string>
     <string name="changelog_continue">Continue</string>
@@ -1010,7 +1041,7 @@ Migration must complete before V Client can continue.</string>
     <string name="mod_config_category_behavior">Behavior</string>
     <string name="mod_config_visible_slots">Visible Slots</string>
     <string name="mod_config_hotbar_slot_section">Hotbar Slot %1$d</string>
-
+    <!-- Selection & Batch Operations -->
     <string name="select">Select</string>
     <string name="select_all">Select All</string>
     <string name="selected">Selected</string>
@@ -1037,4 +1068,25 @@ Migration must complete before V Client can continue.</string>
     <string name="batch_transferring">Transferring %1$d of %2$d…</string>
     <string name="batch_result">%1$d completed, %2$d failed</string>
     <string name="choose_export_folder">Choose export folder</string>
+    <string name="mod_config_activation_keybind">Activation keybind</string>
+    <string name="mod_config_edit_controls">Edit controls</string>
+    <string name="mod_config_display_size_dp">Display size (dp)</string>
+    <string name="mod_config_clear_keybind">Clear keybind</string>
+    <string name="bg_media_title">Background</string>
+    <string name="bg_media_desc">Choose a photo or GIF</string>
+    <string name="bg_media_select">Select background</string>
+    <string name="bg_media_none">No background selected</string>
+    <string name="bg_media_importing">Importing background…</string>
+    <string name="bg_media_import_failed">Could not load this background. Choose a supported photo or GIF.</string>
+    <string name="bg_media_blur_unavailable">Android 12+</string>
+    <string name="screenshot_saved">Screenshot saved</string>
+    <string name="backup_select_downloads">Select the Downloads folder to save backups in Downloads/LeviLauncher/Backups.</string>
+
+    <!-- Restored from upstream (referenced by merged code/layouts) -->
+    <string name="close">Close</string>
+    <string name="autosprint_keybind_label">Auto Sprint Keybind:</string>
+    <string name="cursor_sensitivity_label">Cursor Sensitivity:</string>
+    <string name="external_mods_choose_download">Choose download</string>
+    <string name="external_mods_download_file">Mod %1$s • %2$s</string>
+    <string name="external_mods_verification_failed">Download verification failed</string>
 </resources>

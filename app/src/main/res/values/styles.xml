@@ -25,9 +25,36 @@
         <item name="cornerSize">10dp</item>
     </style>
 
-    <!-- ===== Minecraft Java Edition-style widget styles ===== -->
 
-    <!-- Title text used in panels (uppercase, white, slightly letter-spaced) -->
+    <!-- Restored from fork (mod-menu / settings UI resources) -->
+    <style name="JmeBodyText">
+        <item name="android:textColor">@color/jme_text_grey</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <style name="JmeButtonText">
+        <item name="android:textColor">@color/jme_text_white</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:shadowColor">#FF000000</item>
+        <item name="android:shadowDx">0</item>
+        <item name="android:shadowDy">1</item>
+        <item name="android:shadowRadius">0</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <style name="JmeSectionHeader">
+        <item name="android:textColor">@color/jme_text_dim</item>
+        <item name="android:textSize">10sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.15</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <style name="JmeSeekBar" parent="Widget.AppCompat.SeekBar">
+        <item name="android:progressDrawable">@drawable/seekbar_jme_style</item>
+        <item name="android:thumb">@drawable/thumb_jme_seekbar</item>
+        <item name="android:minHeight">12dp</item>
+        <item name="android:maxHeight">12dp</item>
+    </style>
     <style name="JmeTitleText">
         <item name="android:textColor">@color/jme_text_white</item>
         <item name="android:textSize">14sp</item>
@@ -39,65 +66,11 @@
         <item name="android:shadowRadius">2</item>
         <item name="android:includeFontPadding">false</item>
     </style>
-
-    <!-- Section header text used inside panels (small, grey, letter-spaced) -->
-    <style name="JmeSectionHeader">
-        <item name="android:textColor">@color/jme_text_dim</item>
+    <style name="SettingsBodyText">
+        <item name="android:textColor">@color/settings_text_dim</item>
         <item name="android:textSize">10sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:letterSpacing">0.15</item>
         <item name="android:includeFontPadding">false</item>
     </style>
-
-    <!-- Body text inside panels -->
-    <style name="JmeBodyText">
-        <item name="android:textColor">@color/jme_text_grey</item>
-        <item name="android:textSize">12sp</item>
-        <item name="android:includeFontPadding">false</item>
-    </style>
-
-    <!-- Primary button text (white, with shadow) -->
-    <style name="JmeButtonText">
-        <item name="android:textColor">@color/jme_text_white</item>
-        <item name="android:textSize">12sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:shadowColor">#FF000000</item>
-        <item name="android:shadowDx">0</item>
-        <item name="android:shadowDy">1</item>
-        <item name="android:shadowRadius">0</item>
-        <item name="android:includeFontPadding">false</item>
-    </style>
-
-    <!-- Disabled body / button text -->
-    <style name="JmeDisabledText">
-        <item name="android:textColor">@color/jme_text_dim</item>
-        <item name="android:textSize">12sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:shadowColor">#FF000000</item>
-        <item name="android:shadowDx">0</item>
-        <item name="android:shadowDy">1</item>
-        <item name="android:shadowRadius">0</item>
-        <item name="android:includeFontPadding">false</item>
-    </style>
-
-    <!-- Tooltip body text -->
-    <style name="JmeTooltipText">
-        <item name="android:textColor">@color/jme_text_white</item>
-        <item name="android:textSize">11sp</item>
-        <item name="android:includeFontPadding">false</item>
-    </style>
-
-    <!-- SeekBar styled like a Minecraft slider -->
-    <style name="JmeSeekBar" parent="Widget.AppCompat.SeekBar">
-        <item name="android:progressDrawable">@drawable/seekbar_jme_style</item>
-        <item name="android:thumb">@drawable/thumb_jme_seekbar</item>
-        <item name="android:minHeight">12dp</item>
-        <item name="android:maxHeight">12dp</item>
-    </style>
-
-    <!-- ===== Settings modules - "aurora glass" redesign ===== -->
-
-    <!-- Large white title used in the settings header banner -->
     <style name="SettingsHeaderText">
         <item name="android:textColor">@color/settings_text</item>
         <item name="android:textSize">15sp</item>
@@ -105,8 +78,12 @@
         <item name="android:letterSpacing">0.03</item>
         <item name="android:includeFontPadding">false</item>
     </style>
-
-    <!-- Section header (light cyan, letter-spaced) with a gradient bar -->
+    <style name="SettingsLabelText">
+        <item name="android:textColor">@color/settings_text</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
     <style name="SettingsSectionHeader">
         <item name="android:textColor">@color/settings_section</item>
         <item name="android:textSize">10sp</item>
@@ -114,28 +91,10 @@
         <item name="android:letterSpacing">0.18</item>
         <item name="android:includeFontPadding">false</item>
     </style>
-
-    <!-- Primary label text inside settings cards -->
-    <style name="SettingsLabelText">
-        <item name="android:textColor">@color/settings_text</item>
-        <item name="android:textSize">12sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:includeFontPadding">false</item>
-    </style>
-
-    <!-- Secondary description text inside settings cards -->
-    <style name="SettingsBodyText">
-        <item name="android:textColor">@color/settings_text_dim</item>
-        <item name="android:textSize">10sp</item>
-        <item name="android:includeFontPadding">false</item>
-    </style>
-
-    <!-- SeekBar styled like a modern rounded aurora slider -->
     <style name="SettingsSeekBar" parent="Widget.AppCompat.SeekBar">
         <item name="android:progressDrawable">@drawable/seekbar_settings_style</item>
         <item name="android:thumb">@drawable/thumb_settings_seekbar</item>
         <item name="android:minHeight">14dp</item>
         <item name="android:maxHeight">14dp</item>
     </style>
-
 </resources>

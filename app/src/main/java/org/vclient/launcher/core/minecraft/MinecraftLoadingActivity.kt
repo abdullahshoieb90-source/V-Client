@@ -17,6 +17,7 @@ import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.view.ViewTreeObserver
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
@@ -25,6 +26,8 @@ import org.vclient.launcher.R
 import org.vclient.launcher.ui.activities.BaseActivity
 import org.vclient.launcher.ui.dialogs.CustomAlertDialog
 import org.vclient.launcher.util.PersonalizationManager
+import org.vclient.launcher.util.InstanceIcons
+import org.vclient.launcher.util.LauncherBackgroundController
 import java.text.SimpleDateFormat
 import java.util.ArrayDeque
 import java.util.Date
@@ -54,6 +57,7 @@ class MinecraftLoadingActivity : BaseActivity(), MinecraftRuntimePreparer.Progre
     private val visibleLogMessages = ArrayDeque<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        LauncherBackgroundController.suspendForMinecraft()
         super.onCreate(savedInstanceState)
         trace = LaunchTrace.ensure(intent)
         trace.mark("MinecraftLoadingActivity onCreate")
@@ -63,6 +67,10 @@ class MinecraftLoadingActivity : BaseActivity(), MinecraftRuntimePreparer.Progre
             window.decorView.post { hideSystemUi() }
         }
         setContentView(R.layout.activity_minecraft_loading)
+        InstanceIcons.bind(
+            findViewById<ImageView>(R.id.minecraftLaunchLogo),
+            MinecraftRuntimePreparer.resolveGameVersion(intent)
+        )
         hideSystemUi()
 
         progressBar = findViewById(R.id.minecraftLaunchProgress)
@@ -87,6 +95,8 @@ class MinecraftLoadingActivity : BaseActivity(), MinecraftRuntimePreparer.Progre
     }
 
     override fun shouldSkipNavBar(): Boolean = true
+
+    override fun avoidsCutoutWithoutShell(): Boolean = false
 
     override fun onResume() {
         super.onResume()
